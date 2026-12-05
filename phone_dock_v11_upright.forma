@@ -1,0 +1,140 @@
+units("mm")
+# 4-phone upright charging dock (v11: plug-in base). Matte black, for a wood desk.
+# Phones stand portrait, port down, leaning back 12 deg, in 4 rows front -> back:
+# iPhone 16 Pro Max, Redmi Turbo 4 Pro, Galaxy Note 10, Pixel XL; each row 16 mm higher.
+# Each USB-C plug is fixed in a sleeve under its pocket floor: only the metal tip sticks up through
+# a 1.2 mm lip, so you just drop the phone on. Plugs are pushed up from underneath; cables run in a
+# channel under the dock and leave through one arched hole at the back.
+# x = across (phone width), y = front -> back, z = up.
+# Export without --scene = only `dock` (last part, the print). --scene adds phones, cables, desk.
+
+a_deg = 12
+a = a_deg * pi / 180
+ta = tan(a)
+c = 0.8        # total play per pocket (0.4 mm each side); phone with a case: add 2x case wall
+step = 16      # rise per row
+f0 = 34        # front floor: room under it for the plug sleeve (21 mm) + cable run
+f1 = f0 + step
+f2 = f0 + 2 * step
+f3 = f0 + 3 * step
+
+# USB-C plug (measure yours): overmold size, and the lip the metal tip pokes through
+pw = 12.4      # sleeve, across (overmold 12 mm + 0.4)
+pt = 6.9       # sleeve, front-back (overmold 6.5 mm + 0.4)
+pl = 20        # overmold length held in the sleeve
+lip = 1.2      # floor left above the overmold; the 6.6 mm tip sticks up 5.4 mm
+ow = 10        # tip opening (shell is 8.4 x 2.6)
+ot = 4.2
+
+# phones: T thickness, W width; pocket half-thickness h = (T + c) / 2
+h0 = (8.25 + c) / 2   # iPhone 16 Pro Max (front)
+h1 = (8.0 + c) / 2    # Redmi Turbo 4 Pro
+h2 = (7.9 + c) / 2    # Galaxy Note 10
+h3 = (8.5 + c) / 2    # Pixel XL (back)
+d1 = 5                # wall behind the iPhone (3.25 mm lens bump)
+d2 = 4                # wall behind the Redmi (2.6 mm bump)
+d3 = 3                # wall behind the Note 10 (1 mm bump)
+# port position (pocket centre at its floor) of each row; walls are square to the leaning phones
+Y0 = 8 + h0 / cos(a)   # 8 mm front wall at the floor: the leaning front sleeve stays inside it
+Y1 = Y0 + (h0 + h1 + d1) / cos(a) + step * ta
+Y2 = Y1 + (h1 + h2 + d2) / cos(a) + step * ta
+Y3 = Y2 + (h2 + h3 + d3) / cos(a) + step * ta
+
+# block profile (y, z): front lip, sloped top, crown, chamfered back
+zf = f0 + 25                       # hides the bottom 25 mm of the front phone
+zc = f3 + 40                       # crown: supports the back phone 40 mm up
+yc_ = Y3 + h3 / cos(a) + 40 * ta + 4
+Yb = Y3 + 35                       # back face: well behind the back phone's centre of mass
+Wb = 77.9 + c + 8                  # widest phone + play + 2 x 4 mm side walls
+
+# portrait frame: upright thing built with the port at the origin, +z up the phone, +y to the back,
+# then leaned back and moved to row (yk, f)
+def pf(m, yk, f) = m | rot(-a_deg, 0, 0) | move(0, yk, f)
+# phone mockups are built flat (x = length, top at +H/2; y = width; screen at +z): stand them up
+def onphone(m, H, W, T, yk, f) = pf(m | rot(0, -90, 0) | rot(0, 0, 90) | move(0, 0, H/2 + 0.05), yk, f)
+
+# ============ phone mockups (preview only) ============
+def body(H, W, T, r) = box(H, W, T) | bevel(vertical, r)
+def screen(H, W, T, r, bezel) = box(H - bezel, W - 4, 0.4) | bevel(vertical, r - 2) | move(0, 0, T/2 + 0.2)
+def label(s, W, T) = text3d(s, height=6, depth=0.3) | move(0, W/2 - 11, T/2 + 0.5)
+def punch(H, T) = cyl(1.7, 0.4, segs=16) | move(H/2 - 8, 0, T/2 + 0.5)
+
+_lens = (0.05, 0.05, 0.07)
+_scr = (0.03, 0.03, 0.05)
+
+# Galaxy Note 10 (151 x 71.8 x 7.9): centre punch hole, vertical 3-lens strip
+note10 = onphone(body(151.0, 71.8, 7.9, 7), 151.0, 71.8, 7.9, Y2, f2)
+  | mat("aura_glow", color=(0.80, 0.82, 0.88), metallic=0.8, roughness=0.2)
+note10_screen = onphone(screen(151.0, 71.8, 7.9, 7, 4), 151.0, 71.8, 7.9, Y2, f2)
+  | mat("wall_pink", color=(0.95, 0.45, 0.70), emissive=(0.95, 0.45, 0.70), emissive_strength=0.6)
+note10_label = onphone(label("Galaxy Note 10", 71.8, 7.9), 151.0, 71.8, 7.9, Y2, f2)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+note10_cam = onphone(punch(151.0, 7.9) | add(box(30, 11, 1, at=(151.0/2 - 22, 71.8/2 - 12, -7.9/2 - 0.5))), 151.0, 71.8, 7.9, Y2, f2)
+  | mat("lens", color=_lens, metallic=0.5, roughness=0.1)
+
+# Pixel XL (154.7 x 75.7 x 8.5): top/bottom bezels, glass window on the top third of the back
+pixel_xl = onphone(body(154.7, 75.7, 8.5, 8), 154.7, 75.7, 8.5, Y3, f3)
+  | mat("very_silver", color=(0.88, 0.88, 0.86), metallic=0.6, roughness=0.35)
+pixel_xl_screen = onphone(screen(154.7, 75.7, 8.5, 8, 30), 154.7, 75.7, 8.5, Y3, f3)
+  | mat("wall_teal", color=(0.15, 0.75, 0.70), emissive=(0.15, 0.75, 0.70), emissive_strength=0.6)
+pixel_xl_label = onphone(label("Pixel XL", 75.7, 8.5), 154.7, 75.7, 8.5, Y3, f3)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+pixel_xl_glass = onphone(box(46, 75.7 - 2, 0.3, at=(154.7/2 - 24, 0, -8.5/2 - 0.15)), 154.7, 75.7, 8.5, Y3, f3)
+  | mat("glass_window", color=(0.12, 0.12, 0.14), metallic=0.2, roughness=0.05)
+
+# iPhone 16 Pro Max (163 x 77.6 x 8.25): Dynamic Island, square 3-lens bump
+iphone16pm = onphone(body(163.0, 77.6, 8.25, 9), 163.0, 77.6, 8.25, Y0, f0)
+  | mat("desert_titanium", color=(0.76, 0.66, 0.56), metallic=0.85, roughness=0.3)
+iphone16pm_screen = onphone(screen(163.0, 77.6, 8.25, 9, 4), 163.0, 77.6, 8.25, Y0, f0)
+  | mat("wall_violet", color=(0.45, 0.35, 0.95), emissive=(0.45, 0.35, 0.95), emissive_strength=0.6)
+iphone16pm_label = onphone(label("iPhone 16 Pro Max", 77.6, 8.25), 163.0, 77.6, 8.25, Y0, f0)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+iphone16pm_cam = onphone(box(4, 13, 0.4, at=(163.0/2 - 8, 0, 8.25/2 + 0.5))
+  | add(box(38, 38, 2, at=(163.0/2 - 23, 77.6/2 - 23, -8.25/2 - 1)) | bevel(vertical, 6))
+  | add(cyl(6, 1.5, segs=24, at=[(163.0/2 - 14, 77.6/2 - 14, -8.25/2 - 2.5), (163.0/2 - 32, 77.6/2 - 14, -8.25/2 - 2.5), (163.0/2 - 23, 77.6/2 - 31, -8.25/2 - 2.5)])), 163.0, 77.6, 8.25, Y0, f0)
+  | mat("lens", color=_lens, metallic=0.5, roughness=0.1)
+
+# Redmi Turbo 4 Pro (163.1 x 77.9 x 8.0): centre punch hole, rounded 2-lens camera pill
+redmi_t4p = onphone(body(163.1, 77.9, 8.0, 9), 163.1, 77.9, 8.0, Y1, f1)
+  | mat("redmi_green", color=(0.35, 0.55, 0.50), metallic=0.3, roughness=0.4)
+redmi_t4p_screen = onphone(screen(163.1, 77.9, 8.0, 9, 4), 163.1, 77.9, 8.0, Y1, f1)
+  | mat("wall_orange", color=(1.0, 0.55, 0.15), emissive=(1.0, 0.55, 0.15), emissive_strength=0.6)
+redmi_t4p_label = onphone(label("Redmi Turbo 4 Pro", 77.9, 8.0), 163.1, 77.9, 8.0, Y1, f1)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+redmi_t4p_cam = onphone(punch(163.1, 8.0)
+  | add(box(34, 16, 1.5, at=(163.1/2 - 24, 77.9/2 - 14, -8.0/2 - 0.75)) | bevel(vertical, 7.5))
+  | add(cyl(5.5, 1.2, segs=24, at=[(163.1/2 - 15, 77.9/2 - 14, -8.0/2 - 2), (163.1/2 - 33, 77.9/2 - 14, -8.0/2 - 2)])), 163.1, 77.9, 8.0, Y1, f1)
+  | mat("lens", color=_lens, metallic=0.5, roughness=0.1)
+
+
+
+# USB-C plugs + cables (preview only)
+def plug(yk, f, i) = pf(box(12, 6.5, pl, z0=-lip - pl), yk, f)
+  | add(tube([(0, yk - (lip + pl) * sin(a), f - (lip + pl) * cos(a) + 0.5), (0, yk - (lip + pl + 8) * sin(a), f - (lip + pl + 8) * cos(a) + 2), (-6 + 4 * i, yk + 4, 4), (-6 + 4 * i, Yb - 6, 4), (-6 + 4 * i, Yb + 25, 4)], r=1.8))
+cables = plug(Y0, f0, 0) | add(plug(Y1, f1, 1)) | add(plug(Y2, f2, 2)) | add(plug(Y3, f3, 3))
+  | mat("cable", color=(0.85, 0.83, 0.78), roughness=0.6)
+
+desk = box(300, 220, 18, at=(0, 60, 0), z0=-18)
+  | mat("oak", color=(0.72, 0.52, 0.32), roughness=0.6)
+
+# ============ dock (print this) ============
+_block = extrude2d([(0, 0), (Yb, 0), (Yb, zc - 15), (Yb - 15, zc), (yc_, zc), (0, zf)], 0, Wb)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(-Wb / 2, 0, 0) | bevel(sharp, 3, segs=3)
+# phone pocket, square to the phone: W + c wide, T + c deep, open at the top
+def pocket(W, h, yk, f) = pf(box(W + c, 2 * h, 300, z0=0), yk, f)
+# plug sleeve under the floor + tip opening through the lip; the sleeve runs on down into the channel
+def sleeve(yk, f) = pf(box(pw, pt, pl + 8, z0=-lip - pl - 8) | add(box(ow, ot, lip + 2, z0=-lip - 1)), yk, f)
+# cable channel under the plugs: 36 mm wide (room to push a plug up with a finger or pencil),
+# its ceiling steps up with the rows so every sleeve opens into it; open underneath
+def ceil(f) = f - lip - pl - 2
+_channel = extrude2d([(3, -1), (3, ceil(f0)), ((Y0 + Y1) / 2, ceil(f0)), ((Y0 + Y1) / 2, ceil(f1)), ((Y1 + Y2) / 2, ceil(f1)), ((Y1 + Y2) / 2, ceil(f2)), ((Y2 + Y3) / 2, ceil(f2)), ((Y2 + Y3) / 2, ceil(f3)), (Yb - 4, ceil(f3)), (Yb - 4, -1)], 0, 36)
+  | rot(90, 0, 0) | rot(0, 0, 90) | move(-18, 0, 0)
+_exit = cyl(10, 12, axis=y, segs=48, at=(0, Yb, 0))
+_feet = cyl(5.5, 3, segs=32, z0=-1)
+
+dock = _block
+  | cut(pocket(77.6, h0, Y0, f0)) | cut(pocket(77.9, h1, Y1, f1)) | cut(pocket(71.8, h2, Y2, f2)) | cut(pocket(75.7, h3, Y3, f3))
+  | cut(_channel) | cut(_exit)
+  | cut(sleeve(Y0, f0)) | cut(sleeve(Y1, f1)) | cut(sleeve(Y2, f2)) | cut(sleeve(Y3, f3))
+  | cut(_feet, at=[(-Wb/2 + 10, 10, 0), (Wb/2 - 10, 10, 0), (-Wb/2 + 10, Yb - 10, 0), (Wb/2 - 10, Yb - 10, 0)])
+  | mat("pla_matte_black", color=(0.07, 0.07, 0.08), roughness=0.9)

@@ -1,0 +1,78 @@
+units("mm")
+# 4-phone stadium charging dock (v4: v3 + rear anti-tip foot with ballast tray).
+# Phones stand on their long edge, port end against the left wall, each row 20 mm higher
+# than the one in front so every screen shows. Each phone leans back on the divider behind it,
+# so the front divider is only a low lip.
+# x = along the phone (port end at x=0), y = front -> back, z = up.
+# Export without --scene = only `dock` (last part, the print). --scene adds phone mockups.
+
+slot = 15      # gap between dividers (Pixel XL 8.5 mm + case)
+t = 3          # divider thickness
+pitch = slot + t
+hd = 40        # back-rest height above the slot floor
+lip = 15       # front lip height
+step = 20      # rise per row
+L = 130        # divider length (phones are 151-163 mm; the far end overhangs)
+base_t = 4
+a = 10 * pi / 180
+ta = tan(a)    # every divider and phone leans back 10 deg
+
+# slot floors
+f0 = base_t
+f1 = base_t + step
+f2 = base_t + 2 * step
+f3 = base_t + 3 * step
+
+# divider k: leaning plate from the ground up to height h, front face at y = k * pitch on the ground
+def div(k, h) = extrude2d([(k * pitch, 0), (k * pitch + t, 0), (k * pitch + t + h * ta, h), (k * pitch + h * ta, h)], 0, L)
+  | rot(90, 0, 0) | rot(0, 0, 90)
+# floor of slot k at height f: leaning strip bridging divider k and k + 1 (1 mm overlap into each)
+def shelf(k, f) = extrude2d([(k * pitch + t - 1 + (f - 4) * ta, f - 4), ((k + 1) * pitch + 1 + (f - 4) * ta, f - 4), ((k + 1) * pitch + 1 + f * ta, f), (k * pitch + t - 1 + f * ta, f)], 0, L)
+  | rot(90, 0, 0) | rot(0, 0, 90)
+# centre of slot k at height z
+def yc(k, z) = k * pitch + t + slot / 2 + z * ta
+
+# --- phone mockups (preview only): H x W x T mm standing on floor f of slot k, screen to the front ---
+def phone(H, W, T, k, f) = box(H, W, T) | bevel(vertical, 8)
+  | rot(90, 0, 0) | rot(-10, 0, 0)
+  | move(H/2 + 0.5, yc(k, f) + W/2 * sin(a), f + W/2 * cos(a) + T/2 * sin(a))
+
+note10 = phone(151.0, 71.8, 7.9, 0, f0)
+  | mat("aura_glow", color=(0.80, 0.82, 0.88), metallic=0.8, roughness=0.2)
+  | mat("screen", color=(0.03, 0.03, 0.05), roughness=0.05, faces=top)
+pixel_xl = phone(154.7, 75.7, 8.5, 1, f1)
+  | mat("very_silver", color=(0.88, 0.88, 0.86), metallic=0.6, roughness=0.35)
+  | mat("screen", color=(0.03, 0.03, 0.05), roughness=0.05, faces=top)
+iphone16pm = phone(163.0, 77.6, 8.25, 2, f2)
+  | mat("desert_titanium", color=(0.76, 0.66, 0.56), metallic=0.85, roughness=0.3)
+  | mat("screen", color=(0.03, 0.03, 0.05), roughness=0.05, faces=top)
+redmi_t4p = phone(163.1, 77.9, 8.0, 3, f3)
+  | mat("redmi_green", color=(0.35, 0.55, 0.50), metallic=0.3, roughness=0.4)
+  | mat("screen", color=(0.03, 0.03, 0.05), roughness=0.05, faces=top)
+
+# --- dock (print this) ---
+h4 = f3 + hd                     # tallest (back) divider
+Yw = 4 * pitch + t + h4 * ta     # back of the back divider at its top
+# side wall: sloped top so it always clears each phone's port (port ~ floor + 36..41 mm)
+_wall = extrude2d([(0, 0), (Yw, 0), (Yw, f3 + 55), (0, f0 + 50)], -4, 0)
+  | rot(90, 0, 0) | rot(0, 0, 90)
+# cable notch: 12 mm wide, open from 28 mm above each floor up through the top of the wall
+_notch = box(10, 12, 200)
+
+# rear anti-tip foot: base runs back to y = Yf; a 12 mm deep open tray in it takes ~300 g of
+# coins / steel nuts as ballast (glue or tape them in so they don't rattle)
+Yf = Yw + 60
+_foot = box(L + 4, Yf - Yw + 2, 14, at=(L/2 - 2, (Yw - 2 + Yf)/2, 0), z0=0) | bevel(vertical, 3)
+_tray_in = box(L - 8, Yf - Yw - 10, 20, at=(L/2 - 2, (Yw + 4 + Yf - 4)/2, 0), z0=2)
+
+dock = box(L + 4, Yw + 6, base_t, at=(L/2 - 2, (Yw + 6)/2, 0), z0=0) | bevel(vertical, 3)
+  | add(_wall)
+  | add(div(0, f0 + lip))
+  | add(div(1, f0 + hd))
+  | add(div(2, f1 + hd))
+  | add(div(3, f2 + hd))
+  | add(div(4, f3 + hd))
+  | add(shelf(1, f1)) | add(shelf(2, f2)) | add(shelf(3, f3))
+  | cut(_notch, at=[(-2, yc(0, f0 + 38), f0 + 28 + 100), (-2, yc(1, f1 + 38), f1 + 28 + 100), (-2, yc(2, f2 + 38), f2 + 28 + 100), (-2, yc(3, f3 + 38), f3 + 28 + 100)])
+  | add(_foot) | cut(_tray_in)
+  | mat("pla_blue", color=(0.2, 0.45, 0.8), roughness=0.6)

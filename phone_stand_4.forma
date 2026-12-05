@@ -1,0 +1,28 @@
+units("mm")
+# Two 2-phone stands that sit side by side (one 336 mm piece won't fit common printer beds).
+# Bay = phone width + 8 mm (case + clearance):
+#   iPhone 16 Pro Max 77.6 -> 86 | Redmi Turbo 4 Pro 77.9 -> 86 | Pixel XL 75.7 -> 84 | Galaxy Note 10 71.8 -> 80
+# Slot between lip and back plate is 18 mm: fits the thickest (Pixel XL 8.5 mm) with a case.
+
+# side profile (x = depth, y = height): base, thin back plate leaning ~73 deg, front lip
+_side = [(0,0),(85,0),(85,6),(39,6),(59,72),(52,72),(32,6),(14,6),(14,16),(6,16),(6,6),(0,6)]
+_rib = extrude2d([(38,5),(82,5),(56,64)], -2, 2) | rot(90, 0, 0)
+_divider = box(32, 3, 30, z0=0)
+_window = cyl(20, 70, axis=x, segs=48)
+_slot = box(12, 20, 30)
+_groove = box(70, 10, 6)
+
+# stand for two phones with bay widths b1 (left) and b2 (right), centred on y = 0
+def stand2(b1, b2) = extrude2d(_side, -(b1 + b2)/2, (b1 + b2)/2) | bevel(sharp, 1)
+  | rot(90, 0, 0)
+  | add(_divider, at=(22, (b1 - b2)/2, 0))
+  | add(_rib, at=[(0, -(b1 + b2)/2 + 2, 0), (0, (b1 - b2)/2, 0), (0, (b1 + b2)/2 - 2, 0)])
+  | cut(_window, at=[(45, -b2/2, 45), (45, b1/2, 45)])
+  | cut(_slot, at=[(23, -b2/2, 3), (23, b1/2, 3)])
+  | cut(_groove, at=[(52, -b2/2, 0), (52, b1/2, 0)])
+
+gap = 5   # space between the two stands in the preview
+stand_a = stand2(86, 86) | move(0, -(172/2 + gap), 0)
+  | mat("pla_blue", color=(0.2, 0.45, 0.8), roughness=0.6)
+stand_b = stand2(84, 80) | move(0, 164/2 + gap, 0)
+  | mat("pla_blue", color=(0.2, 0.45, 0.8), roughness=0.6)

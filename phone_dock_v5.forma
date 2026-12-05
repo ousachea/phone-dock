@@ -1,0 +1,120 @@
+units("mm")
+# 4-phone stadium charging dock (v5: playful) = v4 (rear anti-tip foot + ballast tray)
+# + scalloped "cloud" front lip + bubble holes in the side wall + detailed phone mockups.
+# Phones stand on their long edge, port end against the left wall, each row 20 mm higher.
+# x = along the phone (port end at x=0), y = front -> back, z = up.
+# Export without --scene = only `dock` (last part, the print). --scene adds the phone mockups.
+
+slot = 15      # gap between dividers (Pixel XL 8.5 mm + case)
+t = 3          # divider thickness
+pitch = slot + t
+hd = 40        # back-rest height above the slot floor
+lip = 15       # front lip height
+step = 20      # rise per row
+L = 130        # divider length (phones are 151-163 mm; the far end overhangs)
+base_t = 4
+a = 10 * pi / 180
+ta = tan(a)    # every divider and phone leans back 10 deg
+
+f0 = base_t
+f1 = base_t + step
+f2 = base_t + 2 * step
+f3 = base_t + 3 * step
+
+def div(k, h) = extrude2d([(k * pitch, 0), (k * pitch + t, 0), (k * pitch + t + h * ta, h), (k * pitch + h * ta, h)], 0, L)
+  | rot(90, 0, 0) | rot(0, 0, 90)
+def shelf(k, f) = extrude2d([(k * pitch + t - 1 + (f - 4) * ta, f - 4), ((k + 1) * pitch + 1 + (f - 4) * ta, f - 4), ((k + 1) * pitch + 1 + f * ta, f), (k * pitch + t - 1 + f * ta, f)], 0, L)
+  | rot(90, 0, 0) | rot(0, 0, 90)
+def yc(k, z) = k * pitch + t + slot / 2 + z * ta
+
+# ============ phone mockups (preview only) ============
+# Built flat in phone coordinates (x = length, top end at +H/2; y = width; screen at z = +T/2),
+# then stood on the long edge in slot k on floor f, leaning back, screen to the front.
+def onphone(m, H, W, T, k, f) = m | rot(90, 0, 0) | rot(-10, 0, 0)
+  | move(H/2 + 0.5, yc(k, f) + W/2 * sin(a), f + W/2 * cos(a) + T/2 * sin(a))
+def body(H, W, T, r) = box(H, W, T) | bevel(vertical, r)
+def screen(H, W, T, r, bezel) = box(H - bezel, W - 4, 0.4) | bevel(vertical, r - 2) | move(0, 0, T/2 + 0.2)
+def label(s, W, T) = text3d(s, height=6, depth=0.3) | move(0, W/2 - 11, T/2 + 0.5)
+def punch(H, T) = cyl(1.7, 0.4, segs=16) | move(H/2 - 8, 0, T/2 + 0.5)
+
+_lens = (0.05, 0.05, 0.07)
+_scr = (0.03, 0.03, 0.05)
+
+# Galaxy Note 10 (151 x 71.8 x 7.9): centre punch hole, vertical 3-lens strip
+note10 = onphone(body(151.0, 71.8, 7.9, 7), 151.0, 71.8, 7.9, 0, f0)
+  | mat("aura_glow", color=(0.80, 0.82, 0.88), metallic=0.8, roughness=0.2)
+note10_screen = onphone(screen(151.0, 71.8, 7.9, 7, 4), 151.0, 71.8, 7.9, 0, f0)
+  | mat("wall_pink", color=(0.95, 0.45, 0.70), emissive=(0.95, 0.45, 0.70), emissive_strength=0.6)
+note10_label = onphone(label("Galaxy Note 10", 71.8, 7.9), 151.0, 71.8, 7.9, 0, f0)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+note10_cam = onphone(punch(151.0, 7.9) | add(box(30, 11, 1, at=(151.0/2 - 22, 71.8/2 - 12, -7.9/2 - 0.5))), 151.0, 71.8, 7.9, 0, f0)
+  | mat("lens", color=_lens, metallic=0.5, roughness=0.1)
+
+# Pixel XL (154.7 x 75.7 x 8.5): top/bottom bezels, glass window on the top third of the back
+pixel_xl = onphone(body(154.7, 75.7, 8.5, 8), 154.7, 75.7, 8.5, 1, f1)
+  | mat("very_silver", color=(0.88, 0.88, 0.86), metallic=0.6, roughness=0.35)
+pixel_xl_screen = onphone(screen(154.7, 75.7, 8.5, 8, 30), 154.7, 75.7, 8.5, 1, f1)
+  | mat("wall_teal", color=(0.15, 0.75, 0.70), emissive=(0.15, 0.75, 0.70), emissive_strength=0.6)
+pixel_xl_label = onphone(label("Pixel XL", 75.7, 8.5), 154.7, 75.7, 8.5, 1, f1)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+pixel_xl_glass = onphone(box(46, 75.7 - 2, 0.3, at=(154.7/2 - 24, 0, -8.5/2 - 0.15)), 154.7, 75.7, 8.5, 1, f1)
+  | mat("glass_window", color=(0.12, 0.12, 0.14), metallic=0.2, roughness=0.05)
+
+# iPhone 16 Pro Max (163 x 77.6 x 8.25): Dynamic Island, square 3-lens bump
+iphone16pm = onphone(body(163.0, 77.6, 8.25, 9), 163.0, 77.6, 8.25, 2, f2)
+  | mat("desert_titanium", color=(0.76, 0.66, 0.56), metallic=0.85, roughness=0.3)
+iphone16pm_screen = onphone(screen(163.0, 77.6, 8.25, 9, 4), 163.0, 77.6, 8.25, 2, f2)
+  | mat("wall_violet", color=(0.45, 0.35, 0.95), emissive=(0.45, 0.35, 0.95), emissive_strength=0.6)
+iphone16pm_label = onphone(label("iPhone 16 Pro Max", 77.6, 8.25), 163.0, 77.6, 8.25, 2, f2)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+iphone16pm_cam = onphone(box(4, 13, 0.4, at=(163.0/2 - 8, 0, 8.25/2 + 0.5))
+  | add(box(38, 38, 2, at=(163.0/2 - 23, 77.6/2 - 23, -8.25/2 - 1)) | bevel(vertical, 6))
+  | add(cyl(6, 1.5, segs=24, at=[(163.0/2 - 14, 77.6/2 - 14, -8.25/2 - 2.5), (163.0/2 - 32, 77.6/2 - 14, -8.25/2 - 2.5), (163.0/2 - 23, 77.6/2 - 31, -8.25/2 - 2.5)])), 163.0, 77.6, 8.25, 2, f2)
+  | mat("lens", color=_lens, metallic=0.5, roughness=0.1)
+
+# Redmi Turbo 4 Pro (163.1 x 77.9 x 8.0): centre punch hole, rounded 2-lens camera pill
+redmi_t4p = onphone(body(163.1, 77.9, 8.0, 9), 163.1, 77.9, 8.0, 3, f3)
+  | mat("redmi_green", color=(0.35, 0.55, 0.50), metallic=0.3, roughness=0.4)
+redmi_t4p_screen = onphone(screen(163.1, 77.9, 8.0, 9, 4), 163.1, 77.9, 8.0, 3, f3)
+  | mat("wall_orange", color=(1.0, 0.55, 0.15), emissive=(1.0, 0.55, 0.15), emissive_strength=0.6)
+redmi_t4p_label = onphone(label("Redmi Turbo 4 Pro", 77.9, 8.0), 163.1, 77.9, 8.0, 3, f3)
+  | mat("ink", color=(1, 1, 1), emissive=(1, 1, 1), emissive_strength=1.0)
+redmi_t4p_cam = onphone(punch(163.1, 8.0)
+  | add(box(34, 16, 1.5, at=(163.1/2 - 24, 77.9/2 - 14, -8.0/2 - 0.75)) | bevel(vertical, 7.5))
+  | add(cyl(5.5, 1.2, segs=24, at=[(163.1/2 - 15, 77.9/2 - 14, -8.0/2 - 2), (163.1/2 - 33, 77.9/2 - 14, -8.0/2 - 2)])), 163.1, 77.9, 8.0, 3, f3)
+  | mat("lens", color=_lens, metallic=0.5, roughness=0.1)
+
+# ============ dock (print this) ============
+h4 = f3 + hd
+Yw = 4 * pitch + t + h4 * ta
+_wall = extrude2d([(0, 0), (Yw, 0), (Yw, f3 + 55), (0, f0 + 50)], -4, 0)
+  | rot(90, 0, 0) | rot(0, 0, 90)
+_notch = box(10, 12, 200)
+
+# rear anti-tip foot with an open ballast tray (~300 g of coins / steel nuts, glue them in)
+Yf = Yw + 60
+_foot = box(L + 4, Yf - Yw + 2, 14, at=(L/2 - 2, (Yw - 2 + Yf)/2, 0), z0=0) | bevel(vertical, 3)
+_tray_in = box(L - 8, Yf - Yw - 10, 20, at=(L/2 - 2, (Yw + 4 + Yf - 4)/2, 0), z0=2)
+
+# playful bits: half-disc "cloud" scallops along the front lip, bubble holes in the side wall
+# (bubbles stay below every cable notch: notch bottoms are at z = 32 / 52 / 72 / 92)
+_hlip = f0 + lip
+_scallop = cyl(6, t, axis=y, segs=32)
+_bubble = cyl(1, 6.5, axis=x, segs=32)   # x -6 .. +0.5: through the 4 mm wall only
+
+dock = box(L + 4, Yw + 6, base_t, at=(L/2 - 2, (Yw + 6)/2, 0), z0=0) | bevel(vertical, 3)
+  | add(_wall)
+  | add(div(0, _hlip))
+  | add(_scallop, at=[(6 + 11.8 * i, t/2 + _hlip * ta, _hlip) for i in range(11)])
+  | add(div(1, f0 + hd))
+  | add(div(2, f1 + hd))
+  | add(div(3, f2 + hd))
+  | add(div(4, f3 + hd))
+  | add(shelf(1, f1)) | add(shelf(2, f2)) | add(shelf(3, f3))
+  | cut(_notch, at=[(-2, yc(0, f0 + 38), f0 + 128), (-2, yc(1, f1 + 38), f1 + 128), (-2, yc(2, f2 + 38), f2 + 128), (-2, yc(3, f3 + 38), f3 + 128)])
+  | cut(_bubble | scale(1, 8, 8), at=(-2.75, 30, 22))
+  | cut(_bubble | scale(1, 7, 7), at=(-2.75, 52, 40))
+  | cut(_bubble | scale(1, 6, 6), at=(-2.75, 75, 60))
+  | cut(_bubble | scale(1, 4, 4), at=[(-2.75, 12, 12), (-2.75, 88, 28)])
+  | add(_foot) | cut(_tray_in)
+  | mat("pla_coral", color=(1.0, 0.50, 0.42), roughness=0.55)
