@@ -1,0 +1,48 @@
+units("mm")
+# Phone cooler wall mount (v1). Matte black. Screws to the wall; coolers hang upside down.
+# A shelf at the top carries n phone-thick tabs hanging down, standing out from the wall.
+# Clamp coolers grip a tab's front and back edges the way they grip a phone. Magnetic coolers stick to a
+# MagSafe steel ring sticker glued into the round recess on the tab's right face.
+# x = across, -y = out from the wall (wall at y = 0), z = up.
+# Print it upside down: shelf flat on the bed, tabs pointing up. No supports needed.
+# Export without --scene = only `mount` (last part, the print). --scene adds mock coolers and the wall.
+
+# cooler envelope (measure yours): width, height, thickness
+cw = 72
+ch = 72
+ct = 36
+n = 4
+# tab = a dummy phone for the clamp to grip; set to the phone width/thickness your clamp is happy with
+tt = 8         # tab thickness
+tw = 76        # tab width (front-back), what the clamp arms span
+th = 80        # tab height
+gap = 16       # space behind each tab for the rear clamp arm
+pt = 5         # wall plate thickness
+st = 6         # shelf thickness
+ring = 28.5    # MagSafe ring sticker recess radius (56 mm ring + 1 mm); 0.8 mm deep
+pitch = tt + ct + 6
+
+W = 4 + n * pitch
+Hp = th + st
+Ds = pt + gap + tw
+ty = -(pt + gap + tw / 2)     # tab centre, front-back
+tz = th / 2                 # tab centre, height
+def tx(i) = -W / 2 + 4 + tt / 2 + i * pitch
+
+_plate = box(W, pt, Hp, at=(0, -pt / 2, Hp / 2))
+_shelf = box(W, Ds, st, at=(0, -Ds / 2, Hp - st / 2))
+_tabs = box(tt, tw, th + 1, at=[(tx(i), ty, tz + 0.5) for i in range(n)])
+_rings = cyl(ring, 1.6, segs=64, axis=x, at=[(tx(i) + tt / 2, ty, tz) for i in range(n)])
+# 4 mm countersunk screws, in the gaps between tabs 1-2 and 3-4
+_sx = tx(0) + pitch / 2
+_holes = cyl(2.2, 20, segs=32, axis=y, at=[(_sx, 0, th / 2), (-_sx, 0, th / 2)])
+_cs = cone(2.2, 4.4, 2.2, segs=32) | rot(90, 0, 0)
+_csL = _cs | move(_sx, 1.0 - pt, th / 2)
+_csR = _cs | move(-_sx, 1.0 - pt, th / 2)
+
+wall = box(W + 120, 10, Hp + 120, at=(0, 5, Hp / 2 - 30)) | mat("wall_paint", color=(0.90, 0.89, 0.86), roughness=0.9)
+coolers = box(ct, cw, ch, at=[(tx(i) + tt / 2 + ct / 2, ty, tz) for i in range(n)])
+  | mat("cooler", color=(0.80, 0.82, 0.88), metallic=0.6, roughness=0.3)
+
+mount = _plate | add(_shelf) | add(_tabs) | cut(_rings) | cut(_holes) | cut(_csL) | cut(_csR)
+  | mat("matte_black", color=(0.08, 0.08, 0.09), roughness=0.85)

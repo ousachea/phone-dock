@@ -1,0 +1,39 @@
+units("mm")
+# Phone cooler storage rack (v1). Matte black, for a wood desk.
+# Holds n clip-on / MagSafe phone coolers standing on edge, fan facing sideways, side by side.
+# Each pocket has a slot in its back wall so the USB-C cable can stay plugged in and hang out the back.
+# x = across (slots), y = front -> back, z = up.
+# Export without --scene = only `rack` (last part, the print). --scene adds mock coolers and desk.
+
+# cooler envelope (measure yours, include the clamp arms): width, height, thickness
+cw = 72
+ch = 72
+ct = 36
+n = 4          # number of coolers
+c = 1.6        # total play per pocket (0.8 mm each side)
+wall = 3       # outer walls and dividers
+fl = 4         # floor
+hold = 0.5     # wall height as a fraction of cooler height
+cs = 9         # cable slot width in the back wall
+
+px = ct + c                 # pocket, across
+py = cw + c                 # pocket, front-back
+W = n * px + (n + 1) * wall
+D = py + 2 * wall
+H = fl + ch * hold
+def cx(i) = -W / 2 + wall + px / 2 + i * (px + wall)
+
+_body = box(W, D, H, z0=0) | bevel(vertical, 4, segs=4)
+_pockets = box(px, py, H, z0=fl, at=[(cx(i), 0, fl) for i in range(n)])
+_cable = box(cs, wall + 2, H, z0=fl, at=[(cx(i), D / 2 - wall / 2, fl) for i in range(n)])
+_fx = W / 2 - 10
+_fy = D / 2 - 10
+_feet = cyl(5.2, 3.5, segs=48, at=[(-_fx, -_fy, 0), (_fx, -_fy, 0), (-_fx, _fy, 0), (_fx, _fy, 0)])
+
+desk = box(W + 80, D + 80, 10, z0=-10) | mat("oak", color=(0.62, 0.45, 0.30), roughness=0.7)
+coolers = box(ct, cw, ch, z0=fl, at=[(cx(i), 0, fl) for i in range(n)])
+  | bevel(vertical, 6, segs=4)
+  | mat("cooler", color=(0.80, 0.82, 0.88), metallic=0.6, roughness=0.3)
+
+rack = _body | cut(_pockets) | cut(_cable) | cut(_feet)
+  | mat("matte_black", color=(0.08, 0.08, 0.09), roughness=0.85)
