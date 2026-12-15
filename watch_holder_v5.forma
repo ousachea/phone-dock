@@ -1,0 +1,112 @@
+units("mm")
+# Watch holder for 3 watches (v5, podium with tilting cushions). Matte black, for a wood desk.
+# Three removable strap cushions, like a watch box, sit in a stepped stand: low - high - low, faces forward.
+# Close each strap around its cushion, then drop the cushion's gear-shaped end pegs into the slots in the side walls.
+# v5: each cushion tilts back in 15 deg clicks (0/15/30/45): lift it ~3 mm, turn it, drop it. The 24-tooth peg
+# meshes with a toothed socket at the bottom of its slot, so the watch's weight can't turn it.
+# The centre (tallest) cushion holds a watch charger hidden under the watch; its cable runs through the cushion,
+# out of a groove on its back, and through a notch in the back rail. To change charger, print another centre
+# cushion with that charger's size (presets below) and swap cushions: no tools, the stand stays the same.
+# x = across, y = front -> back, z = up.
+# Print: stand upright as is, no supports. Cushions lying on their flat back (see export notes); no supports.
+# Export without --scene = only `stand` (last part). --scene adds cushions, charger, mock watches and desk.
+
+# ---- stand ----
+g = 56         # bay width between walls: fits watch cases up to ~52 mm
+t = 9          # wall thickness (toothed sockets on both faces of the inner walls)
+zl = 52        # side cushion centre height
+zh = 78        # centre cushion centre height
+lw = 7         # window frame width in the walls
+tl = 0         # tilt of each cushion, degrees back, in 15 deg steps (prints at 0; for previews)
+tc = 0
+tr = 0
+
+# ---- cushions: set each to your strap (a = half height; ~2 mm of a = ~4 mm of strap) ----
+b = 22         # cushion half depth (front-back)
+yf = 14        # flat back at y = yf (prints on it)
+al = 31        # left cushion: ~165 mm strap
+ac = 31        # centre cushion (GT 4)
+ar = 31        # right cushion
+Lp = g - 0.6   # cushion length, peg to peg
+lc = 34        # full-size middle of a cushion (strap + case back); the ends are thin bars
+lcc = 46       # centre cushion middle: wide enough for the charging cradle
+sl = 3         # end peg length; slots are sl + 0.2 deep
+sp = 8         # back bar depth
+nt = 24        # peg teeth: 360 / 24 = 15 deg per click
+rg = 13        # nominal gear outer radius (module 1); the peg is module 0.98, the socket 1.03
+py = yf - rg   # pivot: gear touches the flat back, so it prints flat on the bed
+
+# ---- charger in the centre cushion: MEASURE YOURS ----
+# presets (forum/listing figures, not official):  Huawei Watch GT 4: cd = 38, ct = 9 (estimate)
+#                                                 Apple Watch puck:  cd = 28, ct = 8.3
+# The cable may leave the charger's edge (point it down) or its back centre: the hole behind fits both.
+cd = 38        # charger diameter
+ct = 9         # charger thickness
+proud = 1      # cradle face sticks out past the cushion front
+cc = 0.4
+
+W = 3 * g + 4 * t
+def bx(i) = (i - 1) * (g + t)
+def wx(j) = (j - 1.5) * (g + t)
+def mn(u, v) = (u + v - abs(u - v)) / 2
+
+# profiles are drawn as (u, v) = (-z, y), extruded along z, then turned so the extrusion runs along x
+def sidep(h) = [(0, -38), (0, 26), (-(h - 12), 26), (-h, 14), (-h, -14), (-16, -38)]   # top runs forward to y = -14: >= 6 mm of wall ahead of the sockets
+# windows: a front one following the sloped front edge, kept 6 mm ahead of the peg sockets, and a back one
+# under the sockets with a 45 deg pointed roof; neither needs bridging
+def zt(h) = 16 + 11 * (h - 16) / 24
+def winp(h) = [(-8, -29), (-8, -18), (-zt(h), -18), (-16, -29)]
+_winb = [(-8, -12), (-8, 19), (-23.5, 3.5)]
+def turn(m) = m | rot(0, 90, 0)
+def wall(h, j) = turn(extrude2d(sidep(h), 0, t) | bevel(vertical, 5, segs=4) | cut(extrude2d(winp(h), -1, t + 1) | bevel(vertical, 3, segs=4)) | cut(extrude2d(_winb, -1, t + 1) | bevel(vertical, 3, segs=4)))
+  | move(wx(j) - t / 2, 0, 0)
+hl = zl + 14
+hh = zh + 14
+# blind peg slots in a wall face (s = -1 left face, +1 right face): a straight drop-in channel down to the pivot,
+# ending in a toothed socket: module 1.03 against the peg's 0.98, so ~0.3-0.6 mm play all round
+# (cutters run 1 mm out past the wall face; the socket stops 0.05 mm short of the channel floor so no faces coincide)
+sd = sl + 0.2
+def sx(j, s) = wx(j) + s * (t / 2 - sd / 2 + 0.5)
+def gx(j, s) = wx(j) + s * t / 2 - (1 + s) / 2 * (sd - 0.05) - (1 - s) / 2
+_teeth = gear(nt, module=1.03, h=sd + 0.95, z0=0)
+def slot(j, s, zc) = box(sd + 1, 2 * rg + 1.6, hh + 10 - zc, at=(sx(j, s), py, (hh + 10 + zc) / 2))
+  | add(turn(_teeth) | move(gx(j, s), py, zc))
+_slots = slot(0, 1, zl) | add(slot(1, -1, zl)) | add(slot(1, 1, zh)) | add(slot(2, -1, zh)) | add(slot(2, 1, zl)) | add(slot(3, -1, zl))
+_rails = box(W - 2, 5, 12, at=(0, 23.5, 6)) | add(box(W - 2, 5, 7, at=(0, -35.5, 3.5)))
+_notch = box(8, 10, 14, at=(bx(1) + 16, 23.5, 0))
+
+# ---- cushion: oval with a flat back in the middle; an axle and a flat bar out to a gear peg at each end ----
+def cpts(a) = [(-(a * sin(2 * pi * k / 64)), mn(b * cos(2 * pi * k / 64), yf)) for k in range(64)]
+_peg = turn(gear(nt, module=0.98, h=sl + 0.5, z0=0))
+def cushion(a, i, zc, l) = turn(extrude2d(cpts(a), 0, l)) | move(-l / 2, 0, 0)
+  | add(box(Lp, sp, 16, at=(0, yf - sp / 2, 0)))
+  | add(cyl(11.5, Lp, segs=64, axis=x, at=(0, py, 0)))
+  | add(_peg | move(Lp / 2 - 0.5, py, 0)) | add(_peg | move(-Lp / 2 - sl, py, 0))
+  | move(bx(i), 0, zc)
+# turn a part of bay i back by th degrees about that cushion's pivot
+def tilt(m, i, zc, th) = m | move(-bx(i), -py, -zc) | rot(-th, 0, 0) | move(bx(i), py, zc)
+cr = cd / 2 + cc
+yb = -b - proud + ct
+_pocket = cyl(cr, 30, segs=64, axis=y, at=(bx(1), yb - 15, zh))
+_cablehole = box(14, 2 * yf + 4, cr + 5, at=(bx(1), 0, zh + (4 - (cr + 1)) / 2))   # from the centre down past the charger's bottom edge
+_backgroove = box(20, 4, 6, at=(bx(1) + 10, yf - 1.5, zh - 14))
+
+cushion_l = tilt(cushion(al, 0, zl, lc), 0, zl, tl) | mat("matte_black", color=(0.10, 0.10, 0.11), roughness=0.85)
+cushion_r = tilt(cushion(ar, 2, zl, lc), 2, zl, tr) | mat("matte_black", color=(0.10, 0.10, 0.11), roughness=0.85)
+cushion_c = tilt(cushion(ac, 1, zh, lcc) | cut(_pocket) | cut(_cablehole) | cut(_backgroove), 1, zh, tc)
+  | mat("matte_black", color=(0.10, 0.10, 0.11), roughness=0.85)
+
+# ---- preview-only parts ----
+desk = box(W + 80, 140, 10, at=(0, -6, -5)) | mat("oak", color=(0.62, 0.45, 0.30), roughness=0.7)
+charger = tilt(cyl(cd / 2, ct, segs=64, axis=y, at=(bx(1), yb - ct / 2, zh)), 1, zh, tc) | mat("charger_white", color=(0.92, 0.92, 0.92), roughness=0.4)
+cases = tilt(cyl(23, 11, segs=64, axis=y, at=(bx(0), -b - 5.5, zl)), 0, zl, tl)
+  | add(tilt(cyl(23, 11, segs=64, axis=y, at=(bx(1), -b - proud - 5.5, zh)), 1, zh, tc))
+  | add(tilt(cyl(23, 11, segs=64, axis=y, at=(bx(2), -b - 5.5, zl)), 2, zl, tr))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.9, roughness=0.25)
+def strap(a, i, zc) = torus(a + 1.5, 1.5) | scale(1, (b + 1.5) / (a + 1.5), 1) | rot(0, 90, 0) | move(bx(i), 0, zc)
+straps = tilt(strap(al, 0, zl), 0, zl, tl) | add(tilt(strap(ac, 1, zh), 1, zh, tc)) | add(tilt(strap(ar, 2, zl), 2, zl, tr))
+  | mat("strap", color=(0.35, 0.22, 0.14), roughness=0.6)
+
+stand = wall(hl, 0) | add(wall(hh, 1)) | add(wall(hh, 2)) | add(wall(hl, 3)) | add(_rails)
+  | cut(_slots) | cut(_notch)
+  | mat("matte_black", color=(0.08, 0.08, 0.09), roughness=0.85)

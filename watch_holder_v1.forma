@@ -1,0 +1,50 @@
+units("mm")
+# Watch holder for 3 watches (v1). Matte black, for a wood desk.
+# Three tapered oval posts, shaped like a wrist. Slide a closed strap down a post until it is snug:
+# the taper fits strap loops from about 125 mm (top) to 190 mm (bottom), so any strap size stops by itself.
+# Posts lean back 8 deg so the dials tilt up toward you.
+# x = across, y = front -> back, z = up.
+# Prints as is, base on the bed, no supports (the 8 deg lean is a gentle overhang).
+# Export without --scene = only `holder` (last part, the print). --scene adds mock watches and desk.
+
+n = 3
+pitch = 76     # post spacing; fits watch cases up to ~50 mm
+ab = 36        # post half-width at the bottom (x)
+bb = 24        # post half-depth at the bottom (y)
+at = 24        # post half-width at the top
+bt = 15        # post half-depth at the top
+hp = 85        # post height
+lean = 8
+fl = 6         # base thickness
+
+W = (n - 1) * pitch + 2 * ab + 16
+D = 92
+def px(i) = (i - (n - 1) / 2) * pitch
+def ov(a, b) = [(a * cos(2 * pi * k / 48), b * sin(2 * pi * k / 48)) for k in range(48)]
+# post: tapered oval with a rounded top
+_post = loft([(4, ov(ab, bb)), (hp - 4, ov(at, bt)), (hp, ov(at - 4, bt - 4))], segs=48)
+  | rot(-lean, 0, 0) | move(0, -8, 0)
+
+_base = box(W, D, fl, z0=0) | bevel(vertical, 6, segs=4)
+_fx = W / 2 - 12
+_fy = D / 2 - 12
+_feet = cyl(5.2, 3.5, segs=48, at=[(-_fx, -_fy, 0), (_fx, -_fy, 0), (-_fx, _fy, 0), (_fx, _fy, 0)])
+
+# mock watches: case on the front of the post, strap loop around it, ~45 mm up
+zw = 45
+aw = ab - (ab - at) * zw / hp
+bw = bb - (bb - bt) * zw / hp
+def placed(m, i) = m | rot(-lean, 0, 0) | move(px(i), -8, 0)
+desk = box(W + 80, D + 80, 10, z0=-10) | mat("oak", color=(0.62, 0.45, 0.30), roughness=0.7)
+straps = placed(torus(aw + 2, 2, at=(0, 0, zw)) | scale(1, (bw + 2) / (aw + 2), 1), 0)
+  | add(placed(torus(aw + 2, 2, at=(0, 0, zw)) | scale(1, (bw + 2) / (aw + 2), 1), 1))
+  | add(placed(torus(aw + 2, 2, at=(0, 0, zw)) | scale(1, (bw + 2) / (aw + 2), 1), 2))
+  | mat("strap", color=(0.35, 0.22, 0.14), roughness=0.6)
+cases = placed(cyl(21, 12, segs=64, axis=y, at=(0, -bw - 8, zw)), 0)
+  | add(placed(cyl(21, 12, segs=64, axis=y, at=(0, -bw - 8, zw)), 1))
+  | add(placed(cyl(21, 12, segs=64, axis=y, at=(0, -bw - 8, zw)), 2))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.9, roughness=0.25)
+
+holder = _base | add(_post | move(px(0), 0, 0)) | add(_post | move(px(1), 0, 0)) | add(_post | move(px(2), 0, 0))
+  | cut(_feet)
+  | mat("matte_black", color=(0.08, 0.08, 0.09), roughness=0.85)

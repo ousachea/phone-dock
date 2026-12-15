@@ -1,0 +1,94 @@
+units("mm")
+# Watch holder for 3 watches (v3, slim modern). Matte black, for a wood desk.
+# Three tapered oval posts, shaped like a wrist. Slide a closed strap down a post until it is snug:
+# the taper fits strap loops from about 125 mm (top) to 190 mm (bottom), so any strap size stops by itself.
+# Posts lean back 8 deg so the dials tilt up toward you.
+# v2: post `cp` holds a Huawei Watch GT 4 charging cradle in a pocket on its front face. The watch back snaps
+# onto it magnetically. The cable goes down a shaft inside the post, out the bottom of the base, and along
+# a groove underneath to the back edge.
+# v3: hollow posts (open underneath) and a thinner rounded base, for much less filament. A solid web behind
+# the charger pocket holds the cradle; the cable drops out under the middle post.
+# x = across, y = front -> back, z = up.
+# Prints as is, base on the bed, no supports: the hollow has a steep ridge roof and the pocket a pointed one.
+# Export without --scene = only `holder` (last part, the print). --scene adds mock watches, charger and desk.
+
+n = 3
+pitch = 76     # post spacing; fits watch cases up to ~50 mm
+ab = 36        # post half-width at the bottom (x)
+bb = 24        # post half-depth at the bottom (y)
+at = 24        # post half-width at the top
+bt = 15        # post half-depth at the top
+hp = 85        # post height
+lean = 8
+fl = 4.5       # base thickness
+wt = 1.6       # post wall thickness: 4 lines with a 0.4 mm nozzle
+
+# charging cradle: MEASURE YOURS. Defaults are estimates, not Huawei figures.
+cp = 1         # which post holds the charger (0 = left, 1 = middle, 2 = right)
+cd = 38        # cradle diameter
+ct = 9         # cradle thickness
+cc = 0.4       # play around the cradle
+proud = 1      # cradle face sticks out this far past the post front, so the watch back touches it
+zc = 50        # cradle centre height on the post
+sw = 14        # cable shaft width: wide enough for the USB plug to pass
+sd = 8         # cable shaft depth
+gw = 5         # groove under the base for the cable (fits up to ~4 mm cable)
+gd = 2.8       # leaves a 1.7 mm roof under the base top
+
+W = (n - 1) * pitch + 2 * ab + 12
+D = 74
+yc0 = -5       # base centre, front-back (posts sit forward, lean back)
+def px(i) = (i - (n - 1) / 2) * pitch
+def bz(z) = bb - (bb - bt) * z / hp
+def az(z) = ab - (ab - at) * z / hp
+def ov(a, b) = [(a * cos(2 * pi * k / 48), b * sin(2 * pi * k / 48)) for k in range(48)]
+# build in an upright post's frame, then lean it and move it to post i
+def placed(m, i) = m | rot(-lean, 0, 0) | move(px(i), -8, 0)
+_post = loft([(4, ov(ab, bb)), (hp - 4, ov(at, bt)), (hp, ov(at - 4, bt - 4))], segs=48)
+# hollow: same oval inset by wt, open at the bottom through the base. Its roof is a ridge that closes
+# front-to-back (the narrow way), steep enough (<45 deg with the lean) to print without supports
+zr = hp - 23
+zt = hp - 5
+_hollow = loft([(-6, ov(ab - wt, bb - wt)), (zr, ov(az(zr) - wt, bz(zr) - wt)), (zt, ov(az(zt) - wt - 1, 1))], segs=48)
+
+# cradle pocket: teardrop (round, pointed top) so the roof prints without supports
+cr = cd / 2 + cc
+yb = -bz(zc) - proud + ct      # back wall of the pocket
+_drop = cyl(cr, 30, segs=64, axis=y, at=(0, yb - 15, zc))
+  | add(box(cr, 30, cr) | rot(0, 45, 0) | move(0, yb - 15, zc + cr * 0.7071))
+# solid web behind the pocket, down to the floor, with a 45 deg pointed top
+cb = cr + 3
+_wy0 = -bz(zc) - 6
+_wy1 = yb + 2.5
+_web = cyl(cb, _wy1 - _wy0, segs=64, axis=y, at=(0, (_wy0 + _wy1) / 2, zc))
+  | add(box(cb, _wy1 - _wy0, cb) | rot(0, 45, 0) | move(0, (_wy0 + _wy1) / 2, zc + cb * 0.7071))
+  | add(box(2 * cb, _wy1 - _wy0, zc + 6, at=(0, (_wy0 + _wy1) / 2, (zc - 6) / 2)))
+_shaft = box(sw, sd, zc + 10, at=(0, yb - sd / 2 + 2, (zc - 10) / 2))   # 2 mm behind the pocket back, so the front wall stays >= 4 mm
+_gy0 = (yb - sd / 2 + 2) - 8       # where the shaft comes out under the base (shaft foot, after the lean)
+_ye = yc0 + D / 2
+_groove = box(gw, _ye - _gy0 + 2, gd * 2, at=(px(cp), (_gy0 + _ye + 2) / 2, 0))
+
+_base = box(W, D, fl, at=(0, yc0, fl / 2)) | bevel(vertical, 30, segs=8)
+_fx = W / 2 - 24
+_fy = D / 2 - 12
+_feet = cyl(5.2, 3, segs=48, at=[(-_fx, yc0 - _fy, 0), (_fx, yc0 - _fy, 0), (-_fx, yc0 + _fy, 0), (_fx, yc0 + _fy, 0)])
+
+# mock watches: case on the front of the post, strap loop around it, at cradle height
+desk = box(W + 80, D + 80, 10, at=(0, yc0, -5)) | mat("oak", color=(0.62, 0.45, 0.30), roughness=0.7)
+def strap(i) = placed(torus(az(zc) + 2, 2, at=(0, 0, zc)) | scale(1, (bz(zc) + 2) / (az(zc) + 2), 1), i)
+straps = strap(0) | add(strap(1)) | add(strap(2))
+  | mat("strap", color=(0.35, 0.22, 0.14), roughness=0.6)
+def case(i) = placed(cyl(23, 11, segs=64, axis=y, at=(0, -bz(zc) - 7.5, zc)), i)
+cases = case(0) | add(case(1) | move(0, -proud, 0)) | add(case(2))
+  | mat("steel", color=(0.78, 0.80, 0.84), metallic=0.9, roughness=0.25)
+charger = placed(cyl(cd / 2, ct, segs=64, axis=y, at=(0, yb - ct / 2, zc)), cp)
+  | mat("charger_white", color=(0.92, 0.92, 0.92), roughness=0.4)
+
+_inner = placed(_hollow, 0) | add(placed(_hollow, 1)) | add(placed(_hollow, 2)) | cut(placed(_web, cp))
+# upright foot under each post: the lean lifts a post's front edge ~3 mm, which would leave a gap above the thin base
+def foot(i) = extrude2d(ov(ab, bb), 0, fl + 3) | move(px(i), -8 + 4 * sin(lean * pi / 180), 0)
+holder = _base | add(foot(0)) | add(foot(1)) | add(foot(2)) | add(placed(_post, 0)) | add(placed(_post, 1)) | add(placed(_post, 2))
+  | cut(_inner)
+  | cut(placed(_drop, cp)) | cut(placed(_shaft, cp)) | cut(_groove)
+  | cut(_feet)
+  | mat("matte_black", color=(0.08, 0.08, 0.09), roughness=0.85)
