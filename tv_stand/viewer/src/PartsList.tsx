@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PartRow, Screw } from './types'
 import { bySize, nutCounts } from './hardware'
 import { toCm } from './units'
@@ -38,10 +39,12 @@ function grouped(all: PartRow[]): [string, PartRow[]][] {
 
 export function PartsList({ rows, screws, boltsSpec, onScrew, onClose }: Props) {
   const nuts = nutCounts(screws)
+  const [min, setMin] = useState(true)   // phones: folded to its title
   const total = rows.reduce((n, r) => n + (r.extra ? 0 : r.qty), 0)
   return (
-    <section className="panel parts" aria-labelledby="parts-h">
+    <section className={`panel parts${min ? ' min' : ''}`} aria-labelledby="parts-h">
       <button type="button" className="close" aria-label="Close parts list" onClick={onClose}>×</button>
+      <button type="button" className="fold" aria-expanded={!min} onClick={() => setMin(m => !m)}>{min ? 'More ▾' : 'Less ▴'}</button>
       <h2 id="parts-h">Parts list</h2>
       <table>
         <thead><tr><th scope="col">Part</th><th scope="col" className="qty">Qty</th></tr></thead>

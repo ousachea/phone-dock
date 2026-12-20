@@ -64,6 +64,7 @@ export default function App() {
   const [showScrews, setShowScrews] = useState(false)
   const [rows, setRows] = useState<PartRow[]>([])
   const [heat, setHeat] = useState(false)
+  const [optsOpen, setOptsOpen] = useState(false)   // phones: the options fold away behind one button
   const [finish, setFinish] = useState<Finish>('stainless')
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -195,7 +196,10 @@ export default function App() {
 
       {heat && data?.stress && <HeatLegend data={data} />}
 
-      <div className="actions">
+      <div className={`actions${optsOpen ? ' open' : ''}`}>
+        <button type="button" className="act opts-toggle" aria-expanded={optsOpen} onClick={() => setOptsOpen(o => !o)}>
+          <Icon name="list" /><span>{optsOpen ? 'Hide options' : 'Options'}</span>
+        </button>
         {apart && !listOpen && view !== 'list' && (
           <button type="button" className="act" onClick={() => setListOpen(true)}>
             <Icon name="list" /><span>Parts list</span>

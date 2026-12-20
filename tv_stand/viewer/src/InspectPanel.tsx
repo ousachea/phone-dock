@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { Drill, PartInfo, PartRow, Screw } from './types'
 import { cm, toCm } from './units'
 
@@ -19,6 +19,7 @@ interface Props {
 }
 
 export function InspectPanel(p: Props) {
+  const [min, setMin] = useState(true)   // phones: folded to its title, so the part stays in view
   const { part, partName, screws, activeScrew, partLabel, isolated, rows, onScrew, onBack, onClose } = p
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -33,8 +34,9 @@ export function InspectPanel(p: Props) {
   const connects = [...new Set(onPart.flatMap(([x]) => x.clamps).filter(n => n !== partName))].map(partLabel)
 
   return (
-    <section className="panel inspect" aria-labelledby="insp-h">
+    <section className={`panel inspect${min ? ' min' : ''}`} aria-labelledby="insp-h">
       <button type="button" className="close" aria-label="Close inspect" onClick={onClose}>×</button>
+      <button type="button" className="fold" aria-expanded={!min} onClick={() => setMin(m => !m)}>{min ? 'More ▾' : 'Less ▴'}</button>
       {s ? (
         <>
           {part && <button type="button" className="link" onClick={onBack}>← {part.label}</button>}
@@ -52,7 +54,7 @@ export function InspectPanel(p: Props) {
         <>
           {isolated && <p className="eyebrow">Detail view</p>}
           <h2 id="insp-h">{part.label}</h2>
-          {isolated && <p className="measurehint">Click a hole to zoom in on it; click a second hole (or any two spots on the part) to measure between them. A third click starts again. Scroll to zoom back out.</p>}
+          {isolated && <p className="measurehint">Click a hole to zoom in on it; click a second hole (or any two spots on the part) to measure between them. A third click starts again. Scroll or pinch to zoom back out.</p>}
           <p>{part.spec}</p>
           <dl>
             <dt>Width</dt><dd>{cm(part.size.x)}</dd>

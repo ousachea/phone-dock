@@ -49,6 +49,15 @@ export const FINISHES = {
 } as const
 export type Finish = keyof typeof FINISHES
 
+/** how much further back the camera sits on a tall, narrow screen (a phone held upright), so wide things still fit */
+function fitK(camera: THREE.Camera) {
+  const a = (camera as THREE.PerspectiveCamera).aspect ?? 1
+  return a < 1 ? Math.min(2.6, 1.1 / a) : 1
+}
+
+/** 1 where the detail panel sits at the left (wide screens): framed parts shift right to clear it; 0 on phones */
+const sidePanel = (camera: THREE.Camera) => (fitK(camera) > 1 ? 0 : 1)
+
 export const HIDE_GROUPS = {
   tv: ['tv', 'tv_cable'],
   console: ['tray', 'tray_screws', 'cable_channel', 'console', 'console_cable'],   // the T-bar rail is structural: stays
@@ -394,7 +403,8 @@ export function Stand(p: Props) {
     if (!controls) return
     const c = model.center
     controls.target.copy(c)
-    camera.position.set(c.x - 1.6, c.y + 0.9, c.z + 2.4)
+    const k = fitK(camera)
+    camera.position.set(c.x - 1.6 * k, c.y + 0.9 * k, c.z + 2.4 * k)
     controls.update()
     ex.current = { v: 0, k: 0 }
   }, [model, controls, camera])
@@ -432,7 +442,7 @@ export function Stand(p: Props) {
   const wasList = useRef(false)
   useEffect(() => {
     if (controls && !listOn && wasList.current) {   // leaving the floor: back to the usual view
-      const c = model.center, s = apart ? 1.45 : 1
+      const c = model.center, s = (apart ? 1.45 : 1) * fitK(camera)
       fly.current = { target: c.clone(), pos: new THREE.Vector3(c.x - 1.6 * s, c.y + 0.9 * s, c.z + 2.4 * s) }
     }
     wasList.current = listOn
@@ -453,7 +463,7 @@ export function Stand(p: Props) {
       if (!home.current) home.current = { target: controls.target.clone(), pos: camera.position.clone() }
       const c = new THREE.Vector3(...focus.center)
       const dir = camera.position.clone().sub(controls.target).normalize()
-      fly.current = { target: c, pos: c.clone().addScaledVector(dir, Math.max(focus.radius * 3.4, 0.18)) }
+      fly.current = { target: c, pos: c.clone().addScaledVector(dir, Math.max(focus.radius * 3.4, 0.18) * fitK(camera)) }
     } else if (home.current) {
       fly.current = home.current
       home.current = null
@@ -524,7 +534,7 @@ export function Stand(p: Props) {
     const g = gr.current, gTarget = listOn && ex.current.v === 1 ? 1 : 0
     const e = ex.current, target = apart || g.v > 0 ? 1 : 0, T = timeline   // off the floor first, then together
     if (gTarget === 1 && g.v === 0 && controls) {      // starting to lay out: fly up over the floor
-      const c = model.ground.center, S = model.ground.size
+      const c = model.ground.center, S = model.ground.size * fitK(camera)
       fly.current = { target: c.clone(), pos: c.clone().add(new THREE.Vector3(0, 1.8 * S, 0.8 * S)) }
     }
     if (e.v !== target || g.v !== gTarget) {
@@ -655,8 +665,8 @@ export function Stand(p: Props) {
     const len = pair ? pair[0].distanceTo(pair[1]) : 0
     const d = pair ? Math.max(len * 1.7, 0.15) : 0.12
     const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize()
-    const t = pair ? pair[0].clone().add(pair[1]).multiplyScalar(0.5).addScaledVector(right, -0.08 * d) : v.clone()   // clear of the detail panel
-    fly.current = { target: t, pos: t.clone().addScaledVector(dir, d) }
+    const t = pair ? pair[0].clone().add(pair[1]).multiplyScalar(0.5).addScaledVector(right, -0.08 * d * sidePanel(camera)) : v.clone()   // clear of the detail panel
+    fly.current = { target: t, pos: t.clone().addScaledVector(dir, d * fitK(camera)) }
   }
   // a drilled part's detail view looks at its front face, square on, so the marks read like a drawing
   useEffect(() => {
@@ -665,12 +675,12 @@ export function Stand(p: Props) {
     // aim a little left of and below the part, so it sits clear of the detail panel (left) and the action card (bottom right)
     if (drillSheet.view) {                          // a part read from the side or from above
       const v = new THREE.Vector3(...toViewer(drillSheet.view)).normalize(), r = Math.max(sz.x, sz.y, sz.z)
-      const t = c.clone().add(new THREE.Vector3(-0.2 * r * (1 - Math.abs(v.x)), 0, 0))   // clear of the detail panel, unless seen side-on
-      fly.current = { target: t, pos: t.clone().addScaledVector(v, Math.max(r * 2.3, 0.3)) }
+      const t = c.clone().add(new THREE.Vector3(-0.2 * r * (1 - Math.abs(v.x)) * sidePanel(camera), 0, 0))   // clear of the detail panel, unless seen side-on
+      fly.current = { target: t, pos: t.clone().addScaledVector(v, Math.max(r * 2.3, 0.3) * fitK(camera)) }
       return
     }
-    const t = c.clone().add(new THREE.Vector3(-0.2 * w, sz.y > sz.x ? 0.06 * w : -0.06 * w, 0))   // tall parts sit lower, clear of the top bar
-    fly.current = { target: t, pos: t.clone().add(new THREE.Vector3(0.04 * w, 0.12 * w, 1).normalize().multiplyScalar(Math.max(w * 1.7, 0.3))) }
+    const t = c.clone().add(new THREE.Vector3(-0.2 * w * sidePanel(camera), sz.y > sz.x ? 0.06 * w : -0.06 * w, 0))   // tall parts sit lower, clear of the top bar
+    fly.current = { target: t, pos: t.clone().add(new THREE.Vector3(0.04 * w, 0.12 * w, 1).normalize().multiplyScalar(Math.max(w * 1.7, 0.3) * fitK(camera))) }
   }, [isolated, drillSheet, controls])
 
   // which screw markers to show: all (toggle), or the ones on the inspected part / the inspected screw
