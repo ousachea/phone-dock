@@ -1,0 +1,39 @@
+export type Vec3 = [number, number, number]
+
+/** One version's data, written by `python3 make_preview.py <ver> --data`. */
+export interface ModelData {
+  specs: Record<string, [label: string, spec: string]>
+  tilt: { pivot: Vec3; min: number; max: number; parts: string[] } | null
+  /** take-apart offsets per part, model mm (x across, y front-, z up); null = spread out from the centre */
+  explode: Record<string, Vec3> | null
+  /** screw points (v15 on); positions in model mm at the default height and 0° tilt */
+  screws?: Screw[] | null
+  /** hand-calculated stress per part (and per screw kind under _screws), v22 on */
+  /** how many real pieces one model part stands for (e.g. 3 clips modelled as one mesh) */
+  qty?: Record<string, number> | null
+  tools?: string | null
+  /** TV height settings (v22 on): each has its own model file and screw positions */
+  heights?: { label: string; file: string; screws: Screw[] }[] | null
+  stress?: (Record<string, Stress> & { _screws?: Record<string, Stress> }) | null
+}
+
+export interface Screw {
+  name: string
+  pos: Vec3             // head centre
+  axis: Vec3            // unit direction the head faces (the screw backs out along it)
+  size: string          // e.g. "M8 × 90"
+  into: string          // what it threads into
+  clamps: string[]      // part names it holds together
+  job: string
+  torque: string
+  tilt?: boolean        // moves with the TV when it tilts
+}
+
+export interface Focus { center: [number, number, number]; radius: number }
+export interface PartRow { label: string; qty: number; spec: string }
+
+export interface Stress { util: number; value: number; limit: number; unit: string; where?: string; how: string }
+export interface PartInfo { label: string; spec: string; size: { x: number; y: number; z: number }; stress?: Stress }
+export interface Hover { info: PartInfo; x: number; y: number }
+
+export const VERSIONS = ['v22', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const

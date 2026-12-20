@@ -1,0 +1,205 @@
+units("mm")
+# Rolling stand for a 55" TV (VESA 300x300, ~15 kg), v9: flat-pack, every part small and screwed.
+# x = across, y = front (-) -> back (+), z = up. The TV faces -y.
+# Tubes slide into small socket fittings and ONE screw locks each joint: 24 x M8 x 16 socket cap screws,
+# one 6 mm Allen key. The longest part is the 800 mm crossbar.
+#   2 posts, 4 legs, 2 Y-hubs, 4 feet, 1 tray, 2 sleeves, crossbar, lower rail, 2 hangers, 2 TV arms,
+#   4 threaded-stem casters, 2 pull pins.
+# - Y-hub: a small welded fitting with 2.25" sockets for the post and both legs; the tray screws to it.
+# - Foot: a small welded fitting with a socket for the leg and an M12 nut for the caster.
+# - Sleeves have saddles the crossbar and lower rail drop into, one screw each end.
+# - Height: the sleeves slide over the posts and lock with pull pins every 50 mm.
+# - Tilt: hook-on hangers carry TV arms on a pivot screw at the TV's centre; a second screw in a curved
+#   slot locks the angle (tilt, 5 deg up to 12 deg down).
+
+S = 50.8       # legs, feet and fixed posts: 2" square x 2.1 mm (0.083") wall
+Ss = 57.15     # sleeves and every socket: 2.25" square x 2.1 mm, a slip fit over 2" tube (~1 mm play per side)
+Sx = 38.1      # crossbar and lower rail: 1.5" square
+hc = 100       # caster height to the underside of the foot (75 mm threaded-stem locking caster)
+px = 300       # post centre, +-x (600 mm apart)
+yp = 50        # post centre, y
+zj = 450       # Y junction height
+yfr = -400     # front feet, y
+ybk = 400      # back feet, y
+fl = 110       # foot length
+zp = 1275      # fixed post top (always >= 250 mm inside the sleeve)
+zc = 1150      # TV centre height: 1000 to 1300 in 50 mm steps
+tilt = 0       # TV tilt, degrees: + tilts the screen down (max 12), - tilts it up (max 5)
+xl = 800       # crossbar length, 100 mm past each sleeve
+aw = 40        # hanger / TV arm width (formed 40 x 6 flat bar)
+sp = 12        # spacer between TV arm and TV back
+
+zb = hc + S / 2                          # foot centre height
+zs0 = zc - 280                           # sleeve bottom
+zi = zc + 280                            # sleeve top
+zx = zi - 20                             # crossbar centre (its top is 78 mm below the TV's top edge)
+zl = zc - 200                            # lower rail centre
+yx = yp - Ss / 2 - Sx / 2                # crossbar / rail centre y, on the sleeves' front faces
+yface = yx - Sx / 2                      # front face of crossbar and lower rail
+ya = yface - 6.5                         # hanger front face
+ypv = ya - 33.5                          # tilt pivot axis y (where the two ears overlap), at height zc
+ytv = ya - 53 - sp - 30                  # TV centre y (body 60 deep), before tilt
+
+def steel(m) = m | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+
+Lf = sqrt((yfr - yp) * (yfr - yp) + (zb - zj) * (zb - zj))   # junction to front foot, centre to centre
+Lb = sqrt((ybk - yp) * (ybk - yp) + (zb - zj) * (zb - zj))   # junction to back foot
+
+# seg: a square section s along the leg line from the junction toward the foot at y, from distance d0 to d1
+def seg(x, y, L, d0, d1, s) = box(s, d1 - d0, s)
+  | rot(atan2(zj - zb, yp - y) * 180 / pi, 0, 0)
+  | move(x, yp + (y - yp) * (d0 + d1) / 2 / L, zj + (zb - zj) * (d0 + d1) / 2 / L)
+
+# posts and legs: plain 2" square tube, cut square, one M8 rivet nut near each end for its socket screw
+post_l = steel(box(S, S, zp - zj - 40, at=(-px, yp, (zp + zj + 40) / 2)))
+post_r = steel(box(S, S, zp - zj - 40, at=(px, yp, (zp + zj + 40) / 2)))
+leg_front_l = steel(seg(-px, yfr, Lf, 40, Lf - 35, S))
+leg_front_r = steel(seg(px, yfr, Lf, 40, Lf - 35, S))
+leg_back_l = steel(seg(-px, ybk, Lb, 40, Lb - 35, S))
+leg_back_r = steel(seg(px, ybk, Lb, 40, Lb - 35, S))
+
+# Y-hub (small welded fitting): a core block with 75 mm sockets for the post and both legs.
+# The tray screws to the core's inner face.
+def hub(x) = box(Ss, 80, 80, at=(x, yp, zj))
+  | add(box(Ss, Ss, 75, at=(x, yp, zj + 72.5)))
+  | add(seg(x, yfr, Lf, 30, 110, Ss)) | add(seg(x, ybk, Lb, 30, 110, Ss))
+hub_l = steel(hub(-px))
+hub_r = steel(hub(px))
+
+# foot (small welded fitting): a socket for the leg on a flat block with an M12 nut underneath for the caster
+def foot(x, y, L) = box(Ss, fl, S, at=(x, y, zb)) | add(seg(x, y, L, L - 105, L - 25, Ss))
+foot_front_l = steel(foot(-px, yfr, Lf))
+foot_front_r = steel(foot(px, yfr, Lf))
+foot_back_l = steel(foot(-px, ybk, Lb))
+foot_back_r = steel(foot(px, ybk, Lb))
+
+# console tray: one folded 2 mm steel tray between the hubs, 2 screws into each hub; it ties the two
+# sides together at the bottom, so its walls are 40 mm tall for stiffness
+_tw = 2 * (px - Ss / 2) - 1
+_vents = box(9, 9, 20, at=[(-240 + 30 * i, yp - 220, zj + 5) for i in range(17)]) | pattern_linear(11, step=(0, 30, 0))
+tray = steel(box(_tw, 380, 40, at=(0, yp - 70, zj + 20)) | bevel(vertical, 12, segs=4) | shell(2, open_top=true)
+  | cut(_vents))
+
+# sleeves: 2.25" tube with two saddles on the front (a ledge under and a cheek in front of each bar)
+# and a threaded boss on the back for the pull pin, which screws in by hand
+def saddle(x, z) = box(Ss, Sx + 6, 6, at=(x, yx - 3, z - Sx / 2 - 3))
+  | add(box(Ss, 6, Sx + 6, at=(x, yface - 3, z - 3)))
+def sleeve(x) = box(Ss, Ss, zi - zs0, at=(x, yp, (zi + zs0) / 2))
+  | add(saddle(x, zx)) | add(saddle(x, zl))
+  | add(cyl(10, 14, axis="y", segs=24, at=(x, yp + Ss / 2 + 6, zs0 + 40)))
+sleeve_l = steel(sleeve(-px))
+sleeve_r = steel(sleeve(px))
+crossbar = steel(box(xl, Sx, Sx, at=(0, yx, zx)))
+lower_rail = steel(box(2 * px + Ss + 20, Sx, Sx, at=(0, yx, zl)))
+pull_pin_l = steel(cyl(8, 30, axis="y", segs=24, at=(-px, yp + Ss / 2 + 28, zs0 + 40)))
+pull_pin_r = steel(cyl(8, 30, axis="y", segs=24, at=(px, yp + Ss / 2 + 28, zs0 + 40)))
+
+# hangers: formed 40 x 6 flat bar, J-hook over the crossbar, lock tab under the lower rail, and a
+# side tab on its +x edge with an ear folded forward, which carries the tilt pivot
+_zc = zx + Sx / 2                        # crossbar top
+_zr = zl - Sx / 2                        # lower rail bottom
+_y1 = yface - 0.5                        # hanger back face
+_y2 = yface + Sx + 1                     # hook lip inner face
+_ye = yface + Sx - 2                     # tab end centre
+_zu = _zc + 0.5
+_zt = _zu + 6
+_zl = _zc - 22
+_ztb = _zr - 1
+_zb = _ztb - 6
+_hside = extrude2d([(_y1 + 4 + -10.000, _ztb + 4 + 0.000), (_y1 + 4 + -9.659, _ztb + 4 + -2.588), (_y1 + 4 + -8.660, _ztb + 4 + -5.000),
+    (_y1 + 4 + -7.071, _ztb + 4 + -7.071), (_y1 + 4 + -5.000, _ztb + 4 + -8.660), (_y1 + 4 + -2.588, _ztb + 4 + -9.659),
+    (_y1 + 4 + -0.000, _ztb + 4 + -10.000), (_ye + 0.000, _zb + 3 + -3.000), (_ye + 1.500, _zb + 3 + -2.598),
+    (_ye + 2.598, _zb + 3 + -1.500), (_ye + 3.000, _zb + 3 + 0.000), (_ye + 2.598, _zb + 3 + 1.500),
+    (_ye + 1.500, _zb + 3 + 2.598), (_ye + 0.000, _zb + 3 + 3.000), (_y1 + 4 + -0.000, _ztb + 4 + -4.000),
+    (_y1 + 4 + -1.035, _ztb + 4 + -3.864), (_y1 + 4 + -2.000, _ztb + 4 + -3.464), (_y1 + 4 + -2.828, _ztb + 4 + -2.828),
+    (_y1 + 4 + -3.464, _ztb + 4 + -2.000), (_y1 + 4 + -3.864, _ztb + 4 + -1.035), (_y1 + 4 + -4.000, _ztb + 4 + 0.000),
+    (_y1 + 4 + -4.000, _zu - 4 + 0.000), (_y1 + 4 + -3.864, _zu - 4 + 1.035), (_y1 + 4 + -3.464, _zu - 4 + 2.000),
+    (_y1 + 4 + -2.828, _zu - 4 + 2.828), (_y1 + 4 + -2.000, _zu - 4 + 3.464), (_y1 + 4 + -1.035, _zu - 4 + 3.864),
+    (_y1 + 4 + 0.000, _zu - 4 + 4.000), (_y2 - 4 + 0.000, _zu - 4 + 4.000), (_y2 - 4 + 1.035, _zu - 4 + 3.864),
+    (_y2 - 4 + 2.000, _zu - 4 + 3.464), (_y2 - 4 + 2.828, _zu - 4 + 2.828), (_y2 - 4 + 3.464, _zu - 4 + 2.000),
+    (_y2 - 4 + 3.864, _zu - 4 + 1.035), (_y2 - 4 + 4.000, _zu - 4 + 0.000), (_y2 + 3 + -3.000, _zl + 0.000),
+    (_y2 + 3 + -2.598, _zl + -1.500), (_y2 + 3 + -1.500, _zl + -2.598), (_y2 + 3 + -0.000, _zl + -3.000),
+    (_y2 + 3 + 1.500, _zl + -2.598), (_y2 + 3 + 2.598, _zl + -1.500), (_y2 + 3 + 3.000, _zl + -0.000),
+    (_y2 - 4 + 10.000, _zu - 4 + 0.000), (_y2 - 4 + 9.659, _zu - 4 + 2.588), (_y2 - 4 + 8.660, _zu - 4 + 5.000),
+    (_y2 - 4 + 7.071, _zu - 4 + 7.071), (_y2 - 4 + 5.000, _zu - 4 + 8.660), (_y2 - 4 + 2.588, _zu - 4 + 9.659),
+    (_y2 - 4 + 0.000, _zu - 4 + 10.000), (_y1 + 4 + 0.000, _zu - 4 + 10.000), (_y1 + 4 + -2.588, _zu - 4 + 9.659),
+    (_y1 + 4 + -5.000, _zu - 4 + 8.660), (_y1 + 4 + -7.071, _zu - 4 + 7.071), (_y1 + 4 + -8.660, _zu - 4 + 5.000),
+    (_y1 + 4 + -9.659, _zu - 4 + 2.588), (_y1 + 4 + -10.000, _zu - 4 + 0.000)], -aw / 2, aw / 2) | rot(90, 0, 0) | rot(0, 0, 90)
+_hfront = extrude2d([((-20) + 8 + -8.000, _zb + 8 + 0.000), ((-20) + 8 + -7.391, _zb + 8 + -3.061), ((-20) + 8 + -5.657, _zb + 8 + -5.657),
+    ((-20) + 8 + -3.061, _zb + 8 + -7.391), ((-20) + 8 + -0.000, _zb + 8 + -8.000), (20 - 8 + -0.000, _zb + 8 + -8.000),
+    (20 - 8 + 3.061, _zb + 8 + -7.391), (20 - 8 + 5.657, _zb + 8 + -5.657), (20 - 8 + 7.391, _zb + 8 + -3.061),
+    (20 - 8 + 8.000, _zb + 8 + -0.000), (20 - 8 + 8.000, _zt - 8 + 0.000), (20 - 8 + 7.391, _zt - 8 + 3.061),
+    (20 - 8 + 5.657, _zt - 8 + 5.657), (20 - 8 + 3.061, _zt - 8 + 7.391), (20 - 8 + 0.000, _zt - 8 + 8.000),
+    ((-20) + 8 + 0.000, _zt - 8 + 8.000), ((-20) + 8 + -3.061, _zt - 8 + 7.391), ((-20) + 8 + -5.657, _zt - 8 + 5.657),
+    ((-20) + 8 + -7.391, _zt - 8 + 3.061), ((-20) + 8 + -8.000, _zt - 8 + 0.000)], -100, 100) | rot(90, 0, 0)
+_hear = extrude2d([((ya - 47) + 10 + -10.000, (zc - 60) + 10 + 0.000), ((ya - 47) + 10 + -9.239, (zc - 60) + 10 + -3.827), ((ya - 47) + 10 + -7.071, (zc - 60) + 10 + -7.071),
+    ((ya - 47) + 10 + -3.827, (zc - 60) + 10 + -9.239), ((ya - 47) + 10 + -0.000, (zc - 60) + 10 + -10.000), ((ya + 1) - 10 + -0.000, (zc - 60) + 10 + -10.000),
+    ((ya + 1) - 10 + 3.827, (zc - 60) + 10 + -9.239), ((ya + 1) - 10 + 7.071, (zc - 60) + 10 + -7.071), ((ya + 1) - 10 + 9.239, (zc - 60) + 10 + -3.827),
+    ((ya + 1) - 10 + 10.000, (zc - 60) + 10 + -0.000), ((ya + 1) - 10 + 10.000, (zc + 60) - 10 + 0.000), ((ya + 1) - 10 + 9.239, (zc + 60) - 10 + 3.827),
+    ((ya + 1) - 10 + 7.071, (zc + 60) - 10 + 7.071), ((ya + 1) - 10 + 3.827, (zc + 60) - 10 + 9.239), ((ya + 1) - 10 + 0.000, (zc + 60) - 10 + 10.000),
+    ((ya - 47) + 10 + 0.000, (zc + 60) - 10 + 10.000), ((ya - 47) + 10 + -3.827, (zc + 60) - 10 + 9.239), ((ya - 47) + 10 + -7.071, (zc + 60) - 10 + 7.071),
+    ((ya - 47) + 10 + -9.239, (zc + 60) - 10 + 3.827), ((ya - 47) + 10 + -10.000, (zc + 60) - 10 + 0.000)], aw / 2 + 6.5, aw / 2 + 12.5) | rot(90, 0, 0) | rot(0, 0, 90)
+def slot(w, z0, z1) = box(w, 200, z1 - z0, at=(0, yface, (z0 + z1) / 2))
+  | add(cyl(w / 2, 200, axis="y", segs=24, at=[(0, yface, z0), (0, yface, z1)]))
+_hcut = slot(12, zc + 95, zc + 165) | add(slot(12, zc - 165, zc - 95))
+  | add(cyl(4.2, 30, segs=24, at=(0, (_y1 + _ye) / 2 + 2, _zb + 3)))
+_htab = box(13, 6, 120, at=(aw / 2 + 6, ya + 3, zc))
+def hanger(x) = _hside | intersect(_hfront) | cut(_hcut) | add(_htab) | add(_hear) | move(x, 0, 0)
+hanger_l = steel(hanger(-150))
+hanger_r = steel(hanger(150))
+
+# TV arms: formed 40 x 6 flat bar bolted to the TV (VESA 200 or 300 slots), with an ear folded back
+# just inside the hanger's ear. Pivot screw at (ypv, zc); lock screw in a 32 mm-radius slot below it.
+_tfront = extrude2d([((-20) + 8 + -8.000, (zc - 185) + 8 + 0.000), ((-20) + 8 + -7.391, (zc - 185) + 8 + -3.061), ((-20) + 8 + -5.657, (zc - 185) + 8 + -5.657),
+    ((-20) + 8 + -3.061, (zc - 185) + 8 + -7.391), ((-20) + 8 + -0.000, (zc - 185) + 8 + -8.000), (20 - 8 + -0.000, (zc - 185) + 8 + -8.000),
+    (20 - 8 + 3.061, (zc - 185) + 8 + -7.391), (20 - 8 + 5.657, (zc - 185) + 8 + -5.657), (20 - 8 + 7.391, (zc - 185) + 8 + -3.061),
+    (20 - 8 + 8.000, (zc - 185) + 8 + -0.000), (20 - 8 + 8.000, (zc + 200) - 8 + 0.000), (20 - 8 + 7.391, (zc + 200) - 8 + 3.061),
+    (20 - 8 + 5.657, (zc + 200) - 8 + 5.657), (20 - 8 + 3.061, (zc + 200) - 8 + 7.391), (20 - 8 + 0.000, (zc + 200) - 8 + 8.000),
+    ((-20) + 8 + 0.000, (zc + 200) - 8 + 8.000), ((-20) + 8 + -3.061, (zc + 200) - 8 + 7.391), ((-20) + 8 + -5.657, (zc + 200) - 8 + 5.657),
+    ((-20) + 8 + -7.391, (zc + 200) - 8 + 3.061), ((-20) + 8 + -8.000, (zc + 200) - 8 + 0.000)], -100, 100) | rot(90, 0, 0)
+_tbar = box(aw, 6, 400, at=(0, ya - 50, zc)) | intersect(_tfront)
+_tear = extrude2d([((ya - 53) + 10 + -10.000, (zc - 60) + 10 + 0.000), ((ya - 53) + 10 + -9.239, (zc - 60) + 10 + -3.827), ((ya - 53) + 10 + -7.071, (zc - 60) + 10 + -7.071),
+    ((ya - 53) + 10 + -3.827, (zc - 60) + 10 + -9.239), ((ya - 53) + 10 + -0.000, (zc - 60) + 10 + -10.000), ((ya - 20) - 10 + -0.000, (zc - 60) + 10 + -10.000),
+    ((ya - 20) - 10 + 3.827, (zc - 60) + 10 + -9.239), ((ya - 20) - 10 + 7.071, (zc - 60) + 10 + -7.071), ((ya - 20) - 10 + 9.239, (zc - 60) + 10 + -3.827),
+    ((ya - 20) - 10 + 10.000, (zc - 60) + 10 + -0.000), ((ya - 20) - 10 + 10.000, (zc + 60) - 10 + 0.000), ((ya - 20) - 10 + 9.239, (zc + 60) - 10 + 3.827),
+    ((ya - 20) - 10 + 7.071, (zc + 60) - 10 + 7.071), ((ya - 20) - 10 + 3.827, (zc + 60) - 10 + 9.239), ((ya - 20) - 10 + 0.000, (zc + 60) - 10 + 10.000),
+    ((ya - 53) + 10 + 0.000, (zc + 60) - 10 + 10.000), ((ya - 53) + 10 + -3.827, (zc + 60) - 10 + 9.239), ((ya - 53) + 10 + -7.071, (zc + 60) - 10 + 7.071),
+    ((ya - 53) + 10 + -9.239, (zc + 60) - 10 + 3.827), ((ya - 53) + 10 + -10.000, (zc + 60) - 10 + 0.000)], aw / 2 - 0.5, aw / 2 + 6) | rot(90, 0, 0) | rot(0, 0, 90)
+_tslots = slot(7, zc + 95, zc + 165) | add(slot(7, zc - 165, zc - 95))
+def tiltit(m) = m | move(0, -ypv, -zc) | rot(tilt, 0, 0) | move(0, ypv, zc)
+def tvarm(x) = tiltit(_tbar | cut(_tslots) | add(_tear) | move(x, 0, 0))
+tv_arm_l = steel(tvarm(-150))
+tv_arm_r = steel(tvarm(150))
+
+# the 24 screws (M8 socket cap, 13 mm head, 8 mm tall), all turned with one 6 mm Allen key.
+# One per socket joint, on the outer face; tray and saddle screws face inward / forward.
+def ox(x) = x + (x / abs(x)) * (Ss / 2 + 4)
+def onleg(x, y, L, d) = (ox(x), yp + (y - yp) * d / L, zj + (zb - zj) * d / L)
+_joint_bolts = cyl(6.5, 8, axis="x", segs=20, at=[(ox(-px), yp, zj + 72), (ox(px), yp, zj + 72),
+    onleg(-px, yfr, Lf, 72), onleg(px, yfr, Lf, 72), onleg(-px, ybk, Lb, 72), onleg(px, ybk, Lb, 72),
+    onleg(-px, yfr, Lf, Lf - 65), onleg(px, yfr, Lf, Lf - 65), onleg(-px, ybk, Lb, Lb - 65), onleg(px, ybk, Lb, Lb - 65)])
+_tilt_bolts = cyl(6.5, 8, axis="x", segs=20, at=[(-150 + aw / 2 + 16.5, ypv, zc), (150 + aw / 2 + 16.5, ypv, zc)])
+  | add(tiltit(cyl(6.5, 8, axis="x", segs=20, at=[(-150 + aw / 2 + 16.5, ypv, zc - 32), (150 + aw / 2 + 16.5, ypv, zc - 32)])))
+bolts = _joint_bolts
+  | add(cyl(6.5, 8, axis="x", segs=20, at=[(-px + Ss / 2 + 6, yp - 20, zj + 20), (-px + Ss / 2 + 6, yp + 20, zj + 20),
+      (px - Ss / 2 - 6, yp - 20, zj + 20), (px - Ss / 2 - 6, yp + 20, zj + 20)]))
+  | add(cyl(6.5, 8, axis="y", segs=20, at=[(-px, yface - 10, zx), (px, yface - 10, zx), (-px, yface - 10, zl), (px, yface - 10, zl)]))
+  | add(cyl(6.5, 8, segs=20, at=[(-150, (_y1 + _ye) / 2 + 2, _zb - 4), (150, (_y1 + _ye) / 2 + 2, _zb - 4)]))
+  | add(_tilt_bolts)
+  | mat("black_oxide", color=(0.15, 0.15, 0.16), metallic=0.6, roughness=0.4)
+
+# 4 threaded-stem locking casters (M12 stem), screwed into the feet by hand
+def caster(x, y) = cyl(18, 6, segs=32, at=(x, y, hc - 3))
+  | add(box(40, 40, 36, at=(x, y, hc - 24)))
+  | add(cyl(37.5, 24, axis="x", segs=48, at=(x, y, 37.5)))
+caster_front_l = caster(-px, yfr) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_front_r = caster(px, yfr) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_back_l = caster(-px, ybk) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_back_r = caster(px, ybk) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+
+# mocks: generic games console lying flat (390 x 260 x 104), the TV, the floor
+console = box(390, 260, 104, at=(0, yp - 70, zj + 2 + 52)) | bevel(vertical, 12, segs=4)
+  | mat("console", color=(0.92, 0.92, 0.93), roughness=0.4)
+tv = tiltit(box(1232, 60, 714, at=(0, ytv, zc)))
+  | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
+floor = box(1800, 1600, 10, z0=-10, at=(0, 0, -5)) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)

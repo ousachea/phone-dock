@@ -1,0 +1,71 @@
+units("mm")
+# Rolling stand for a 55" TV (VESA 300x300, ~15 kg), v4: round steel tube, side-Y legs, built-in console tray.
+# x = across, y = front (-) -> back (+), z = up. The TV faces -y.
+# Seen from the side each post is an upside-down Y: it splits at zj into a front leg and a back leg,
+# each ending in a locking caster. The legs split at tray height, and a welded 1" tube tray joins the
+# two junctions: its rounded rim stands proud of a vented steel floor, so the console can't slide off.
+
+R = 25.4       # post and leg tube radius (50.8 mm / 2" OD steel tube)
+r = 12.7       # crossbar radius (25.4 mm / 1" OD)
+hc = 100       # caster height to its top plate (75 mm locking wheel)
+px = 300       # post centre, +-x (600 mm apart)
+yp = 50        # post centre, y
+zj = 450       # height of the Y junction = console tray rim centre
+yfr = -400     # front casters, y
+ybk = 400      # back casters, y
+pt = 1520      # post top above the floor
+zc = 1150      # TV centre height (clamp-on VESA bars, so it moves)
+v = 300        # VESA spacing
+sp = 12        # spacer between VESA bar and TV back
+yt0 = yp - 260 # tray front rail, y
+yt1 = yp + 120 # tray back rail, y
+rc = 60        # tray corner radius
+tf = 3         # tray floor thickness (perforated steel sheet)
+vh = 5         # vent hole radius
+
+zb = hc + R                              # leg end centre height
+ybar = yp - R - 3                        # VESA bars: 6 mm flat bar on the posts' front faces
+ytv = ybar - 3 - sp - 30                 # TV centre y (body 60 deep)
+zt = zj + tf / 2 - 2                     # tray floor top (rim stands ~11 mm proud of it)
+ytc = (yt0 + yt1) / 2                    # tray centre y
+
+def legs(x) = tube([(x, yfr, zb), (x, yp, zj), (x, ybk, zb)], r=R)
+  | add(sphere(R, at=[(x, yfr, zb), (x, ybk, zb)]))
+posts = cyl(R, pt - zj, segs=48, at=[(-px, yp, (pt + zj) / 2), (px, yp, (pt + zj) / 2)])
+  | add(legs(-px)) | add(legs(px))
+  | add(tube([(-px, yp, pt - 30), (px, yp, pt - 30)], r=r))
+  | mat("black_steel", color=(0.10, 0.10, 0.11), metallic=0.7, roughness=0.45)
+
+# VESA bars: flat bar with a pipe clamp at each post; TV bolts at x = +-150
+_clamps = torus(R + 3, 3, at=[(-px, yp, zc - v / 2), (px, yp, zc - v / 2), (-px, yp, zc + v / 2), (px, yp, zc + v / 2)])
+vesa = box(2 * px + 80, 6, 40, at=[(0, ybar, zc - v / 2), (0, ybar, zc + v / 2)])
+  | add(_clamps)
+  | mat("bracket", color=(0.18, 0.18, 0.19), metallic=0.6, roughness=0.5)
+
+# console tray: 1" tube rim (straight rails + 4 bent corners) welded through both Y junctions,
+# with a perforated floor welded inside it
+_vents = cyl(vh, 20, segs=12, at=[(-240 + 30 * i, yt0 + 40, zt) for i in range(17)]) | pattern_linear(11, step=(0, 30, 0))
+def corner(cx, cy, a0) = tube([(cx + rc * cos((a0 + 15 * i) * pi / 180), cy + rc * sin((a0 + 15 * i) * pi / 180), zj) for i in range(7)], r=r)
+tray = tube([(-px + rc, yt1, zj), (px - rc, yt1, zj)], r=r)
+  | add(tube([(-px + rc, yt0, zj), (px - rc, yt0, zj)], r=r))
+  | add(tube([(-px, yt0 + rc, zj), (-px, yt1 - rc, zj)], r=r))
+  | add(tube([(px, yt0 + rc, zj), (px, yt1 - rc, zj)], r=r))
+  | add(corner(-px + rc, yt1 - rc, 90)) | add(corner(-px + rc, yt0 + rc, 180))
+  | add(corner(px - rc, yt0 + rc, 270)) | add(corner(px - rc, yt1 - rc, 0))
+  | add(box(2 * px, yt1 - yt0, tf, at=(0, ytc, zt - tf / 2)) | bevel(vertical, rc, segs=6)
+      | cut(_vents))
+  | mat("black_steel", color=(0.10, 0.10, 0.11), metallic=0.7, roughness=0.45)
+
+# 4 locking casters, one under each leg end
+def caster(x, y) = box(70, 80, 4, at=(x, y, hc - 2))
+  | add(box(40, 40, 40, at=(x, y, hc - 22)))
+  | add(cyl(37.5, 24, axis="x", segs=48, at=(x, y, 37.5)))
+casters = caster(-px, yfr) | add(caster(px, yfr)) | add(caster(-px, ybk)) | add(caster(px, ybk))
+  | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+
+# mocks: generic games console lying flat (390 x 260 x 104), the TV, the floor
+console = box(390, 260, 104, at=(0, ytc, zt + 52)) | bevel(vertical, 12, segs=4)
+  | mat("console", color=(0.92, 0.92, 0.93), roughness=0.4)
+tv = box(1232, 60, 714, at=(0, ytv, zc))
+  | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
+floor = box(1800, 1600, 10, z0=-10, at=(0, 0, -5)) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)

@@ -1,0 +1,81 @@
+import { useEffect } from 'react'
+import type { PartInfo, PartRow, Screw } from './types'
+import { cm, toCm } from './units'
+
+interface Props {
+  part: PartInfo | null
+  partName: string | null
+  screws: Screw[]
+  activeScrew: number | null
+  partLabel: (name: string) => string
+  isolated: boolean
+  rows: PartRow[]
+  onScrew: (i: number) => void
+  onBack: () => void
+  onClose: () => void
+  onShowAll: () => void
+  onIsolate: () => void
+}
+
+export function InspectPanel(p: Props) {
+  const { part, partName, screws, activeScrew, partLabel, isolated, rows, onScrew, onBack, onClose } = p
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const s = activeScrew !== null ? screws[activeScrew] : null
+  const onPart = partName ? screws.map((x, i) => [x, i] as const).filter(([x]) => x.clamps.includes(partName)) : []
+  const baseLabel = part?.label.replace(/,? ?\((left|right)\)$/, '').replace(/, (front|back)$/, '') ?? ''
+  const qty = rows.find(r => r.label === baseLabel)?.qty
+  const connects = [...new Set(onPart.flatMap(([x]) => x.clamps).filter(n => n !== partName))].map(partLabel)
+
+  return (
+    <section className="panel inspect" aria-labelledby="insp-h">
+      <button type="button" className="close" aria-label="Close inspect" onClick={onClose}>×</button>
+      {s ? (
+        <>
+          {part && <button type="button" className="link" onClick={onBack}>← {part.label}</button>}
+          <h2 id="insp-h">Screw {activeScrew! + 1}: {s.name}</h2>
+          <dl>
+            <dt>Screw</dt><dd>{s.size} socket cap, stainless A2</dd>
+            <dt>Head</dt><dd>Ø1.3 × 0.8 cm, 6 mm hex socket (6 mm Allen key)</dd>
+            <dt>Threads into</dt><dd>{toCm(s.into)}</dd>
+            <dt>Clamps</dt><dd>{s.clamps.map(partLabel).join(' + ')}</dd>
+            <dt>Tighten</dt><dd>{s.torque} (a guide: check the nut maker's rating)</dd>
+          </dl>
+          <p className="job">{toCm(s.job)}</p>
+        </>
+      ) : part ? (
+        <>
+          {isolated && <p className="eyebrow">Detail view</p>}
+          <h2 id="insp-h">{part.label}</h2>
+          <p>{part.spec}</p>
+          <dl>
+            <dt>Width</dt><dd>{cm(part.size.x)}</dd>
+            <dt>Depth</dt><dd>{cm(part.size.z)}</dd>
+            <dt>Height</dt><dd>{cm(part.size.y)}</dd>
+            {qty !== undefined && <><dt>In this stand</dt><dd>{qty}</dd></>}
+            {connects.length > 0 && <><dt>Screwed to</dt><dd>{connects.join(', ')}</dd></>}
+          </dl>
+          <h3>Screw points on this part</h3>
+          {onPart.length ? (
+            <ul className="screws">
+              {onPart.map(([x, i]) => (
+                <li key={i}><button type="button" className="link" onClick={() => onScrew(i)}>
+                  <span className="num">{i + 1}</span> {x.name}: {x.size}
+                </button></li>
+              ))}
+            </ul>
+          ) : <p className="muted">{screws.length ? 'None: this part is held by the parts around it.' : 'Screw points are listed from v15 on.'}</p>}
+          <div className="row-btns">
+            {isolated
+              ? <button type="button" onClick={p.onShowAll}>Show everything</button>
+              : <button type="button" onClick={p.onIsolate}>See it on its own</button>}
+          </div>
+        </>
+      ) : null}
+    </section>
+  )
+}

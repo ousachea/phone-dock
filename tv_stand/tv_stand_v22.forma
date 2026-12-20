@@ -1,0 +1,297 @@
+units("mm")
+# Rolling stand for a 55" TV (VESA 300x300, ~15 kg), v22. Built from stock parts: round 304 stainless tube,
+# M8 socket cap screws, rivet/clinch nuts, stem casters, nylon cable ties and snap-on tube clips.
+# x = across, y = front (-) -> back (+), z = up. The TV faces -y. Fixed height (TV centre 1150), fixed angle.
+# 8 M8 socket cap screws (2 x M8 x 90 frame joints, 4 x M8 x 110 bar through-bolts, 2 x M8 x 16 hanger lock screws),
+# one 6 mm Allen key (+ 13 mm spanner for the 4 flange nuts behind the stainless angles).
+#   frame joint (1 per side)  = front frame + back frame, just above the bend
+#   bar through-bolts         = crossbar / lower rail + front frame + back frame + top bracket
+#   lock-tab screw            = hanger + lower rail
+# - Frame: each side = a FRONT and a BACK frame, each ONE 42.4 x 2 mm tube that stands up as half of the post,
+#   bends at the junction and runs down to its caster as the leg (posts 800 apart, footprint 1000 x 900).
+# - Console tray: a floating walnut board on two round tray rails that drop into the post collars (see below). Each holder is a rounded collar that follows
+#   the post's two round tubes just above the leg bend (hides the bottom joint screw, back lips snap round
+#   the back tube) with a ledge the board rests on. No screws.
+# - TV: bolted straight to the two hangers (VESA 300 slots, 12 mm spacers); the hangers hook over the crossbar
+#   and a lock tab screws up into the lower rail. No tilt.
+# - Top brackets: one stock stainless angle (40 x 40 x 2) per post, 840-1430 mm up, behind the TV, clamped by
+#   the bar through-bolts; devices screw or velcro to its slots. Right: 6-outlet power strip, outlets facing in. Left: modem + Wi-Fi.
+# - PC shelf: as wide as the console tray, hooked onto the two lower-rail through-bolts; PC hidden behind the TV.
+# - Cables (mocks): every device's power cable to the strip, HDMI from the PS5 and the PC to the TV, and the
+#   strip's own cord down the right post (cable ties) and along the right back leg (snap-on clips) to the floor.
+
+rt = 21.2      # frame tube radius: 42.4 x 2 mm 304 stainless (each frame is one bent tube)
+rs = 24.6      # spacing kept from the old sleeve: sets where the bars sit in front of the posts
+Ss = 2 * rt + 2 * rs   # 91.6
+Sx = 38.1      # old round-bar size: kept only to set where the bars sit in front of the posts
+Ft = 6         # crossbar and lower rail: 40 x 6 mm stainless flat bar on edge (same stock as the hangers)
+Fh = 40
+hc = 100       # caster height to the leg end (75 mm threaded-stem locking caster)
+wx = 100       # v18: each side moved out 100 mm vs v17 (posts 800 apart, footprint 1000 x 900)
+px = 300 + wx  # post centre, +-x (800 mm apart)
+fx = 400 + wx  # leg feet / casters, +-x (legs splay 100 mm out sideways: 1000 mm wide)
+yp = 50        # post centre, y
+zj = 450       # Y junction height
+yfr = -450     # front feet (casters), y
+ybk = 450      # back feet (casters), y
+zp = 1440      # post top: just above the crossbar, hidden behind the TV (TV top 1507)
+hk = 0         # TV height setting: 0, 1 or 2 (each step drops the TV 40 mm: centre 1150 / 1110 / 1070)
+zc = 1150 - 40 * hk   # TV centre height
+jb = zj + 75   # bottom frame joint: above the bend (the bends end ~49 mm above zj)
+jt = 713.5     # (no top frame joint any more: the two bar through-bolts join the tubes higher up)
+xl = 2 * px + 200   # crossbar length, 100 mm past each post (1000)
+aw = 40        # hanger / TV arm width (formed 40 x 6 flat bar)
+sp = 12        # spacer between TV arm and TV back
+
+zx = zc + 260                             # crossbar centre (its top is 78 mm below the TV's top edge)
+zl = zc - 200                            # lower rail centre
+yx = yp - Ss / 2 - Sx / 2                # crossbar / rail centre y, 4.2: 3.4 mm in front of the front tubes, on welded shoes
+yface = yp - 2 * rt - 0.1 - Ft           # front face of the crossbar and lower rail: flat bars sit right on the front tubes
+yb = yface + Ft / 2                      # flat bar centre y
+ya = yface - 6.5                         # hanger front face
+ytv = ya - sp - 12.5                     # TV centre y (slim 25 mm panel), on 12 mm spacers on the hangers
+
+def steel(m) = m | mat("brushed_stainless", color=(0.80, 0.81, 0.83), metallic=0.95, roughness=0.28)
+def stainless(m) = m | mat("polished_stainless", color=(0.86, 0.87, 0.89), metallic=1.0, roughness=0.12)
+
+zf = hc + 30                             # leg centreline end, just above the caster boss
+
+# frame: one bent tube, swept along its centreline: straight up as half of the post, a 90 mm-radius bend
+# at the junction, then straight down to the foot. The paths are generated numbers (bend radius 90).
+_ov = [(rt * cos(2 * pi * i / 40), rt * sin(2 * pi * i / 40)) for i in range(40)]
+def frame(pts, f, y) = sweep(_ov, pts) | add(cyl(15, 40, segs=32, at=(f, y, hc + 20)))
+# height holes: each post has 3 crossbar and 3 lower-rail bolt positions, 40 mm apart, through both tubes
+_holes = cyl(4.25, 140, axis="y", segs=20, at=[(px, yp, 1410 - 40 * i) for i in range(3)])
+  | add(cyl(4.25, 140, axis="y", segs=20, at=[(-px, yp, 1410 - 40 * i) for i in range(3)]))
+  | add(cyl(4.25, 140, axis="y", segs=20, at=[(px, yp, 950 - 40 * i) for i in range(3)]))
+  | add(cyl(4.25, 140, axis="y", segs=20, at=[(-px, yp, 950 - 40 * i) for i in range(3)]))
+front_frame_l = stainless(frame([(-300.00, 28.80, 1440.00), (-300.00, 28.80, 498.67), (-300.06, 28.50, 491.24), (-300.25, 27.60, 483.87), (-300.56, 26.11, 476.59), (-301.00, 24.03, 469.46), (-301.55, 21.39, 462.54), (-302.21, 18.19, 455.86), (-302.99, 14.47, 449.47), (-303.88, 10.25, 443.42), (-304.86, 5.55, 437.74), (-305.93, 0.40, 432.49), (-307.09, -5.15, 427.68), (-308.33, -11.07, 423.36), (-400.00, -450.00, 130.00)], -400, -450) | move(-wx, 0, 0) | cut(_holes))
+front_frame_r = stainless(frame([(300.00, 28.80, 1440.00), (300.00, 28.80, 498.67), (300.06, 28.50, 491.24), (300.25, 27.60, 483.87), (300.56, 26.11, 476.59), (301.00, 24.03, 469.46), (301.55, 21.39, 462.54), (302.21, 18.19, 455.86), (302.99, 14.47, 449.47), (303.88, 10.25, 443.42), (304.86, 5.55, 437.74), (305.93, 0.40, 432.49), (307.09, -5.15, 427.68), (308.33, -11.07, 423.36), (400.00, -450.00, 130.00)], 400, -450) | move(wx, 0, 0) | cut(_holes))
+back_frame_l = stainless(frame([(-300.00, 71.20, 1440.00), (-300.00, 71.20, 492.70), (-300.06, 71.44, 486.06), (-300.25, 72.15, 479.45), (-300.56, 73.33, 472.92), (-300.99, 74.97, 466.50), (-301.55, 77.06, 460.22), (-302.22, 79.60, 454.12), (-303.00, 82.56, 448.23), (-303.89, 85.94, 442.58), (-304.89, 89.71, 437.20), (-305.98, 93.86, 432.13), (-307.17, 98.35, 427.38), (-308.44, 103.17, 422.99), (-400.00, 450.00, 130.00)], -400, 450) | move(-wx, 0, 0) | cut(_holes))
+back_frame_r = stainless(frame([(300.00, 71.20, 1440.00), (300.00, 71.20, 492.70), (300.06, 71.44, 486.06), (300.25, 72.15, 479.45), (300.56, 73.33, 472.92), (300.99, 74.97, 466.50), (301.55, 77.06, 460.22), (302.22, 79.60, 454.12), (303.00, 82.56, 448.23), (303.89, 85.94, 442.58), (304.89, 89.71, 437.20), (305.98, 93.86, 432.13), (307.17, 98.35, 427.38), (308.44, 103.17, 422.99), (400.00, 450.00, 130.00)], 400, 450) | move(wx, 0, 0) | cut(_holes))
+
+# console tray: one folded 2 mm stainless tray between the posts; it ties the two sides together at the
+# bottom, so its walls are 40 mm tall for stiffness. Each side wall rises into an ear with two folded
+# tabs that wrap the tube pair front and back; the bottom frame-joint screw passes through both tabs
+# (the back tab carries a clinch nut), so no separate tray screws.
+_tw = 2 * (px - rt) - 1
+def _cr(r) = [(r * cos(2 * pi * i / 32), r * sin(2 * pi * i / 32)) for i in range(32)]
+# console tray holder: a rounded COLLAR at each end that follows the post's two round tubes (same obround
+# shape as the frame), 70 mm tall, just above the leg bend. It covers the bottom frame-joint screw (pocket
+# for the head inside its front wall) and is open at the back: slide the tray on from behind and the two
+# back lips snap round the back tube. No screws. The tray's end walls rise into the collars.
+_tb = zj                                  # tray bottom
+_cz0 = 500                                # collar bottom (bend ends at 499)
+_ch = 70                                  # collar height
+_ci = rt + 0.5                            # collar bore
+_co = rt + 12.5                           # collar outside
+def _obr(r, h, x, z) = cyl(r, h, segs=48, at=[(x, yp - rt, z + h / 2), (x, yp + rt, z + h / 2)]) | add(box(2 * r, 2 * rt, h, at=(x, yp, z + h / 2)))
+def _collar(sx) = _obr(_co, _ch, sx * px, _cz0)
+  | cut(box(2 * (rt - 2), 80, _ch + 10, at=(sx * px, yp + rt + 6 + 40, _cz0 + _ch / 2)))
+  | cut(cyl(8, 13, axis="y", segs=24, at=(sx * px, yp - 2 * rt - 2.1, jb)))   # head pocket: front wall 3.9 mm hides it
+  | cut(_obr(_ci, _ch + 10, sx * px, _cz0 - 5))
+_vents = box(9, 9, 20, at=[(-330 + 30 * i, yp - 220, _tb + 5) for i in range(23)]) | pattern_linear(11, step=(0, 30, 0))
+# console tray, "floating": a solid WALNUT board (stock 20 mm) on two round stainless TRAY RAILS (25.4 x 1.5
+# tube, the frame's look) that run straight into the rounded COLLAR on each post. No side plates. Each collar
+# (the tray holder) follows the post's two round tubes just above the leg bend, hides the bottom joint screw,
+# is open at the back (slides on from behind, lips snap round the back tube) and has two open cradles on its
+# inner side that the rail ends drop into. Four stock pipe-saddle clips, screwed into the underside of the
+# board, hold it to the rails so it can't tip. No screws into the frame.
+_wt = 20                                  # walnut board thickness
+_rr = 12.7                                # tray rail radius (1" tube)
+_rz = _cz0 + 35                           # rail centre: mid-height of the collar
+_ry0 = 10                                 # rail y (front, back): within the post's depth, so they meet the collar
+_ry1 = 90
+_rx = px - _co - 1.3                      # rail end (inside the cradle)
+def _cradle(sx) = box(28, 30.4, 15.6, at=[(sx * (px - _co), _ry0, _rz - 7.8), (sx * (px - _co), _ry1, _rz - 7.8)])
+  | cut(cyl(12.9, 2 * (_rx + 0.5), axis="x", segs=40, at=[(0, _ry0, _rz), (0, _ry1, _rz)]))
+  | cut(_obr(_ci, _ch + 10, sx * px, _cz0 - 5))
+def tray_holder(sx) = _collar(sx) | add(_cradle(sx))
+tray_holder_l = steel(tray_holder(-1))
+tray_holder_r = steel(tray_holder(1))
+tray_rails = stainless(cyl(_rr, 2 * _rx, axis="x", segs=40, at=[(0, _ry0, _rz), (0, _ry1, _rz)])
+  | cut(cyl(_rr - 1.5, 2 * _rx + 2, axis="x", segs=40, at=[(0, _ry0, _rz), (0, _ry1, _rz)])))
+_tb = _rz + _rr                           # board bottom: on the rails
+def _clip(x, y) = cyl(14.4, 16, axis="x", segs=32, at=(x, y, _rz)) | cut(cyl(12.9, 20, axis="x", segs=32, at=(x, y, _rz)))
+  | cut(box(20, 40, 20, at=(x, y, _rz + 10)))
+  | add(box(16, 5, _rr + 0.2, at=[(x, y - 16.2, _rz + _rr / 2 - 0.1), (x, y + 16.2, _rz + _rr / 2 - 0.1)]))
+tray_clips = steel(_clip(-250, _ry0) | add(_clip(250, _ry0)) | add(_clip(-250, _ry1)) | add(_clip(250, _ry1)))
+# cable channel: stock steel U-channel (cable trunking), 1.5 mm, 640 mm long, screwed under the back edge of the
+# walnut shelf by its front flange. Its back wall rises flush with the shelf top just behind the board, so the
+# PS5's cables drop over the board's back edge into it, hidden, and leave from the open right end up the post.
+_cy0 = 115                                # channel front wall (behind the back tray rail)
+_cy1 = 196                                # channel back wall (26 mm behind the board's back edge)
+cable_channel = steel(box(640, _cy1 - _cy0, 1.5, at=(0, (_cy0 + _cy1) / 2, 503.75))
+  | add(box(640, 1.5, 44.7, at=(0, _cy0 + 0.75, 503 + 22.35)))
+  | add(box(640, 20, 1.5, at=(0, _cy0 + 10, 547.7 - 0.75)))
+  | add(box(640, 1.5, 64.7, at=(0, _cy1 - 0.75, 503 + 32.35))))
+_bx = px - _co - 5                        # board half-width (clear of the collars)
+tray = box(2 * _bx, 380, _wt, at=(0, yp - 70, _tb + _wt / 2)) | bevel(vertical, 12, segs=4)
+  | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
+
+# crossbar and lower rail: each end sits on a welded shoe against the front tube, and ONE M8 x 130
+# through-bolt goes across the bar, the front tube and the back tube into a rivet nut in the back tube.
+# crossbar and lower rail: 40 x 6 stainless flat bar on edge, lying flat against the front tubes of both
+# posts (no spacers). ONE M8 x 110 through-bolt per end goes through the bar, both frame tubes and the slotted
+# angle (and, on the lower rail, the PC shelf's ear) into an M8 flange nut.
+crossbar = stainless(box(xl, Ft, Fh, at=(0, yb, zx)))
+lower_rail = stainless(box(2 * px + 2 * rs + 20, Ft, Fh, at=(0, yb, zl)))
+
+# hangers: formed 40 x 6 flat bar, J-hook over the crossbar, lock tab under the lower rail; the TV bolts to
+# its VESA slots
+_zc = zx + Fh / 2                        # crossbar top
+_zr = zl - Fh / 2                        # lower rail bottom
+_y1 = yface - 0.5                        # hanger back face
+_y2 = yface + Ft + 2.5                   # hook lip inner face (2.5 mm play behind the flat bar)
+_ye = yface + Ft + 4                     # tab end centre (just behind the lower rail)
+_zu = _zc + 2.5
+_zt = _zu + 6
+_zl = _zc - 22
+_ztb = _zr - 3
+_zb = _ztb - 6
+_hside = extrude2d([(_y1 + 4 + -10.000, _ztb + 4 + 0.000), (_y1 + 4 + -9.659, _ztb + 4 + -2.588), (_y1 + 4 + -8.660, _ztb + 4 + -5.000),
+    (_y1 + 4 + -7.071, _ztb + 4 + -7.071), (_y1 + 4 + -5.000, _ztb + 4 + -8.660), (_y1 + 4 + -2.588, _ztb + 4 + -9.659),
+    (_y1 + 4 + -0.000, _ztb + 4 + -10.000), (_ye + 0.000, _zb + 3 + -3.000), (_ye + 1.500, _zb + 3 + -2.598),
+    (_ye + 2.598, _zb + 3 + -1.500), (_ye + 3.000, _zb + 3 + 0.000), (_ye + 2.598, _zb + 3 + 1.500),
+    (_ye + 1.500, _zb + 3 + 2.598), (_ye + 0.000, _zb + 3 + 3.000), (_y1 + 4 + -0.000, _ztb + 4 + -4.000),
+    (_y1 + 4 + -1.035, _ztb + 4 + -3.864), (_y1 + 4 + -2.000, _ztb + 4 + -3.464), (_y1 + 4 + -2.828, _ztb + 4 + -2.828),
+    (_y1 + 4 + -3.464, _ztb + 4 + -2.000), (_y1 + 4 + -3.864, _ztb + 4 + -1.035), (_y1 + 4 + -4.000, _ztb + 4 + 0.000),
+    (_y1 + 4 + -4.000, _zu - 4 + 0.000), (_y1 + 4 + -3.864, _zu - 4 + 1.035), (_y1 + 4 + -3.464, _zu - 4 + 2.000),
+    (_y1 + 4 + -2.828, _zu - 4 + 2.828), (_y1 + 4 + -2.000, _zu - 4 + 3.464), (_y1 + 4 + -1.035, _zu - 4 + 3.864),
+    (_y1 + 4 + 0.000, _zu - 4 + 4.000), (_y2 - 4 + 0.000, _zu - 4 + 4.000), (_y2 - 4 + 1.035, _zu - 4 + 3.864),
+    (_y2 - 4 + 2.000, _zu - 4 + 3.464), (_y2 - 4 + 2.828, _zu - 4 + 2.828), (_y2 - 4 + 3.464, _zu - 4 + 2.000),
+    (_y2 - 4 + 3.864, _zu - 4 + 1.035), (_y2 - 4 + 4.000, _zu - 4 + 0.000), (_y2 + 3 + -3.000, _zl + 0.000),
+    (_y2 + 3 + -2.598, _zl + -1.500), (_y2 + 3 + -1.500, _zl + -2.598), (_y2 + 3 + -0.000, _zl + -3.000),
+    (_y2 + 3 + 1.500, _zl + -2.598), (_y2 + 3 + 2.598, _zl + -1.500), (_y2 + 3 + 3.000, _zl + -0.000),
+    (_y2 - 4 + 10.000, _zu - 4 + 0.000), (_y2 - 4 + 9.659, _zu - 4 + 2.588), (_y2 - 4 + 8.660, _zu - 4 + 5.000),
+    (_y2 - 4 + 7.071, _zu - 4 + 7.071), (_y2 - 4 + 5.000, _zu - 4 + 8.660), (_y2 - 4 + 2.588, _zu - 4 + 9.659),
+    (_y2 - 4 + 0.000, _zu - 4 + 10.000), (_y1 + 4 + 0.000, _zu - 4 + 10.000), (_y1 + 4 + -2.588, _zu - 4 + 9.659),
+    (_y1 + 4 + -5.000, _zu - 4 + 8.660), (_y1 + 4 + -7.071, _zu - 4 + 7.071), (_y1 + 4 + -8.660, _zu - 4 + 5.000),
+    (_y1 + 4 + -9.659, _zu - 4 + 2.588), (_y1 + 4 + -10.000, _zu - 4 + 0.000)], -aw / 2, aw / 2) | rot(90, 0, 0) | rot(0, 0, 90)
+_hfront = extrude2d([((-20) + 8 + -8.000, _zb + 8 + 0.000), ((-20) + 8 + -7.391, _zb + 8 + -3.061), ((-20) + 8 + -5.657, _zb + 8 + -5.657),
+    ((-20) + 8 + -3.061, _zb + 8 + -7.391), ((-20) + 8 + -0.000, _zb + 8 + -8.000), (20 - 8 + -0.000, _zb + 8 + -8.000),
+    (20 - 8 + 3.061, _zb + 8 + -7.391), (20 - 8 + 5.657, _zb + 8 + -5.657), (20 - 8 + 7.391, _zb + 8 + -3.061),
+    (20 - 8 + 8.000, _zb + 8 + -0.000), (20 - 8 + 8.000, _zt - 8 + 0.000), (20 - 8 + 7.391, _zt - 8 + 3.061),
+    (20 - 8 + 5.657, _zt - 8 + 5.657), (20 - 8 + 3.061, _zt - 8 + 7.391), (20 - 8 + 0.000, _zt - 8 + 8.000),
+    ((-20) + 8 + 0.000, _zt - 8 + 8.000), ((-20) + 8 + -3.061, _zt - 8 + 7.391), ((-20) + 8 + -5.657, _zt - 8 + 5.657),
+    ((-20) + 8 + -7.391, _zt - 8 + 3.061), ((-20) + 8 + -8.000, _zt - 8 + 0.000)], -100, 100) | rot(90, 0, 0)
+def slot(w, z0, z1) = box(w, 200, z1 - z0, at=(0, yface, (z0 + z1) / 2))
+  | add(cyl(w / 2, 200, axis="y", segs=24, at=[(0, yface, z0), (0, yface, z1)]))
+_hcut = slot(12, zc + 95, zc + 165) | add(slot(12, zc - 165, zc - 95))
+  | add(cyl(4.2, 30, axis="y", segs=24, at=(0, _y1 - 3, zl)))
+def hanger(x) = _hside | intersect(_hfront) | cut(_hcut) | move(x, 0, 0)
+hanger_l = steel(hanger(-150))
+hanger_r = steel(hanger(150))
+
+# the 8 screws (M8 socket cap, 13 mm head, 8 mm tall), all turned with one 6 mm Allen key.
+# Frame joint: 1 per side just above the bend, M8 x 90 front to back through both tubes, into a rivet nut in the back tube.
+_joint_bolts = cyl(6.5, 8, axis="y", segs=20, at=[(-px, yp - 2 * rt - 4, jb), (px, yp - 2 * rt - 4, jb)])
+bolts = _joint_bolts
+  | add(cyl(6.5, 8, axis="y", segs=20, at=[(-px, yface - 4, zx), (px, yface - 4, zx), (-px, yface - 4, zl), (px, yface - 4, zl)]))
+  | add(cyl(6.5, 8, axis="y", segs=20, at=[(-150, _y1 - 6 - 4, zl), (150, _y1 - 6 - 4, zl)]))
+  | mat("black_oxide", color=(0.15, 0.15, 0.16), metallic=0.6, roughness=0.4)
+
+# 4 threaded-stem locking casters (M12 stem), screwed up into the leg bosses from below
+def caster(x, y) = cyl(18, 6, segs=32, at=(x, y, hc - 3))
+  | add(box(40, 40, 36, at=(x, y, hc - 24)))
+  | add(cyl(37.5, 24, axis="x", segs=48, at=(x, y, 37.5)))
+caster_front_l = caster(-fx, yfr) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_front_r = caster(fx, yfr) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_back_l = caster(-fx, ybk) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_back_r = caster(fx, ybk) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+
+# top brackets: ONE stock stainless angle per post (40 x 40 x 2 mm polished stainless angle, 8.5 mm round holes every
+# 20 mm, cut to 590 mm). Its back leg lies on the back of the tube pair, where the two bar through-bolts pass
+# through its holes and clamp it (M8 flange nut behind). Its inner leg faces in: the power strip, modem and
+# router screw (or velcro) to its slots at any spacing.
+_bi = px - rt - 0.2                      # inner leg outer face (towards the post)
+_by = yp + 2 * rt + 2                    # back leg: back face of the tube pair + 2
+# Both are the same stock part: 304 stainless equal angle 40 x 40 x 2 mm, polished like the frame, cut to 590 mm,
+# with one row of 8.5 mm round holes every 20 mm down each leg and the two free corners rounded (r 10).
+_ang_in = extrude2d([(0.00, 1430.00), (-30.00, 1430.00), (-32.59, 1429.66), (-35.00, 1428.66), (-37.07, 1427.07), (-38.66, 1425.00), (-39.66, 1422.59), (-40.00, 1420.00), (-40.00, 850.00), (-39.66, 847.41), (-38.66, 845.00), (-37.07, 842.93), (-35.00, 841.34), (-32.59, 840.34), (-30.00, 840.00), (0.00, 840.00)], -1, 1) | rot(90, 0, 0) | rot(0, 0, 90) | move(_bi - 1, _by + 1, 0)
+_ang_bk = extrude2d([(0.00, 840.00), (30.00, 840.00), (32.59, 840.34), (35.00, 841.34), (37.07, 842.93), (38.66, 845.00), (39.66, 847.41), (40.00, 850.00), (40.00, 1420.00), (39.66, 1422.59), (38.66, 1425.00), (37.07, 1427.07), (35.00, 1428.66), (32.59, 1429.66), (30.00, 1430.00), (0.00, 1430.00)], -1, 1) | rot(90, 0, 0) | move(_bi - 2, _by, 0)
+_angle = _ang_in | add(_ang_bk)
+  | cut(cyl(4.25, 10, axis="x", segs=20, at=[(_bi - 1, _by - 18, 850 + 20 * i) for i in range(30)]))
+  | cut(cyl(4.25, 10, axis="y", segs=20, at=[(px, _by, 850 + 20 * i) for i in range(30)]))
+power_strip_bracket = stainless(_angle)
+modem_bracket = stainless(_angle | scale(-1, 1, 1))
+
+# PC shelf: a folded tray as wide as the console tray (734 mm), spanning post to post behind the lower rail,
+# hidden behind the TV. Each end has an ear behind the post with an open slot that hooks over the lower-rail
+# through-bolt (the 3rd screw up the post): loosen it, hook the shelf on, tighten. That bolt now clamps the
+# rail + both frame tubes + the stainless angle + the shelf ear. No extra screws.
+_pz = zl - 58                                # PC shelf floor (under the strip and modem, over the strip's cord)
+_py0 = 17                               # shelf front face: behind the hangers' tabs
+_pw = 2 * (px - _co) + 2                 # shelf width = console tray width
+def _pear(sx) = box(2, 14.4, 58, at=(sx * (_pw / 2 - 1), 102.8, _pz + 29))
+  | add(box(px + 16 - (_pw / 2 - 2), 2, 60, at=(sx * (px + 16 + _pw / 2 - 2) / 2, 96.6, zl - 30)))
+  | add(box(34, 2, 16, at=(sx * (px - 1), 96.6, zl + 8)))
+  | cut(box(8.6, 10, 34.3, at=(sx * px, 96.6, zl - 4.3 + 17.15)))        # open slot: hooks over the bolt
+pc_bracket = steel(box(_pw, 200, 17, at=(0, _py0 + 100, _pz + 8.5)) | bevel(vertical, 10, segs=3) | shell(2, open_top=true)
+  | cut(box(9, 9, 10, at=[(-330 + 30 * i, _py0 + 25, _pz) for i in range(23)]) | pattern_linear(6, step=(0, 30, 0)))
+  | add(_pear(-1)) | add(_pear(1))
+  | cut(cyl(7, 20, segs=24, at=(357.1, 50, _pz))))      # grommet hole: the strip's cord comes up through it
+
+# mocks: generic games console lying flat (390 x 260 x 104), the TV, the floor
+console = box(390, 260, 104, at=(-150, -60, _tb + _wt + 52)) | bevel(vertical, 12, segs=4)
+  | mat("console", color=(0.92, 0.92, 0.93), roughness=0.4)
+tv = box(1232, 25, 714, at=(0, ytv, zc))
+  | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
+router = box(45, 150, 230, at=(-(_bi - 2.5 - 22.5), 85, 1285)) | bevel(vertical, 8, segs=3)
+  | add(cyl(5, 170, segs=12, at=[(-(_bi - 2.5 - 22.5), 105, 1400 + 85), (-(_bi - 2.5 - 22.5), 145, 1400 + 85)]))
+  | mat("router", color=(0.18, 0.19, 0.21), roughness=0.5)
+itx_pc = box(330, 180, 230, at=(0, _py0 + 2.5 + 90, _pz + 2.5 + 115)) | bevel(vertical, 8, segs=3)
+  | mat("itx_pc", color=(0.12, 0.12, 0.13), metallic=0.4, roughness=0.4)
+modem = box(40, 160, 200, at=(-(_bi - 2.5 - 20), 90, 1055)) | bevel(vertical, 10, segs=3)
+  | mat("modem", color=(0.93, 0.93, 0.92), roughness=0.5)
+power_strip = box(38, 55, 480, at=(_bi - 2.5 - 19, 50, 1155)) | bevel(vertical, 6, segs=3)
+  | cut(cyl(13, 6, axis="x", segs=24, at=[(_bi - 2.5 - 38, 50, 955 + 80 * i) for i in range(6)]))
+  | mat("power_strip", color=(0.95, 0.95, 0.94), roughness=0.5)
+# the power strip's own cord: out of its bottom end, straight to the back of the right back tube, down
+# the post in two cable ties, then along the frame tube itself ( round the bend, along the
+# top of the right back leg) held by snap-on clips, and off the leg behind the caster to the floor and plug.
+# Clip (3, on the leg): a band that snaps round the tube plus a sleeve that holds the cord.
+_cord = [(3.5 * cos(2 * pi * i / 16), 3.5 * sin(2 * pi * i / 16)) for i in range(16)]
+power_cord = sweep(_cord, [(371.50, 70.00, 914.50), (371.50, 70.00, 610.00), (371.50, 70.26, 606.84), (371.50, 71.03, 604.03), (371.50, 72.32, 601.57), (371.50, 74.13, 599.46), (371.50, 76.45, 597.70), (371.50, 79.28, 596.29), (371.50, 85.72, 593.71), (371.74, 88.58, 592.45), (372.48, 91.00, 591.14), (373.70, 92.96, 589.77), (375.41, 94.48, 588.36), (377.61, 95.53, 586.89), (380.29, 96.14, 585.37), (391.21, 97.56, 579.63), (393.89, 97.91, 577.94), (396.09, 98.19, 575.95), (397.80, 98.41, 573.66), (399.02, 98.57, 571.07), (399.76, 98.67, 568.18), (400.00, 98.70, 565.00), (400.00, 98.70, 553.66), (400.00, 98.70, 550.77), (400.00, 98.72, 547.89), (400.00, 98.74, 545.00), (400.00, 98.76, 542.12), (400.00, 98.80, 539.23), (400.00, 98.84, 536.35), (400.00, 99.01, 525.96), (400.00, 98.78, 521.99), (400.00, 98.70, 518.00), (400.00, 98.70, 495.04), (400.00, 98.72, 492.85), (400.01, 98.78, 490.66), (400.04, 98.91, 488.03), (400.08, 99.10, 485.91), (400.15, 99.41, 483.37), (400.23, 99.75, 481.27), (400.35, 100.24, 478.77), (400.47, 100.73, 476.70), (400.64, 101.40, 474.23), (400.80, 102.03, 472.21), (401.01, 102.87, 469.82), (401.21, 103.64, 467.85), (401.46, 104.65, 465.52), (401.70, 105.57, 463.62), (402.00, 106.74, 461.37), (402.26, 107.79, 459.54), (402.60, 109.12, 457.39), (402.91, 110.30, 455.64), (403.29, 111.77, 453.60), (403.62, 113.07, 451.95), (404.04, 114.70, 450.02), (404.40, 116.12, 448.47), (404.86, 117.88, 446.65), (405.25, 119.40, 445.22), (405.74, 121.27, 443.54), (406.15, 122.85, 442.18), (495.04, 459.56, 157.74), (495.79, 462.40, 155.34), (496.54, 465.24, 152.94), (497.29, 468.07, 150.55), (498.04, 470.91, 148.15), (498.79, 473.75, 145.76), (499.54, 476.58, 143.36), (499.98, 478.29, 141.92), (500.68, 480.94, 139.42), (501.28, 483.25, 136.69), (501.78, 485.19, 133.74), (502.18, 486.78, 130.57), (502.48, 488.01, 127.18), (502.68, 488.89, 123.57), (504.76, 498.59, 71.79), (504.90, 499.29, 67.85), (505.02, 499.91, 63.91), (505.11, 500.46, 59.95), (505.18, 500.93, 55.99), (505.22, 501.33, 52.02), (505.23, 501.65, 48.03), (505.23, 503.94, 15.97), (505.25, 504.53, 12.31), (505.31, 505.75, 9.32), (505.42, 507.58, 6.99), (505.56, 510.02, 5.33), (505.75, 513.09, 4.33), (505.98, 516.77, 4.00), (520.00, 742.00, 4.00)])
+  | add(box(36, 30, 22, at=(520, 757, 11)) | bevel(vertical, 4, segs=2))
+  | mat("cord", color=(0.92, 0.92, 0.91), roughness=0.6)
+# 2 stock nylon cable ties round the right post's tube pair and the cord, at 640 and 800 mm
+def _tie(z) = (cyl(23.4, 6, segs=40, at=[(px, yp - rt, z), (px, yp + rt, z)]) | add(box(46.8, 2 * rt, 6, at=(px, yp, z))) | add(box(12.1, 29.1, 6, at=(372.45, 79.85, z)))
+  | add(box(10.6, 20, 6, at=(px, yp + rt + 17, z))) | add(cyl(5.3, 6, segs=24, at=(px, yp + rt + 27.5, z))))
+  | cut(cyl(21.4, 10, segs=40, at=[(px, yp - rt, z), (px, yp + rt, z)]) | add(box(42.8, 2 * rt, 10, at=(px, yp, z))) | add(box(14.4, 26.9, 10, at=(374.8, 79.75, z)))
+  | add(box(7.4, 20, 10, at=(px, yp + rt + 17, z))) | add(cyl(3.7, 10, segs=24, at=(px, yp + rt + 27.5, z))))
+cable_ties = (_tie(640) | add(_tie(800))) | mat("nylon", color=(0.12, 0.12, 0.13), roughness=0.7)
+cable_clips = steel((sweep(_cr(23.7), [(430.54, 186.88, 352.27), (432.12, 192.87, 347.21)]) | add(sweep(_cr(6), [(427.63, 204.21, 373.45), (429.61, 211.70, 367.13)])) | cut(sweep(_cr(21.4), [(429.95, 184.64, 354.17), (432.71, 195.12, 345.31)])) | cut(sweep(_cr(3.7), [(427.04, 201.96, 375.35), (430.20, 213.94, 365.23)])))
+  | add((sweep(_cr(23.7), [(453.43, 273.59, 279.03), (455.01, 279.58, 273.96)]) | add(sweep(_cr(6), [(450.52, 290.91, 300.21), (452.50, 298.40, 293.88)])) | cut(sweep(_cr(21.4), [(452.84, 271.34, 280.92), (455.60, 281.83, 272.07)])) | cut(sweep(_cr(3.7), [(449.93, 288.67, 302.10), (453.09, 300.65, 291.98)]))))
+  | add((sweep(_cr(23.7), [(476.32, 360.30, 205.78), (477.90, 366.29, 200.72)]) | add(sweep(_cr(6), [(473.41, 377.62, 226.96), (475.39, 385.11, 220.63)])) | cut(sweep(_cr(21.4), [(475.73, 358.05, 207.68), (478.49, 368.53, 198.82)])) | cut(sweep(_cr(3.7), [(472.82, 375.38, 228.86), (475.98, 387.36, 218.73)])))))
+# CABLES (mocks): each device has its own cable (power cord + plug, plus HDMI to the TV for the PS5 and PC),
+# so it comes and goes with its device. They run ALONG THE FRAME, never through open air for long:
+#   - PS5 power + HDMI: along the tray floor, up inside the tray's end wall, then up the inner side of the
+#     right post, held by the two cable ties that also wrap the post's tubes;
+#   - higher up they lie flat against the power-strip bracket plate, bundled with velcro straps, and each
+#     peels off to its own outlet in height order (lanes 7 mm apart, never crossing);
+#   - modem and router cross just under the crossbar's lowest setting, behind the TV, then down to the strip.
+_dc = [(3 * cos(2 * pi * i / 16), 3 * sin(2 * pi * i / 16)) for i in range(16)]
+_hd = [(3.5 * cos(2 * pi * i / 16), 3.5 * sin(2 * pi * i / 16)) for i in range(16)]
+tv_cable = sweep(_dc, [(372.50, -16.50, 802.00), (372.50, 3.00, 802.00), (372.50, 6.06, 802.28), (372.50, 8.56, 803.11), (372.50, 10.50, 804.50), (372.50, 11.89, 806.44), (372.50, 12.72, 808.94), (372.50, 13.00, 812.00), (372.50, 13.00, 945.00), (372.22, 13.00, 948.06), (371.39, 13.00, 950.56), (370.00, 13.00, 952.50), (368.06, 13.00, 953.89), (365.56, 13.00, 954.72), (362.50, 13.00, 955.00), (315.00, 13.00, 955.00), (311.94, 13.28, 955.00), (309.44, 14.11, 955.00), (307.50, 15.50, 955.00), (306.11, 17.44, 955.00), (305.28, 19.94, 955.00), (305.00, 23.00, 955.00), (305.00, 46.23, 955.00), (305.42, 48.32, 955.00), (307.62, 49.90, 955.00), (313.30, 50.00, 955.00)])
+  | add(box(24, 20, 26, at=(325.6, 50, 955)))
+  | mat("cable", color=(0.1, 0.1, 0.11), roughness=0.7)
+console_cable = sweep(_dc, [(20.00, 70.50, 615.70), (20.00, 76.77, 615.70), (20.00, 79.68, 615.12), (20.00, 81.42, 613.38), (20.00, 82.00, 610.47), (20.00, 82.00, 581.20), (20.00, 82.28, 578.14), (20.00, 83.11, 575.64), (20.00, 84.50, 573.70), (20.00, 86.44, 572.31), (20.00, 88.94, 571.48), (20.00, 92.00, 571.20), (20.00, 170.00, 571.20), (20.00, 173.06, 570.92), (20.00, 175.56, 570.09), (20.00, 177.50, 568.70), (20.00, 178.89, 566.76), (20.00, 179.72, 564.26), (20.00, 180.00, 561.20), (20.00, 180.00, 520.00), (20.28, 180.00, 516.94), (21.11, 180.00, 514.44), (22.50, 180.00, 512.50), (24.44, 180.00, 511.11), (26.94, 180.00, 510.28), (30.00, 180.00, 510.00), (350.00, 180.00, 510.00), (353.06, 180.00, 510.28), (355.56, 180.00, 511.11), (357.50, 180.00, 512.50), (358.89, 180.00, 514.44), (359.72, 180.00, 516.94), (360.00, 180.00, 520.00), (360.00, 180.00, 612.32), (360.63, 180.00, 615.47), (362.53, 180.00, 617.37), (365.68, 180.00, 618.00), (368.55, 179.84, 618.00), (371.08, 178.58, 618.00), (372.34, 176.05, 618.00), (372.50, 92.00, 618.00), (372.50, 88.94, 618.28), (372.50, 86.44, 619.11), (372.50, 84.50, 620.50), (372.50, 83.11, 622.44), (372.50, 82.28, 624.94), (372.50, 82.00, 628.00), (372.50, 82.00, 1025.00), (372.22, 82.00, 1028.06), (371.39, 82.00, 1030.56), (370.00, 82.00, 1032.50), (368.06, 82.00, 1033.89), (365.56, 82.00, 1034.72), (362.50, 82.00, 1035.00), (315.00, 82.00, 1035.00), (311.94, 81.72, 1035.00), (309.44, 80.89, 1035.00), (307.50, 79.50, 1035.00), (306.11, 77.56, 1035.00), (305.28, 75.06, 1035.00), (305.00, 72.00, 1035.00), (305.00, 53.77, 1035.00), (305.42, 51.68, 1035.00), (307.62, 50.10, 1035.00), (313.30, 50.00, 1035.00)])
+  | add(sweep(_hd, [(-40.00, 70.50, 625.70), (-40.00, 80.59, 625.70), (-40.00, 83.16, 625.47), (-40.00, 85.26, 624.77), (-40.00, 86.90, 623.60), (-40.00, 88.07, 621.96), (-40.00, 88.77, 619.86), (-40.00, 89.00, 617.29), (-40.00, 89.00, 581.70), (-40.00, 89.28, 578.64), (-40.00, 90.11, 576.14), (-40.00, 91.50, 574.20), (-40.00, 93.44, 572.81), (-40.00, 95.94, 571.98), (-40.00, 99.00, 571.70), (-40.00, 179.00, 571.70), (-40.00, 182.06, 571.42), (-40.00, 184.56, 570.59), (-40.00, 186.50, 569.20), (-40.00, 187.89, 567.26), (-40.00, 188.72, 564.76), (-40.00, 189.00, 561.70), (-40.00, 189.00, 521.00), (-39.72, 189.00, 517.94), (-38.89, 189.00, 515.44), (-37.50, 189.00, 513.50), (-35.56, 189.00, 512.11), (-33.06, 189.00, 511.28), (-30.00, 189.00, 511.00), (342.00, 189.00, 511.00), (345.06, 189.00, 511.28), (347.56, 189.00, 512.11), (349.50, 189.00, 513.50), (350.89, 189.00, 515.44), (351.72, 189.00, 517.94), (352.00, 189.00, 521.00), (352.00, 189.00, 620.68), (352.26, 189.00, 623.53), (353.04, 189.00, 625.86), (354.33, 189.00, 627.67), (356.14, 189.00, 628.96), (358.47, 189.00, 629.74), (361.32, 189.00, 630.00), (366.03, 188.74, 630.00), (368.36, 187.96, 630.00), (370.17, 186.67, 630.00), (371.46, 184.86, 630.00), (372.24, 182.53, 630.00), (372.50, 179.68, 630.00), (372.50, 99.00, 630.00), (372.50, 95.94, 630.28), (372.50, 93.44, 631.11), (372.50, 91.50, 632.50), (372.50, 90.11, 634.44), (372.50, 89.28, 636.94), (372.50, 89.00, 640.00), (372.50, 89.00, 772.05), (372.28, 89.00, 774.48), (371.62, 89.00, 776.46), (368.96, 89.00, 779.12), (366.98, 89.00, 779.78), (364.55, 89.00, 780.00), (360.52, 89.00, 780.22), (358.54, 89.00, 780.88), (355.88, 89.00, 783.54), (355.22, 89.00, 785.52), (355.00, 89.00, 787.95), (355.00, 89.00, 792.00), (355.00, 88.72, 795.06), (355.00, 87.89, 797.56), (355.00, 86.50, 799.50), (355.00, 84.56, 800.89), (355.00, 82.06, 801.72), (355.00, 79.00, 802.00), (355.00, -16.50, 802.00)]))
+  | add(box(24, 20, 26, at=(325.6, 50, 1035)))
+  | mat("cable", color=(0.1, 0.1, 0.11), roughness=0.7)
+itx_pc_cable = sweep(_dc, [(165.50, 150.00, 955.00), (362.50, 150.00, 955.00), (365.56, 149.72, 955.00), (368.06, 148.89, 955.00), (370.00, 147.50, 955.00), (371.39, 145.56, 955.00), (372.22, 143.06, 955.00), (372.50, 140.00, 955.00), (372.50, 99.00, 955.00), (372.50, 95.94, 955.28), (372.50, 93.44, 956.11), (372.50, 91.50, 957.50), (372.50, 90.11, 959.44), (372.50, 89.28, 961.94), (372.50, 89.00, 965.00), (372.50, 89.00, 1105.00), (372.22, 89.00, 1108.06), (371.39, 89.00, 1110.56), (370.00, 89.00, 1112.50), (368.06, 89.00, 1113.89), (365.56, 89.00, 1114.72), (362.50, 89.00, 1115.00), (315.00, 89.00, 1115.00), (311.94, 88.72, 1115.00), (309.44, 87.89, 1115.00), (307.50, 86.50, 1115.00), (306.11, 84.56, 1115.00), (305.28, 82.06, 1115.00), (305.00, 79.00, 1115.00), (305.00, 53.77, 1115.00), (305.42, 51.68, 1115.00), (307.62, 50.10, 1115.00), (313.30, 50.00, 1115.00)])
+  | add(sweep(_hd, [(-60.00, 200.00, 950.00), (-60.00, 205.45, 950.00), (-60.51, 207.98, 950.00), (-62.02, 209.49, 950.00), (-64.55, 210.00, 950.00), (-175.00, 210.00, 950.00), (-178.06, 210.00, 950.28), (-180.56, 210.00, 951.11), (-182.50, 210.00, 952.50), (-183.89, 210.00, 954.44), (-184.72, 210.00, 956.94), (-185.00, 210.00, 960.00), (-185.00, 210.00, 1090.00), (-185.00, 209.72, 1093.06), (-185.00, 208.89, 1095.56), (-185.00, 207.50, 1097.50), (-185.00, 205.56, 1098.89), (-185.00, 203.06, 1099.72), (-185.00, 200.00, 1100.00), (-185.00, -16.50, 1100.00)]))
+  | add(box(24, 20, 26, at=(325.6, 50, 1115)))
+  | mat("cable", color=(0.1, 0.1, 0.11), roughness=0.7)
+modem_cable = sweep(_dc, [(-335.60, 150.00, 1100.00), (-327.09, 150.00, 1100.00), (-324.92, 150.00, 1100.20), (-321.77, 150.00, 1101.77), (-320.20, 150.00, 1104.92), (-320.00, 150.00, 1107.09), (-320.00, 150.00, 1280.00), (-320.00, 149.72, 1283.06), (-320.00, 148.89, 1285.56), (-320.00, 147.50, 1287.50), (-320.00, 145.56, 1288.89), (-320.00, 143.06, 1289.72), (-320.00, 140.00, 1290.00), (-320.00, 14.50, 1290.00), (-319.72, 11.44, 1290.00), (-318.89, 8.94, 1290.00), (-317.50, 7.00, 1290.00), (-315.56, 5.61, 1290.00), (-313.06, 4.78, 1290.00), (-310.00, 4.50, 1290.00), (368.64, 4.50, 1290.00), (370.78, 4.93, 1290.00), (372.39, 7.18, 1290.00), (372.50, 10.32, 1289.89), (372.50, 12.57, 1288.28), (372.50, 13.00, 1286.14), (372.50, 13.00, 1205.00), (372.22, 13.00, 1201.94), (371.39, 13.00, 1199.44), (370.00, 13.00, 1197.50), (368.06, 13.00, 1196.11), (365.56, 13.00, 1195.28), (362.50, 13.00, 1195.00), (315.00, 13.00, 1195.00), (311.94, 13.28, 1195.00), (309.44, 14.11, 1195.00), (307.50, 15.50, 1195.00), (306.11, 17.44, 1195.00), (305.28, 19.94, 1195.00), (305.00, 23.00, 1195.00), (305.00, 46.23, 1195.00), (305.42, 48.32, 1195.00), (307.62, 49.90, 1195.00), (313.30, 50.00, 1195.00)])
+  | add(box(24, 20, 26, at=(325.6, 50, 1195)))
+  | mat("cable", color=(0.1, 0.1, 0.11), roughness=0.7)
+router_cable = sweep(_dc, [(-330.60, 140.00, 1300.00), (-320.45, 140.00, 1300.00), (-317.87, 139.77, 1300.00), (-315.76, 139.06, 1300.00), (-314.11, 137.89, 1300.00), (-312.94, 136.24, 1300.00), (-312.23, 134.13, 1300.00), (-312.00, 131.55, 1300.00), (-312.00, 23.00, 1300.00), (-311.72, 19.94, 1300.00), (-310.89, 17.44, 1300.00), (-309.50, 15.50, 1300.00), (-307.56, 14.11, 1300.00), (-305.06, 13.28, 1300.00), (-302.00, 13.00, 1300.00), (355.50, 13.00, 1300.00), (358.56, 13.00, 1299.72), (361.06, 13.00, 1298.89), (363.00, 13.00, 1297.50), (364.39, 13.00, 1295.56), (365.22, 13.00, 1293.06), (365.50, 13.00, 1290.00), (365.50, 13.00, 1285.00), (365.22, 13.00, 1281.94), (364.39, 13.00, 1279.44), (363.00, 13.00, 1277.50), (361.06, 13.00, 1276.11), (358.56, 13.00, 1275.28), (355.50, 13.00, 1275.00), (315.00, 13.00, 1275.00), (311.94, 13.28, 1275.00), (309.44, 14.11, 1275.00), (307.50, 15.50, 1275.00), (306.11, 17.44, 1275.00), (305.28, 19.94, 1275.00), (305.00, 23.00, 1275.00), (305.00, 46.23, 1275.00), (305.42, 48.32, 1275.00), (307.62, 49.90, 1275.00), (313.30, 50.00, 1275.00)])
+  | add(box(24, 20, 26, at=(325.6, 50, 1275)))
+  | mat("cable", color=(0.1, 0.1, 0.11), roughness=0.7)
+def _ring(x0, x1, y0, y1, z) = box(x1 - x0 + 1.4, y1 - y0 + 1.4, 16, at=((x0 + x1) / 2, (y0 + y1) / 2, z)) | cut(box(x1 - x0, y1 - y0, 20, at=((x0 + x1) / 2, (y0 + y1) / 2, z)))
+cable_straps = _ring(361.8, 375.8, 9.3, 16.7, 1215) | add(_ring(361.8, 375.8, 9.3, 16.7, 1250))
+  | add(_ring(368.8, 375.8, 78.3, 92.7, 985)) | add(_ring(368.8, 375.8, 78.3, 92.7, 1020))
+  | mat("velcro", color=(0.12, 0.12, 0.13), roughness=0.9)
+floor = box(1800, 1600, 10, z0=-10, at=(0, 0, -5)) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)

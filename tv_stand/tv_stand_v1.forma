@@ -1,0 +1,55 @@
+units("mm")
+# Rolling stand for a 55" TV (VESA 300x300, ~15 kg). Built from 2x4 lumber, not printed.
+# x = across, y = front (-) -> back (+), z = up. The TV faces -y.
+# Every stand part is a separate named piece of timber, so the scene doubles as the cut list.
+
+# lumber: a "2x4" is 38 x 89 mm actual
+t = 38
+w = 89
+hc = 100       # caster height to the top of its mounting plate (75 mm locking wheel)
+px = 300       # post centre, +-x (600 mm between posts)
+yp = 60        # post centre, y (behind the feet centre so the TV's weight sits over the base)
+fl = 800       # foot length (front-back)
+yf = 0         # foot centre, y
+pl = 1400      # post length
+zc = 1150      # TV centre height from the floor (rails bolt to the posts every 50 mm, so this moves)
+v = 300        # VESA spacing
+sp = 12        # spacer between rail and TV back (clears a curved or ribbed back)
+bl = 340       # brace length along its 45 degree line
+
+zf = hc + t                    # top of the feet = bottom of the posts
+yr = yp - w / 2 - t / 2        # rail centre, y (rails lap the posts' front faces)
+ytv = yr - t / 2 - sp - 30     # TV centre, y (body 60 deep)
+
+
+foot_l = box(w, fl, t, at=(-px, yf, hc + t / 2)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+foot_r = box(w, fl, t, at=(px, yf, hc + t / 2)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+post_l = box(t, w, pl, at=(-px, yp, zf + pl / 2)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+post_r = box(t, w, pl, at=(px, yp, zf + pl / 2)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+rail_top = box(2 * px + t + 62, t, w, at=(0, yr, zc + v / 2)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+rail_bot = box(2 * px + t + 62, t, w, at=(0, yr, zc - v / 2)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+stretcher = box(2 * px - t, t, w, at=(0, yp + w / 2 - t / 2, zf + 420)) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+
+# 45 degree braces from each foot up to its post, front and back; ends trimmed flush
+_d = bl / 2 * 0.7071
+_trim = box(2000, 2000, 400, at=(0, 0, zf - 200))
+def brace(x, s) = box(t, w, bl) | rot(-s * 45, 0, 0)
+  | move(x, yp - s * (w / 2 + _d), zf + _d)
+  | cut(_trim) | cut(box(t + 2, w, pl, at=(x, yp, zf + pl / 2)))
+brace_lf = brace(-px, 1) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+brace_lb = brace(-px, -1) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+brace_rf = brace(px, 1) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+brace_rb = brace(px, -1) | mat("pine", color=(0.80, 0.64, 0.44), roughness=0.75)
+
+# 4 locking casters under the foot ends
+def caster(x, y) = box(70, 80, 4, at=(x, y, hc - 2))
+  | add(box(40, 40, 40, at=(x, y, hc - 22)))
+  | add(cyl(37.5, 24, axis="x", segs=48, at=(x, y, 37.5)))
+_cy = fl / 2 - 50
+casters = caster(-px, yf - _cy) | add(caster(px, yf - _cy)) | add(caster(-px, yf + _cy)) | add(caster(px, yf + _cy))
+  | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+
+# mock TV: 1232 x 714 x 60 body; VESA holes at x = +-150, z = zc +-150 bolt through the rails
+tv = box(1232, 60, 714, at=(0, ytv, zc))
+  | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
+floor = box(1800, 1400, 10, z0=-10) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)

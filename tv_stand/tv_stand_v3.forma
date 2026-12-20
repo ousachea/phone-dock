@@ -1,0 +1,63 @@
+units("mm")
+# Rolling stand for a 55" TV (VESA 300x300, ~15 kg), v3: round steel tube, side-Y legs, console shelf.
+# x = across, y = front (-) -> back (+), z = up. The TV faces -y.
+# Seen from the side each post is an upside-down Y: it splits at zj into a front leg and a back leg,
+# each ending in a locking caster. A 1" crossbar ties the two junctions together.
+
+R = 25.4       # post and leg tube radius (50.8 mm / 2" OD steel tube)
+r = 12.7       # crossbar radius (25.4 mm / 1" OD)
+hc = 100       # caster height to its top plate (75 mm locking wheel)
+px = 300       # post centre, +-x (600 mm apart)
+yp = 50        # post centre, y
+zj = 350       # height of the Y junction
+yfr = -400     # front casters, y
+ybk = 400      # back casters, y
+pt = 1520      # post top above the floor
+zc = 1150      # TV centre height (clamp-on VESA bars, so it moves)
+v = 300        # VESA spacing
+sp = 12        # spacer between VESA bar and TV back
+zs = 480       # top of the console shelf above the floor
+sd = 380       # shelf depth
+sw = 760       # shelf width
+
+zb = hc + R                              # leg end centre height
+ybar = yp - R - 3                        # VESA bars: 6 mm flat bar on the posts' front faces
+ytv = ybar - 3 - sp - 30                 # TV centre y (body 60 deep)
+ysh = yp - 70                            # shelf centre y, mostly in front of the posts
+
+def legs(x) = tube([(x, yfr, zb), (x, yp, zj), (x, ybk, zb)], r=R)
+  | add(sphere(R, at=[(x, yfr, zb), (x, ybk, zb)]))
+posts = cyl(R, pt - zj, segs=48, at=[(-px, yp, (pt + zj) / 2), (px, yp, (pt + zj) / 2)])
+  | add(legs(-px)) | add(legs(px))
+  | add(tube([(-px, yp, pt - 30), (px, yp, pt - 30)], r=r))
+  | add(tube([(-px, yp, zj), (px, yp, zj)], r=r))
+  | mat("black_steel", color=(0.10, 0.10, 0.11), metallic=0.7, roughness=0.45)
+
+# VESA bars: flat bar with a pipe clamp at each post; TV bolts at x = +-150
+_clamps = torus(R + 3, 3, at=[(-px, yp, zc - v / 2), (px, yp, zc - v / 2), (-px, yp, zc + v / 2), (px, yp, zc + v / 2)])
+vesa = box(2 * px + 80, 6, 40, at=[(0, ybar, zc - v / 2), (0, ybar, zc + v / 2)])
+  | add(_clamps)
+  | mat("bracket", color=(0.18, 0.18, 0.19), metallic=0.6, roughness=0.5)
+
+# console shelf: 18 mm plywood slotted from the back so it slides onto the posts, on two clamp-on flat-bar brackets
+shelf = box(sw, sd, 18, at=(0, ysh, zs - 9))
+  | cut(cyl(R + 2, 60, segs=48, at=[(-px, yp, zs), (px, yp, zs)]))
+  | cut(box(2 * R + 4, sd, 60, at=[(-px, yp + sd / 2, zs), (px, yp + sd / 2, zs)]))
+  | mat("walnut", color=(0.42, 0.28, 0.18), roughness=0.7)
+shelf_brackets = box(6, sd - 20, 40, at=[(-px + R + 6, ysh, zs - 38), (px - R - 6, ysh, zs - 38)])
+  | add(torus(R + 3, 3, at=[(-px, yp, zs - 38), (px, yp, zs - 38)]))
+  | mat("bracket", color=(0.18, 0.18, 0.19), metallic=0.6, roughness=0.5)
+
+# 4 locking casters, one under each leg end
+def caster(x, y) = box(70, 80, 4, at=(x, y, hc - 2))
+  | add(box(40, 40, 40, at=(x, y, hc - 22)))
+  | add(cyl(37.5, 24, axis="x", segs=48, at=(x, y, 37.5)))
+casters = caster(-px, yfr) | add(caster(px, yfr)) | add(caster(-px, ybk)) | add(caster(px, ybk))
+  | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+
+# mocks: generic games console lying flat (390 x 260 x 104), the TV, the floor
+console = box(390, 260, 104, at=(0, ysh - 20, zs + 52)) | bevel(vertical, 12, segs=4)
+  | mat("console", color=(0.92, 0.92, 0.93), roughness=0.4)
+tv = box(1232, 60, 714, at=(0, ytv, zc))
+  | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
+floor = box(1800, 1600, 10, z0=-10, at=(0, 0, -5)) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)

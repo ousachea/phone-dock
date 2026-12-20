@@ -1,0 +1,144 @@
+units("mm")
+# Rolling stand for a 55" TV (VESA 300x300, ~15 kg), v6: v5 rebuilt in square steel tube.
+# x = across, y = front (-) -> back (+), z = up. The TV faces -y.
+# Seen from the side each post is an upside-down Y: at tray height it splits into a front leg and a
+# back leg, each landing on a short horizontal foot with a locking caster under it.
+# Height: a 1.75" square tube slides in each 2" square post (the standard telescoping pair) and locks
+# with a pull pin every 50 mm. Square can't twist, so the TV stays square to the stand.
+# The crossbar and a lower rail are welded across the front of the sliding tubes. Two vertical VESA arms
+# bolt to the TV and hook over the crossbar; a tab under the lower rail stops the TV lifting off.
+# Everything above the tray stays hidden behind the TV.
+
+S = 50.8       # posts, legs, feet: 2" square x 2.1 mm (0.083") wall
+Si = 44.45     # sliding tubes: 1.75" square x 2.1 mm, slides in the post's 46.6 mm bore
+Sx = 38.1      # crossbar: 1.5" square
+t = 25.4       # tray rim: 1" square
+xl = 800       # crossbar length: across the front of both sliding tubes, 100 mm past each
+rl = 25.4      # lower rail: 1" square
+aw = 40        # VESA arm width (flat bar 40 x 6)
+hc = 100       # caster height to its top plate (75 mm locking wheel)
+px = 300       # post centre, +-x (600 mm apart)
+yp = 50        # post centre, y
+zj = 450       # Y junction height = tray rim centre
+yfr = -400     # front feet / casters, y
+ybk = 400      # back feet / casters, y
+fl = 110       # foot length
+zo = 1050      # top of the outer posts (stays behind the TV at every height)
+li = 780       # sliding tube length (>= 250 mm stays inside the post at the top setting)
+zc = 1150      # TV centre height: 1000 to 1300 in 50 mm steps
+v = 300        # VESA spacing
+sp = 12        # spacer between VESA arm and TV back
+yt0 = yp - 260 # tray front rail centre, y
+yt1 = yp + 120 # tray back rail centre, y
+tf = 3         # tray floor (steel sheet)
+
+zb = hc + S / 2                          # foot centre height
+zi = zc + 280                            # sliding tube top
+zx = zi - 20                             # crossbar centre height (its top is 78 mm below the TV's top edge)
+zl = zc - 200                            # lower rail centre height
+yx = yp - Si / 2 - Sx / 2 + 1            # crossbar centre y, on the sliding tubes' front faces
+yface = yx - Sx / 2                      # front face of the crossbar and the lower rail
+ya = yface - 6.5                         # VESA arm front face (6 mm flat bar, 0.5 mm off the rails)
+ytv = ya - sp - 30                       # TV centre y (body 60 deep)
+zt = zj - 1                              # tray floor top: the rim stands ~14 mm proud of it
+ytc = (yt0 + yt1) / 2                    # tray centre y
+
+# One named part per physical piece, so the preview can name and measure each one on hover.
+# leg: square tube from the foot centre up to the junction, angle and length from the end points
+def leg(x, y) = box(S, sqrt((yp - y) * (yp - y) + (zj - zb) * (zj - zb)), S)
+  | rot(atan2(zj - zb, yp - y) * 180 / pi, 0, 0)
+  | move(x, (y + yp) / 2, (zb + zj) / 2)
+def outer(x) = box(S, S, zo - zj + S / 2, at=(x, yp, (zo + zj - S / 2) / 2))
+  | add(box(S + 8, S + 8, 10, at=(x, yp, zo - 5)))
+  | add(cyl(6, 30, axis="y", at=(x, yp + S / 2 + 10, zo - 30)))
+outer_post_l = outer(-px) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+outer_post_r = outer(px) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+leg_front_l = leg(-px, yfr) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+leg_front_r = leg(px, yfr) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+leg_back_l = leg(-px, ybk) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+leg_back_r = leg(px, ybk) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+foot_front_l = box(S, fl, S, at=(-px, yfr, zb)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+foot_front_r = box(S, fl, S, at=(px, yfr, zb)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+foot_back_l = box(S, fl, S, at=(-px, ybk, zb)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+foot_back_r = box(S, fl, S, at=(px, ybk, zb)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+
+# lift: sliding tubes + crossbar + lower rail, welded together, moves with zc
+inner_tube_l = box(Si, Si, li, at=(-px, yp, zi - li / 2)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+inner_tube_r = box(Si, Si, li, at=(px, yp, zi - li / 2)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+crossbar = box(xl, Sx, Sx, at=(0, yx, zx)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+lower_rail = box(2 * px + 70, rl, rl, at=(0, yface + rl / 2, zl)) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+
+# VESA arms: 40 x 6 mm flat bar, formed (not welded) into one piece: a J-hook over the crossbar with
+# rounded 4 mm bends, a straight front with VESA slots, and a lock tab under the lower rail.
+# Built as the side profile (y, z) extruded along x, trimmed by a rounded front outline (x, z).
+_zc = zx + Sx / 2                        # crossbar top
+_zr = zl - rl / 2                        # lower rail bottom
+_y1 = yface - 0.5                        # arm back face (0.5 mm off the rails)
+_y2 = yface + Sx + 1                     # hook lip inner face (1 mm behind the crossbar)
+_ye = yface + rl - 2                     # tab end centre
+_zu = _zc + 0.5                          # hook underside (rests on the crossbar)
+_zt = _zu + 6                            # hook top
+_zl = _zc - 22                           # lip end centre
+_ztb = _zr - 1                           # tab top
+_zb = _ztb - 6                           # tab bottom
+_side = extrude2d([(_y1 + 4 + -10.000, _ztb + 4 + 0.000), (_y1 + 4 + -9.659, _ztb + 4 + -2.588), (_y1 + 4 + -8.660, _ztb + 4 + -5.000),
+    (_y1 + 4 + -7.071, _ztb + 4 + -7.071), (_y1 + 4 + -5.000, _ztb + 4 + -8.660), (_y1 + 4 + -2.588, _ztb + 4 + -9.659),
+    (_y1 + 4 + -0.000, _ztb + 4 + -10.000), (_ye + 0.000, _zb + 3 + -3.000), (_ye + 1.500, _zb + 3 + -2.598),
+    (_ye + 2.598, _zb + 3 + -1.500), (_ye + 3.000, _zb + 3 + 0.000), (_ye + 2.598, _zb + 3 + 1.500),
+    (_ye + 1.500, _zb + 3 + 2.598), (_ye + 0.000, _zb + 3 + 3.000), (_y1 + 4 + -0.000, _ztb + 4 + -4.000),
+    (_y1 + 4 + -1.035, _ztb + 4 + -3.864), (_y1 + 4 + -2.000, _ztb + 4 + -3.464), (_y1 + 4 + -2.828, _ztb + 4 + -2.828),
+    (_y1 + 4 + -3.464, _ztb + 4 + -2.000), (_y1 + 4 + -3.864, _ztb + 4 + -1.035), (_y1 + 4 + -4.000, _ztb + 4 + 0.000),
+    (_y1 + 4 + -4.000, _zu - 4 + 0.000), (_y1 + 4 + -3.864, _zu - 4 + 1.035), (_y1 + 4 + -3.464, _zu - 4 + 2.000),
+    (_y1 + 4 + -2.828, _zu - 4 + 2.828), (_y1 + 4 + -2.000, _zu - 4 + 3.464), (_y1 + 4 + -1.035, _zu - 4 + 3.864),
+    (_y1 + 4 + 0.000, _zu - 4 + 4.000), (_y2 - 4 + 0.000, _zu - 4 + 4.000), (_y2 - 4 + 1.035, _zu - 4 + 3.864),
+    (_y2 - 4 + 2.000, _zu - 4 + 3.464), (_y2 - 4 + 2.828, _zu - 4 + 2.828), (_y2 - 4 + 3.464, _zu - 4 + 2.000),
+    (_y2 - 4 + 3.864, _zu - 4 + 1.035), (_y2 - 4 + 4.000, _zu - 4 + 0.000), (_y2 + 3 + -3.000, _zl + 0.000),
+    (_y2 + 3 + -2.598, _zl + -1.500), (_y2 + 3 + -1.500, _zl + -2.598), (_y2 + 3 + -0.000, _zl + -3.000),
+    (_y2 + 3 + 1.500, _zl + -2.598), (_y2 + 3 + 2.598, _zl + -1.500), (_y2 + 3 + 3.000, _zl + -0.000),
+    (_y2 - 4 + 10.000, _zu - 4 + 0.000), (_y2 - 4 + 9.659, _zu - 4 + 2.588), (_y2 - 4 + 8.660, _zu - 4 + 5.000),
+    (_y2 - 4 + 7.071, _zu - 4 + 7.071), (_y2 - 4 + 5.000, _zu - 4 + 8.660), (_y2 - 4 + 2.588, _zu - 4 + 9.659),
+    (_y2 - 4 + 0.000, _zu - 4 + 10.000), (_y1 + 4 + 0.000, _zu - 4 + 10.000), (_y1 + 4 + -2.588, _zu - 4 + 9.659),
+    (_y1 + 4 + -5.000, _zu - 4 + 8.660), (_y1 + 4 + -7.071, _zu - 4 + 7.071), (_y1 + 4 + -8.660, _zu - 4 + 5.000),
+    (_y1 + 4 + -9.659, _zu - 4 + 2.588), (_y1 + 4 + -10.000, _zu - 4 + 0.000)], -aw / 2, aw / 2) | rot(90, 0, 0) | rot(0, 0, 90)
+_front = extrude2d([(-12 + -8.000, _zb + 8 + 0.000), (-12 + -7.391, _zb + 8 + -3.061), (-12 + -5.657, _zb + 8 + -5.657),
+    (-12 + -3.061, _zb + 8 + -7.391), (-12 + -0.000, _zb + 8 + -8.000), (12 + -0.000, _zb + 8 + -8.000),
+    (12 + 3.061, _zb + 8 + -7.391), (12 + 5.657, _zb + 8 + -5.657), (12 + 7.391, _zb + 8 + -3.061),
+    (12 + 8.000, _zb + 8 + -0.000), (12 + 8.000, _zt - 8 + 0.000), (12 + 7.391, _zt - 8 + 3.061),
+    (12 + 5.657, _zt - 8 + 5.657), (12 + 3.061, _zt - 8 + 7.391), (12 + 0.000, _zt - 8 + 8.000),
+    (-12 + 0.000, _zt - 8 + 8.000), (-12 + -3.061, _zt - 8 + 7.391), (-12 + -5.657, _zt - 8 + 5.657),
+    (-12 + -7.391, _zt - 8 + 3.061), (-12 + -8.000, _zt - 8 + 0.000)], -100, 100) | rot(90, 0, 0)
+# slots: VESA 200 or 300 (bolts 100-160 mm from the TV centre; 400 would put the lower bolt head on the
+# lower rail), a centre cut-out,
+# and the tab's thumb-screw hole
+def slot(w, z0, z1) = box(w, 60, z1 - z0, at=(0, yface, (z0 + z1) / 2))
+  | add(cyl(w / 2, 60, axis="y", segs=24, at=[(0, yface, z0), (0, yface, z1)]))
+_slots = slot(7, zc + 95, zc + 165) | add(slot(7, zc - 165, zc - 95)) | add(slot(12, zc - 55, zc + 55))
+  | add(cyl(3.2, 30, segs=24, at=(0, (_y1 + _ye) / 2 + 2, _zb + 3)))
+def arm(x) = _side | intersect(_front) | cut(_slots) | move(x, 0, 0)
+vesa_arm_l = arm(-v / 2) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+vesa_arm_r = arm(v / 2) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+
+# console tray: 1" square rim with mitred corners, its sides running through both Y junctions,
+# and a vented floor welded inside near the bottom of the rim
+_a = px + t / 2
+_b = px - t / 2
+tray_rim = extrude2d([(-_a, yt0 - t / 2), (_a, yt0 - t / 2), (_a, yt1 + t / 2), (-_a, yt1 + t / 2)], zj - t / 2, zj + t / 2,
+  holes=[[(-_b, yt0 + t / 2), (_b, yt0 + t / 2), (_b, yt1 - t / 2), (-_b, yt1 - t / 2)]]) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+_vents = box(9, 9, 20, at=[(-240 + 30 * i, yt0 + 40, zt) for i in range(17)]) | pattern_linear(11, step=(0, 30, 0))
+tray_floor = box(2 * px - t + 2, yt1 - yt0 - t + 2, tf, at=(0, ytc, zt - tf / 2)) | cut(_vents) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.32)
+
+# 4 locking casters, one under each foot
+def caster(x, y) = box(70, 80, 4, at=(x, y, hc - 2))
+  | add(box(40, 40, 40, at=(x, y, hc - 22)))
+  | add(cyl(37.5, 24, axis="x", segs=48, at=(x, y, 37.5)))
+caster_front_l = caster(-px, yfr) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_front_r = caster(px, yfr) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_back_l = caster(-px, ybk) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+caster_back_r = caster(px, ybk) | mat("caster", color=(0.12, 0.12, 0.13), metallic=0.3, roughness=0.6)
+
+# mocks: generic games console lying flat (390 x 260 x 104), the TV, the floor
+console = box(390, 260, 104, at=(0, ytc, zt + 52)) | bevel(vertical, 12, segs=4)
+  | mat("console", color=(0.92, 0.92, 0.93), roughness=0.4)
+tv = box(1232, 60, 714, at=(0, ytv, zc))
+  | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
+floor = box(1800, 1600, 10, z0=-10, at=(0, 0, -5)) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)
