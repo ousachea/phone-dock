@@ -469,10 +469,11 @@ def _v22_drill():
                 {"a": [-e, yf, top + 14], "b": [e, yf, top + 14], "text": f"{c(L)} overall"},
                 {"a": [e + 12, yf, bot], "b": [e + 12, yf, top], "text": f"{c(40)} tall", "at": [e + 55, yf, zc + 10]},
                 {"a": [-e - 12, yf + 1, zc + 14], "b": [-e - 12, yf + 7, zc + 14], "text": f"{c(6)} thick", "at": [-e - 55, yf, zc + 12]}]
-        return {"stock": f"40 × 6 mm 304 stainless flat bar, cut to {c(L)}", "steps": [
+        return {"stock": f"40 × 6 mm 304 stainless flat bar, cut to {c(L)}. The crossbar and the lower rail are the same bar: make 2", "steps": [
+            f"Cut 2 bars to {c(L)}; one becomes the crossbar, the other the lower rail (they swap freely).",
             f"Mark the centre line along the 40 mm face, {c(20)} from each edge.",
             f"Mark a hole on it {c(e - px)} in from each end ({c(2 * px)} apart, centre to centre).",
-            f"Drill Ø8.5 mm through the 6 mm face at each mark ({what}).",
+            "Drill Ø8.5 mm through the 6 mm face at each mark (the M8 × 110 through-bolts).",
             "Deburr both sides."], "holes": holes, "dims": dims}
     jb, ftop = 525.0, 547.7
     e, fe = L / 2, 378.3                                  # bar end; flange end after the cut-back

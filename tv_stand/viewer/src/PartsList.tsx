@@ -12,7 +12,7 @@ interface Props {
 
 // rows grouped by where they go on the stand, in build order; labels not listed here go under "Other"
 const GROUPS: [string, string[]][] = [
-  ['Frame', ['Front frame', 'Back frame', 'Crossbar', 'Lower rail', 'Locking caster']],
+  ['Frame', ['Front frame', 'Back frame', 'Flat bar (crossbar / lower rail)', 'Locking caster']],
   ['TV mount', ['Hanger', 'VESA knob screw', 'Hanger lock knob']],
   ['Console tray', ['Console tray rail', 'Console tray (walnut)', 'Tray screw', 'Cable channel']],
   ['PC', ['PC shelf']],
@@ -20,7 +20,16 @@ const GROUPS: [string, string[]][] = [
   ['Cable management (not counted)', ['White cable tie', 'Velcro cable strap']],
 ]
 
-function grouped(rows: PartRow[]): [string, PartRow[]][] {
+// different parts that are the same piece of stock: one line, quantities added
+const SAME: Record<string, string> = { 'Crossbar': 'Flat bar (crossbar / lower rail)', 'Lower rail': 'Flat bar (crossbar / lower rail)' }
+
+function grouped(all: PartRow[]): [string, PartRow[]][] {
+  const rows: PartRow[] = []
+  for (const r of all) {
+    const label = SAME[r.label] ?? r.label, same = rows.find(x => x.label === label)
+    if (same) same.qty += r.qty
+    else rows.push({ ...r, label })
+  }
   const out = GROUPS.map(([g, labels]) => [g, labels.flatMap(l => rows.filter(r => r.label === l))] as [string, PartRow[]])
   const known = new Set(GROUPS.flatMap(([, l]) => l))
   out.push(['Other', rows.filter(r => !known.has(r.label))])
