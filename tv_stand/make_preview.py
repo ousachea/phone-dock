@@ -579,8 +579,46 @@ def _v22_drill():
         f"Cord grommet: Ø14 mm, {c(W / 2 + 353.6)} from the left end, {c(82.5 - Fy)} from the front edge; fit a rubber grommet.",
         "Fold the 1.7 cm lips up, and the front hook (60 cm wide, centred) up and over to hang on the lower rail.",
         "Deburr."], "holes": sh_holes, "dims": sh_dims}
+    # walnut tray: blind pilot holes in its underside, seen from below; measured from its ends and back edge
+    tb, bx, F, B = 547.7, 370.8, -210.0, 170.0                  # underside; half-width; front and back edges (y)
+    zb = tb - 2
+    t_rows, ch_y = (37.0, 63.0), 125.0
+    w_holes = [{"pos": [x, y, tb], "axis": [0, 0, -1], "d": 3.0, "label": f"Pilot Ø0.3 cm, 1.2 cm deep (T-bar screw): {c(x + bx)} from the left end, {c(B - y)} from the back edge"}
+               for y in t_rows for x in (-300.0, 300.0)]
+    w_holes += [{"pos": [x, ch_y, tb], "axis": [0, 0, -1], "d": 2.5, "label": f"Pilot Ø0.25 cm, 0.8 cm deep (cable channel screw): {c(x + bx)} from the left end, {c(B - ch_y)} from the back edge"}
+                for x in (-285.0, -95.0, 95.0, 285.0)]
+    w_dims = [{"a": [-bx, F - 15, zb], "b": [bx, F - 15, zb], "text": f"{c(2 * bx)} wide"},
+              {"a": [bx + 15, F, zb], "b": [bx + 15, B, zb], "text": f"{c(B - F)} deep, 2 cm thick", "at": [bx + 70, (F + B) / 2, zb]},
+              {"a": [-bx, t_rows[0], zb], "b": [-300.0, t_rows[0], zb], "text": c(bx - 300), "at": [-bx - 40, t_rows[0], zb]},
+              {"a": [-300.0, B, zb], "b": [-300.0, t_rows[0], zb], "text": c(B - t_rows[0]), "at": [-330, 110, zb]},
+              {"a": [-320.0, t_rows[1], zb], "b": [-320.0, t_rows[0], zb], "text": f"rows {c(t_rows[1] - t_rows[0])} apart", "at": [-300, 10, zb]},
+              {"a": [-300.0, 0.0, zb], "b": [300.0, 0.0, zb], "text": f"{c(600)} between"},
+              {"a": [95.0, B, zb], "b": [95.0, ch_y, zb], "text": c(B - ch_y), "at": [125, 150, zb]},
+              {"a": [-95.0, 140.0, zb], "b": [95.0, 140.0, zb], "text": f"{c(190)} apart", "at": [0, 155, zb]}]
+    walnut = {"stock": f"Solid walnut board, 2 cm, {c(2 * bx)} × {c(B - F)}, corners rounded 1.2 cm, oiled", "view": [0, -0.35, -1], "steps": [
+        "Work on the underside (the face that sits on the T-bar). Left and right are as the board sits on the stand.",
+        f"T-bar screws: 4 pilot holes, {c(bx - 300)} in from each end, {c(B - t_rows[0])} and {c(B - t_rows[1])} from the back edge (60 cm apart across, 2.6 cm between rows). Easiest: set the board on the T-bar and mark through the flange holes.",
+        "Drill them Ø3 mm, 12 mm deep (tape on the bit as a depth stop): not through the 20 mm board.",
+        f"Cable channel screws: 4 pilot holes {c(B - ch_y)} from the back edge, {c(bx - 285)} and {c(bx - 95)} in from each end (19 cm apart). Easiest: hold the channel in place and mark through its flange. Drill Ø2.5 mm, 8 mm deep.",
+        "Screws: 4 × No. 8 × 16 mm and 4 × No. 6 × 12 mm stainless pan heads."], "holes": w_holes, "dims": w_dims}
+    # cable channel: 4 clearance holes in its top flange, matching the walnut board's pilot holes; seen from below
+    cy0, zf, L = 115.0, 546.95, 640.0
+    ch_holes = [{"pos": [x, cy0 + 10, zf], "axis": [0, 0, -1], "d": 3.8, "label": f"Ø0.38 cm through the top flange: {c(x + L / 2)} from the left end, {c(10)} from the front wall"}
+                for x in (-285.0, -95.0, 95.0, 285.0)]
+    ch_dims = [{"a": [-L / 2, cy0 - 12, zf], "b": [L / 2, cy0 - 12, zf], "text": f"{c(L)} long"},
+               {"a": [-L / 2, cy0 + 10, zf - 6], "b": [-285.0, cy0 + 10, zf - 6], "text": c(35), "at": [-L / 2 - 30, cy0 + 10, zf]},
+               {"a": [-285.0, cy0 + 26, zf], "b": [-95.0, cy0 + 26, zf], "text": c(190)},
+               {"a": [-95.0, cy0 + 26, zf], "b": [95.0, cy0 + 26, zf], "text": c(190)},
+               {"a": [L / 2 + 12, cy0, zf], "b": [L / 2 + 12, cy0 + 20, zf], "text": "flange 2 cm", "at": [L / 2 + 60, cy0 + 10, zf]}]
+    channel = {"stock": "Stock steel U-channel (cable trunking), 1.5 mm, 8 cm wide, cut to 64 cm, with a 2 cm top flange on the front wall",
+               "view": [0, -0.35, -1], "steps": [
+        f"Mark a line along the top flange, {c(10)} from the front wall (the middle of the 2 cm flange).",
+        f"Mark 4 holes on it: {c(35)} and {c(225)} in from each end (19 cm apart).",
+        "Drill Ø3.8 mm through the flange (clearance for No. 6 wood screws). Deburr.",
+        "Hold the channel under the walnut board's back edge and mark the board's pilot holes through these holes."],
+               "holes": ch_holes, "dims": ch_dims}
     return {
-        **frames, "hanger_l": hanger(-1), "hanger_r": hanger(1), "power_strip_bracket": plate(1), "modem_bracket": plate(-1), "pc_shelf": pc_sheet,
+        **frames, "tray": walnut, "cable_channel": channel, "hanger_l": hanger(-1), "hanger_r": hanger(1), "power_strip_bracket": plate(1), "modem_bracket": plate(-1), "pc_shelf": pc_sheet,
         "crossbar": bar("crossbar", 1410.0, "the crossbar through-bolts"),
         "lower_rail": bar("lower_rail", 950.0, "the lower rail through-bolts"),
         "tray_rail": {"stock": f"50 × 50 × 6 mm 304 stainless T-bar, cut to {c(L)}", "steps": [

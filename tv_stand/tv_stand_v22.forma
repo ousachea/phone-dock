@@ -108,9 +108,12 @@ _cy1 = 196                                # channel back wall (26 mm behind the 
 cable_channel = steel(box(640, _cy1 - _cy0, 1.5, at=(0, (_cy0 + _cy1) / 2, 503.75))
   | add(box(640, 1.5, 44.7, at=(0, _cy0 + 0.75, 503 + 22.35)))
   | add(box(640, 20, 1.5, at=(0, _cy0 + 10, 547.7 - 0.75)))
-  | add(box(640, 1.5, 64.7, at=(0, _cy1 - 0.75, 503 + 32.35))))
+  | add(box(640, 1.5, 64.7, at=(0, _cy1 - 0.75, 503 + 32.35)))
+  | cut(cyl(1.9, 10, segs=16, at=[(-285, _cy0 + 10, 547), (-95, _cy0 + 10, 547), (95, _cy0 + 10, 547), (285, _cy0 + 10, 547)])))   # 4 screw holes in the top flange, under the board's pilot holes
 _bx = px - rt - 8                         # board half-width: 8 mm short of the posts (cables run up there)
 tray = box(2 * _bx, 380, _wt, at=(0, yp - 70, _tb + _wt / 2)) | bevel(vertical, 12, segs=4)
+  | cut(cyl(1.5, 14, segs=16, at=[(-300, _fy0 + 12, _tb + 5), (300, _fy0 + 12, _tb + 5), (-300, _fy0 + 38, _tb + 5), (300, _fy0 + 38, _tb + 5)]))   # 4 blind pilot holes, 12 deep: T-bar screws
+  | cut(cyl(1.25, 10, segs=16, at=[(-285, _cy0 + 10, _tb + 3), (-95, _cy0 + 10, _tb + 3), (95, _cy0 + 10, _tb + 3), (285, _cy0 + 10, _tb + 3)]))   # 4 blind pilot holes, 8 deep: cable channel flange screws
   | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
 
 # crossbar and lower rail: each end sits on a welded shoe against the front tube, and ONE M8 x 130

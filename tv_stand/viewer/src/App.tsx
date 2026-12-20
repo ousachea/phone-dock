@@ -4,7 +4,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { HEAT_GRADIENT, heatColor, stressText } from './heat'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Stand, type HideGroup } from './Stand'
+import { Stand, type HideGroup, FINISHES, type Finish } from './Stand'
 import { TiltPanel } from './TiltPanel'
 import { InspectPanel } from './InspectPanel'
 import { PartsList } from './PartsList'
@@ -64,6 +64,7 @@ export default function App() {
   const [showScrews, setShowScrews] = useState(false)
   const [rows, setRows] = useState<PartRow[]>([])
   const [heat, setHeat] = useState(false)
+  const [finish, setFinish] = useState<Finish>('stainless')
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
   const screws = data?.screws ?? []
@@ -127,7 +128,7 @@ export default function App() {
           {data && (
             <Stand key={ver} ver={ver} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
-              isolated={isolated} room={room} hidden={hidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress}
+              isolated={isolated} room={room} hidden={hidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress} finish={finish}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
               onParts={setRows} />
           )}
@@ -158,7 +159,7 @@ export default function App() {
         )}
         {data && rows.length > 0 && (
           <div className="stats" aria-label="Build totals">
-            <span><Icon name="box" /><b>{rows.reduce((n, r) => n + r.qty, 0)}</b> parts</span>
+            <span><Icon name="box" /><b>{rows.reduce((n, r) => n + (r.extra ? 0 : r.qty), 0)}</b> parts</span>
             {screws.length > 0 && <>
               <span><Icon name="screw" /><b>{screws.length}</b> screws ({new Set(screws.map(sc => sc.size)).size} sizes)</span>
               <span><Icon name="wrench" />{data.tools ?? '1 Allen key'}</span>
@@ -236,6 +237,16 @@ export default function App() {
         </button>
       </div>
 
+      {!selected && !apart && (
+        <div className="finishbar" role="group" aria-label="Frame colour">
+          <span>Frame colour</span>
+          {(Object.keys(FINISHES) as Finish[]).map(k => (
+            <button key={k} type="button" className={`swatch sw-${k}`} aria-pressed={finish === k} title={FINISHES[k].label}
+              aria-label={FINISHES[k].label} onClick={() => setFinish(k)} />
+          ))}
+          <b>{FINISHES[finish].label}</b>
+        </div>
+      )}
       <p className="hint">
         Click a part to inspect it on its own. Hover for its name and size. Drag to rotate, scroll to zoom.
         {data?.tilt && ' Click the TV to adjust its angle.'}

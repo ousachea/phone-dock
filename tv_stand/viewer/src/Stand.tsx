@@ -20,6 +20,7 @@ interface Props {
   showScrews: boolean
   isolated: THREE.Mesh | null
   heat: boolean
+  finish: Finish
   room: boolean
   /** groups to hide (see HIDE_GROUPS), to see the frame behind them */
   hidden: HideGroup[]
@@ -35,6 +36,19 @@ interface Props {
 }
 
 // the hide switches: each hides its part and the devices, cables and fittings that go with it
+/** frame finishes: stainless as built, or a powder coat (common, any fabricator can do it) */
+export const FINISHES = {
+  stainless: { label: 'Polished stainless', color: null, metalness: 0, roughness: 0 },
+  black: { label: 'Matte black', color: '#1d1e21', metalness: 0.2, roughness: 0.75 },
+  white: { label: 'White', color: '#e9e8e4', metalness: 0.05, roughness: 0.6 },
+  gunmetal: { label: 'Gunmetal', color: '#4a4f57', metalness: 0.7, roughness: 0.4 },
+  brass: { label: 'Brushed brass', color: '#b8955a', metalness: 0.9, roughness: 0.35 },
+  blue: { label: 'Blue', color: '#2f5d9e', metalness: 0.15, roughness: 0.55 },
+  red: { label: 'Red', color: '#b8322c', metalness: 0.15, roughness: 0.55 },
+  green: { label: 'Green', color: '#3f7a4c', metalness: 0.15, roughness: 0.55 },
+} as const
+export type Finish = keyof typeof FINISHES
+
 export const HIDE_GROUPS = {
   tv: ['tv', 'tv_cable'],
   console: ['tray', 'tray_screws', 'cable_channel', 'console', 'console_cable'],   // the T-bar rail is structural: stays
@@ -138,7 +152,7 @@ function prepare(src: THREE.Group, data: ModelData) {
     m.userData.info = { label: label + pos + side, spec: toCm(spec), size: { x: size.x, y: size.y, z: size.z },
       stress: stressFor(data.stress, name) } satisfies PartInfo
     if (name !== 'bolts' && !label.includes('(mock)')) {
-      const row = counts.get(label) ?? { label, qty: 0, spec }
+      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' }
       row.qty += data.qty?.[name] ?? 1
       counts.set(label, row)
     }
@@ -264,17 +278,14 @@ function DrillMarks({ sheet, offset, onPick }: { sheet: Drill; offset: THREE.Vec
 }
 
 /** Two picked points (holes or spots on the part): the straight distance, and how much of it is across, up and deep. */
-function Measure({ pts }: { pts: THREE.Vector3[] }) {
+function Measure({ pts, noDot }: { pts: THREE.Vector3[]; noDot: boolean[] }) {
   const [a, b] = pts
   const d = b ? b.clone().sub(a) : null
   const parts = d ? ([['across', d.x], ['up', d.y], ['deep', d.z]] as const).filter(([, v]) => Math.abs(v) > 0.0005) : []
   return (
     <>
-      {pts.map((v, i) => (
-        <mesh key={i} position={v} renderOrder={12}>
-          <sphereGeometry args={[0.004, 16, 12]} />
-          <meshBasicMaterial color="#7c3aed" depthTest={false} />
-        </mesh>
+      {pts.map((v, i) => !noDot[i] && (
+        <Html key={i} position={v} center zIndexRange={[22, 0]} style={{ pointerEvents: 'none' }}><span className="measuredot" /></Html>
       ))}
       {d && (
         <>
@@ -369,10 +380,12 @@ export function Stand(p: Props) {
         mat.color.copy(st ? heatColor(st.util) : new THREE.Color('#c9cdd2'))
         mat.metalness = 0.05; mat.roughness = 0.65
       } else {
-        mat.color.copy(orig.color); mat.metalness = orig.metalness; mat.roughness = orig.roughness
+        const f = FINISHES[p.finish]
+        if (f.color && mat.name === 'polished_stainless') { mat.color.set(f.color); mat.metalness = f.metalness; mat.roughness = f.roughness }
+        else { mat.color.copy(orig.color); mat.metalness = orig.metalness; mat.roughness = orig.roughness }
       }
     })
-  }, [model, p.heat, isolated])
+  }, [model, p.heat, p.finish, isolated])
 
   useEffect(() => { p.onParts(model.rows) }, [model])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -626,8 +639,25 @@ export function Stand(p: Props) {
   }, [isolated, model, apart, p.dz])   // eslint-disable-line react-hooks/exhaustive-deps
   // measuring in the detail view: click two holes or two spots on the part; a third click starts again
   const [meas, setMeas] = useState<THREE.Vector3[]>([])
-  useEffect(() => setMeas([]), [isolated])
-  const pick = (v: THREE.Vector3) => setMeas(m => (m.length >= 2 ? [v] : [...m, v]))
+  const [onHole, setOnHole] = useState<boolean[]>([])   // which picked points are holes: those get no dot, so the hole stays visible
+  useEffect(() => { setMeas([]); setOnHole([]) }, [isolated])
+  const pick = (v: THREE.Vector3, hole = false) => {
+    setMeas(m => (m.length >= 2 ? [v] : [...m, v]))
+    setOnHole(h => (h.length >= 2 ? [hole] : [...h, hole]))
+  }
+  // clicking a hole mark zooms in on it (keeping the viewing direction) and starts or ends a measurement;
+  // once two points are picked, the camera backs off to frame both
+  const pickHole = (v: THREE.Vector3) => {
+    const pair = meas.length === 1 ? [meas[0], v] : null
+    pick(v, true)
+    if (!controls) return
+    const dir = camera.position.clone().sub(controls.target).normalize()
+    const len = pair ? pair[0].distanceTo(pair[1]) : 0
+    const d = pair ? Math.max(len * 1.7, 0.15) : 0.12
+    const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize()
+    const t = pair ? pair[0].clone().add(pair[1]).multiplyScalar(0.5).addScaledVector(right, -0.08 * d) : v.clone()   // clear of the detail panel
+    fly.current = { target: t, pos: t.clone().addScaledVector(dir, d) }
+  }
   // a drilled part's detail view looks at its front face, square on, so the marks read like a drawing
   useEffect(() => {
     if (!controls || !isolated || !drillSheet) return
@@ -697,8 +727,8 @@ export function Stand(p: Props) {
       {!drillSheet && fixedMarkers}
       {model.tiltGroup && tiltMarkers.length > 0 && createPortal(<>{tiltMarkers}</>, model.tiltGroup)}
       {selBox && !drillSheet && <Dimensions box={selBox} />}
-      {drillSheet && <DrillMarks sheet={drillSheet} offset={drillOffset} onPick={pick} />}
-      {isolated && meas.length > 0 && <Measure pts={meas} />}
+      {drillSheet && <DrillMarks sheet={drillSheet} offset={drillOffset} onPick={pickHole} />}
+      {isolated && meas.length > 0 && <Measure pts={meas} noDot={onHole} />}
 
       {screws.map((s, i) => (
         <group key={i} ref={el => { screwRefs.current[i] = el }} visible={!isolated}

@@ -52,7 +52,7 @@ export function InspectPanel(p: Props) {
         <>
           {isolated && <p className="eyebrow">Detail view</p>}
           <h2 id="insp-h">{part.label}</h2>
-          {isolated && <p className="measurehint">Measure: click two holes, or any two spots on the part. A third click starts again.</p>}
+          {isolated && <p className="measurehint">Click a hole to zoom in on it; click a second hole (or any two spots on the part) to measure between them. A third click starts again. Scroll to zoom back out.</p>}
           <p>{part.spec}</p>
           <dl>
             <dt>Width</dt><dd>{cm(part.size.x)}</dd>

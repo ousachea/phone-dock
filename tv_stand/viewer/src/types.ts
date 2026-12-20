@@ -43,6 +43,8 @@ export interface Screw {
 export interface Focus { center: [number, number, number]; radius: number }
 export interface PartRow {
   label: string; qty: number; spec: string
+  /** cable ties and straps: listed, but left out of the parts count */
+  extra?: boolean
 }
 
 export interface Stress { util: number; value: number; limit: number; unit: string; where?: string; how: string }

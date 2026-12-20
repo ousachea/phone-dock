@@ -10,9 +10,26 @@ interface Props {
   onClose: () => void
 }
 
+// rows grouped by where they go on the stand, in build order; labels not listed here go under "Other"
+const GROUPS: [string, string[]][] = [
+  ['Frame', ['Front frame', 'Back frame', 'Crossbar', 'Lower rail', 'Locking caster']],
+  ['TV mount', ['Hanger', 'VESA knob screw', 'Hanger lock knob']],
+  ['Console tray', ['Console tray rail', 'Console tray (walnut)', 'Tray screw', 'Cable channel']],
+  ['PC', ['PC shelf']],
+  ['Device plates', ['Device plate (power strip)', 'Device plate (modem + Wi-Fi)', 'Plate hanging screw']],
+  ['Cable management (not counted)', ['White cable tie', 'Velcro cable strap']],
+]
+
+function grouped(rows: PartRow[]): [string, PartRow[]][] {
+  const out = GROUPS.map(([g, labels]) => [g, labels.flatMap(l => rows.filter(r => r.label === l))] as [string, PartRow[]])
+  const known = new Set(GROUPS.flatMap(([, l]) => l))
+  out.push(['Other', rows.filter(r => !known.has(r.label))])
+  return out.filter(([, rs]) => rs.length > 0)
+}
+
 export function PartsList({ rows, screws, boltsSpec, onScrew, onClose }: Props) {
   const nuts = nutCounts(screws)
-  const total = rows.reduce((n, r) => n + r.qty, 0)
+  const total = rows.reduce((n, r) => n + (r.extra ? 0 : r.qty), 0)
   return (
     <section className="panel parts" aria-labelledby="parts-h">
       <button type="button" className="close" aria-label="Close parts list" onClick={onClose}>×</button>
@@ -20,7 +37,10 @@ export function PartsList({ rows, screws, boltsSpec, onScrew, onClose }: Props) 
       <table>
         <thead><tr><th scope="col">Part</th><th scope="col" className="qty">Qty</th></tr></thead>
         <tbody>
-          {rows.map(r => <tr key={r.label} title={toCm(r.spec)}><td>{r.label}</td><td className="qty">{r.qty}</td></tr>)}
+          {grouped(rows).map(([g, rs], _, all) => [
+            all.length > 1 && <tr key={g} className="group"><th scope="rowgroup" colSpan={2}>{g}</th></tr>,
+            ...rs.map(r => <tr key={r.label} title={toCm(r.spec)}><td>{r.label}</td><td className="qty">{r.qty}</td></tr>),
+          ])}
         </tbody>
         <tfoot><tr><td>Parts</td><td className="qty">{total}</td></tr></tfoot>
       </table>
