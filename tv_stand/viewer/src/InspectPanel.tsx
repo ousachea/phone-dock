@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { PartInfo, PartRow, Screw } from './types'
+import type { Drill, PartInfo, PartRow, Screw } from './types'
 import { cm, toCm } from './units'
 
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
   partLabel: (name: string) => string
   isolated: boolean
   rows: PartRow[]
+  drill?: Drill | null
   onScrew: (i: number) => void
   onBack: () => void
   onClose: () => void
@@ -51,6 +52,7 @@ export function InspectPanel(p: Props) {
         <>
           {isolated && <p className="eyebrow">Detail view</p>}
           <h2 id="insp-h">{part.label}</h2>
+          {isolated && <p className="measurehint">Measure: click two holes, or any two spots on the part. A third click starts again.</p>}
           <p>{part.spec}</p>
           <dl>
             <dt>Width</dt><dd>{cm(part.size.x)}</dd>
@@ -59,6 +61,14 @@ export function InspectPanel(p: Props) {
             {qty !== undefined && <><dt>In this stand</dt><dd>{qty}</dd></>}
             {connects.length > 0 && <><dt>Screwed to</dt><dd>{connects.join(', ')}</dd></>}
           </dl>
+          {p.drill && (
+            <>
+              <h3>Drilling</h3>
+              <p className="muted">{p.drill.stock}</p>
+              <ol className="drill">{p.drill.steps.map(t => <li key={t}>{t}</li>)}</ol>
+              <ul className="drill-holes">{p.drill.holes.map((h, i) => <li key={i}><span className="num hole">{i + 1}</span> {h.label}</li>)}</ul>
+            </>
+          )}
           <h3>Screw points on this part</h3>
           {onPart.length ? (
             <ul className="screws">

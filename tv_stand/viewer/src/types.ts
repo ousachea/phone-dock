@@ -13,8 +13,19 @@ export interface ModelData {
   qty?: Record<string, number> | null
   tools?: string | null
   /** TV height settings (v22 on): each has its own model file and screw positions */
-  heights?: { label: string; file: string; screws: Screw[] }[] | null
+  heights?: { label: string; dz: number; file: string; screws: Screw[] }[] | null
   stress?: (Record<string, Stress> & { _screws?: Record<string, Stress> }) | null
+  /** drilling sheets for the drilled stock parts (v22 on), model mm at the top TV height */
+  drill?: Record<string, Drill> | null
+}
+
+export interface Drill {
+  stock: string
+  steps: string[]
+  holes: { pos: Vec3; axis: Vec3; d: number; label: string }[]
+  dims: { a: Vec3; b: Vec3; text: string; at?: Vec3 }[]
+  /** which way the camera looks from (model direction, part to camera); default: the front */
+  view?: Vec3   // at: where the label goes, if not mid-line
 }
 
 export interface Screw {
@@ -30,7 +41,9 @@ export interface Screw {
 }
 
 export interface Focus { center: [number, number, number]; radius: number }
-export interface PartRow { label: string; qty: number; spec: string }
+export interface PartRow {
+  label: string; qty: number; spec: string
+}
 
 export interface Stress { util: number; value: number; limit: number; unit: string; where?: string; how: string }
 export interface PartInfo { label: string; spec: string; size: { x: number; y: number; z: number }; stress?: Stress }

@@ -186,31 +186,35 @@ V21 = {**{k: v for k, v in V20.items() if k != "cable_channel_tray"},
     "bolts": ("M8 socket cap screws", "14 in total, each clamping two or more parts: 4 × M8 × 140 bar through-bolts (bar + both frames + top bracket), 4 × M8 × 90 frame joints, 6 × M8 × 16. One 6 mm Allen key; no loose nuts."),
 }
 V22 = {**{k: v for k, v in V21.items() if k not in ("leg_conduit", "cable_channel", "cable_channel_top", "tv_arm")},
-    "power_strip_bracket": ("Power-strip bracket", "Stock 304 stainless equal angle, 40 × 40 × 2 mm, polished to match the frame, cut to 590 mm, with one neat row of Ø8.5 mm holes every 20 mm down each leg and its two free corners rounded. Its back leg lies on the back of the post's tube pair and the two bar through-bolts pass through its holes and clamp it, with an M8 flange nut behind. Its inner leg faces in; devices screw or velcro to its holes, every 20 mm. Right post: carries the 6-outlet power strip."),
-    "modem_bracket": ("Modem and Wi-Fi bracket", "Stock 304 stainless equal angle, 40 × 40 × 2 mm, polished to match the frame, cut to 590 mm, with one neat row of Ø8.5 mm holes every 20 mm down each leg and its two free corners rounded. Its back leg lies on the back of the post's tube pair and the two bar through-bolts pass through its holes and clamp it, with an M8 flange nut behind. Its inner leg faces in; devices screw or velcro to its holes, every 20 mm. Left post: carries the modem, with the Wi-Fi router above it."),
-    "pc_bracket": ("PC shelf", "2 mm folded stainless tray, 734 × 200 × 17 mm (as wide as the console tray), vented, spanning post to post behind the lower rail and hidden behind the TV. No screws of its own: an ear at each end, behind the post, has an open slot that hooks over the lower-rail through-bolt (the 3rd screw up the post). Loosen that bolt, hook the shelf on, tighten. A grommet hole lets the strip's cord through."),
+    "power_strip_bracket": ("Device plate (power strip)", "Flat 2 mm polished 304 stainless plate, 148 × 465 mm, rounded corners, against the inner side of the right post. Hangs tool-free by two keyholes on two M6 button-head screws in the back tube: lift 10 mm and it comes off with the strip. Two pairs of long slots take velcro straps round the strip (dual-lock pads behind it); an oval pass-through lets the console's power cable cross from behind the post."),
+    "modem_bracket": ("Device plate (modem + Wi-Fi)", "The same plate as the power-strip side, mirrored, on the left post: the modem and the Wi-Fi router strap to it (velcro through the slots, dual-lock pads behind). Hangs tool-free on two keyhole screws; lift it off with both devices on."),
+    "pc_bracket": ("PC shelf", "2 mm folded stainless tray, 734 × 260 × 17 mm (as wide as the console tray), vented, spanning post to post behind the lower rail and hidden behind the TV. No screws of its own: an ear at each end, behind the post, has an open slot that hooks over the lower-rail through-bolt (the 3rd screw up the post). Loosen that bolt, hook the shelf on, tighten. A grommet hole lets the strip's cord through."),
     "itx_pc": ("Small ITX PC (mock)", "Not supplied. Shown 330 × 180 × 230 mm (about 13 litres), on the PC shelf behind the TV."),
-    "crossbar": ("Crossbar", "40 × 6 mm 304 stainless flat bar on edge (the same stock as the hangers), 1000 mm. It lies flat against the front tubes of both posts; one M8 × 110 through-bolt per end goes through the bar, both frame tubes and the stainless angle. The hangers hook over it."),
-    "lower_rail": ("Lower rail", "40 × 6 mm 304 stainless flat bar on edge, 869 mm, the same as the crossbar. It lies flat against the front tubes; one M8 × 110 through-bolt per end (bar, both frame tubes, stainless angle, PC shelf ear). Each hanger's tab tucks under it, and an M8 × 16 lock screw goes through the hanger into it from the front."),
-    "front_frame": ("Front frame", "One bent tube, Ø42.4 × 2 mm 304 stainless, polished. The front half of the post, bending down to the front caster. Three pairs of bolt holes, 40 mm apart, set the TV height: move the crossbar and lower rail bolts to another pair and the TV, hangers and PC shelf drop with them (TV centre 115, 111 or 107 cm)."),
-    "back_frame": ("Back frame", "One bent tube, Ø42.4 × 2 mm 304 stainless, polished. The back half of the post, bending down to the back caster. Joined to the front frame by three screws: the frame joint just above the bend and the two bar through-bolts."),
-    "tray": ("Console tray (walnut)", "Solid walnut board, 723 × 380 × 20 mm (stock 20 mm board, rounded corners, oiled). It 'floats' between the posts on the two tray rails, held to them by four pipe-saddle clips screwed into its underside."),
-    "tray_rails": ("Tray rail", "Round 304 stainless tube, Ø25.4 × 1.5 mm (the frame's look), 730 mm. Two of them run straight between the posts under the walnut shelf, and each end drops into an open cradle on the collar."),
+    "crossbar": ("Crossbar", "40 × 6 mm 304 stainless flat bar on edge (the same stock as the hangers), 842 mm. It runs INSIDE both posts, through the 7 mm slot between each post's front and back tube, flush with the posts' outer sides. One M8 × 110 through-bolt per end, through a Ø8.5 mm hole 21.2 mm from each end, clamps it between the two tubes. The hangers hook over it."),
+    "lower_rail": ("Lower rail", "40 × 6 mm 304 stainless flat bar on edge, 842 mm, the same as the crossbar: inside both posts, in the slot between the tubes, one M8 × 110 through-bolt per end, through a Ø8.5 mm hole 21.2 mm from each end. It moves with the TV height. The PC shelf hooks over its top."),
+    "front_frame": ("Front frame", "One bent tube, Ø42.4 × 2 mm 304 stainless, polished, with a turned stainless foot welded on its end for the caster. The front half of the post: it stands 7 mm in front of the back tube, leaving the slot the crossbar and lower rail sit in. Three pairs of bolt holes, 40 mm apart, set the TV height (TV centre 115, 111 or 107 cm)."),
+    "back_frame": ("Back frame", "One bent tube, Ø42.4 × 2 mm 304 stainless, polished, with a turned stainless foot welded on its end. The back half of the post, 7 mm behind the front tube. Joined to the front frame by three screws: the frame joint just above the bend (with a spacer in the slot) and the two bar through-bolts (with the bars in the slot)."),
+    "tray": ("Console tray (walnut)", "Solid walnut board, 20 mm, 742 × 380 mm, rounded corners. Sits on the T-bar's flange and screws to it from below; the PS5's cables drop over its back edge into the cable channel."),
     "cable_channel": ("Cable channel", "Stock steel U-channel (cable trunking), 1.5 mm, 640 mm long, 80 mm wide. It is screwed under the back edge of the walnut shelf by its front flange (4 short wood screws), and its back wall comes up flush with the shelf top. The PS5's power and HDMI cables drop over the back of the shelf into it, out of sight, and leave from the open right end up the post."),
-    "tray_clips": ("Pipe-saddle clip", "Stock Ø25 mm stainless pipe-saddle clip, two small wood screws each into the walnut's underside. Four of them hold the shelf to the rails so it can't tip or slide."),
-    "tray_holder": ("Tray holder (collar)", "Rounded stainless collar that follows the post's two round tubes just above the leg bend, the same shape as the frame. It hides the bottom frame-joint screw and is open at the back: slide it on from behind and its lips snap round the back tube. Two open cradles on its inner side take the tray rails. No screws into the frame."),
-    "hanger": ("Hanger", "Formed 40 × 6 mm stainless flat bar: hooks over the crossbar, and a lock tab screws up into the lower rail. The TV bolts straight to it through the VESA 300 slots, on 12 mm spacers. Fixed angle (no tilt)."),
-    "tv": ('55" TV (mock)', "VESA 300 × 300, about 15 kg, 25 mm thick. Bolted to the two hangers with its own VESA screws; fixed angle."),
+    "hanger": ("Hanger", "Formed 40 × 6 mm stainless flat bar, like a universal monitor plate. Its two VESA slots run 95 to 205 mm above and below the TV centre, and the hanger slides along the crossbar 100 to 200 mm off centre, so it takes VESA 200, 300 or 400 TVs. The TV fixes to it with hand knobs. A J-hook at the top reaches back over the crossbar; a J at the bottom tucks under the PC shelf floor and a hand knob locks it there."),
+    "tv": ("55\" TV (mock)", "VESA 300 × 300, about 15 kg, 25 mm thick. Fixed to the two hangers with 4 hand knobs; the hangers also fit VESA 200 and 400 TVs."),
     "cable_straps": ("Velcro cable strap", "Stock 12 mm hook-and-loop strap (reusable). Four of them hold the cables flat against the power-strip bracket plate, each in its own lane up to its outlet."),
     "tv_cable": ("TV power cable (mock)", "From the TV's back to the right post, then up the bracket plate to its outlet on the strip. Comes off with the TV."),
     "console_cable": ("PS5 cables (mock)", "Power and HDMI, side by side along the tray floor, then up the inner side of the right post (held by the post's cable ties): power up the bracket plate to the strip, HDMI forward to the TV. Comes off with the PS5."),
     "itx_pc_cable": ("PC cables (mock)", "Power across to the right post's bracket plate and up to the strip; HDMI over the PC and forward to the TV. Comes off with the PC."),
     "modem_cable": ("Modem power cable (mock)", "Up beside the router, along the underside of the crossbar, then down the bracket plate to the strip. Comes off with the modem."),
     "router_cable": ("Wi-Fi router power cable (mock)", "Along the underside of the crossbar, then down the bracket plate to the strip. Comes off with the router."),
-    "bolts": ("M8 socket cap screws", "8 in total, each clamping two or more parts: 2 × M8 × 90 frame joints (one per post, just above the bend), 4 × M8 × 110 bar through-bolts (flat bar + both frames + stainless angle, M8 flange nut behind), 2 × M8 × 16 hanger lock screws. One 6 mm Allen key and a 13 mm spanner."),
-    "cable_ties": ("Cable tie", "Stock nylon cable tie (about 4.8 × 300 mm), 2 round the right post's tube pair, holding the power cord to the frame. Use more along the crossbar for the modem and router cables."),
+    "bolts": ("M8 socket cap screws", "6 in total, each clamping two or more parts: 2 × M8 × 100 frame joints (one per post, just above the bend, through both tubes and the console tray rail's stem) and 4 × M8 × 110 bar through-bolts (front tube + bar + back tube, M8 flange nut behind). One 6 mm Allen key and a 13 mm spanner. The hangers and TV use hand knobs."),
+    "cable_ties": ("White cable tie", "Stock white nylon cable ties: 2 round the right post's tube pair and the cord, 3 round the right back leg along the bend."),
     "cable_clips": ("Snap-on cable clip", "Stock snap-on tube cable clip for Ø42 mm tube (nylon), 3 along the right back leg. Holds the power strip's cord against the frame."),
     "power_cord": ("Power strip cord (mock)", "The strip's own cord: out of its bottom end to the back of the right back tube, down the post in two cable ties, round the bend and along the top of the right back leg in three snap-on clips, off the leg behind the caster and along the floor to the wall plug."),
+    "caster": ("Locking caster", "Stock 75 mm twin-wheel locking caster on an M12 threaded stem: round swivel plate, a hood over the twin wheels and a brake pedal on the outside. Screws up into the turned foot by hand. Rated at least 50 kg each."),
+    "bracket_screws": ("Plate hanging screw", "Stock M6 × 12 button-head screw in a rivet nut in the back tube, 2 per plate. Each back tube has 3 pairs of rivet nuts, 40 mm apart (top pair at 100 and 129 cm), so a plate can hang at its top setting or 4 / 8 cm lower: move the two screws and drop the plate's keyholes over them. Lower a plate only as far as you lower the TV."),
+    "vesa_knobs": ("VESA knob screw", "Stock M8 star-knob screw (Ø28 knob), 4 in total. From behind the hanger, through its VESA slot and a 12 mm spacer, into the TV's VESA insert. Turned by hand: slide it along the slot to the TV's hole height (100, 150 or 200 mm from the centre) and tighten."),
+    "lock_knobs": ("Hanger lock knob", "Stock M8 × 25 star-knob screw and an M8 square nut, 2 in total. Up through the hanger's lower J and a 120 mm slot in the PC shelf floor into the nut. Loosen by hand to slide the hanger sideways to the TV's width spacing; tighten to lock it."),
+    "tray_rail": ("Console tray rail", "Stock 304 stainless T-bar, 50 × 50 × 6 mm, 842 mm: the same idea as the lower rail. Its 6 mm stem runs through the slot in both posts just above the leg bend, clamped by the two bottom frame-joint screws. The top flange stops 21 mm short of each post, and the walnut board sits on it, held by 4 screws from below."),
+    "tray_screws": ("Tray screw", "Stock stainless pan-head wood screw, No. 8 × 16 mm, 4 in total, up through the T-bar's flange into the walnut board."),
+    "pc_shelf": ("PC shelf", "Folded 2 mm 304 stainless tray, 734 × 260 mm, vented, 17 mm lips, behind the lower rail. Its front edge folds up and over the rail's top into a 600 mm hook, so it just hangs on the rail with no screws of its own. The hangers' lock knobs go up through the slots in its floor, which also holds it down. A grommet hole lets the strip's cord through."),
 }
 TILT = {  # pivot in viewer coordinates (metres, Y up, Z toward the viewer); matches tv_stand_v7.forma defaults
     "v7": {"pivot": [0, 1.150, 0.056675], "min": -5, "max": 12, "parts": ["tv", "tv_arm_l", "tv_arm_r"]},
@@ -264,7 +268,7 @@ _ex16 = {**_ex14,
          "pull_pin_l": (0, 160, 0), "pull_pin_r": (0, 160, 0)}
 _ex17 = {**{k: v for k, v in _ex16.items() if k not in ("power_strip_cradle", "lower_shelf", "shelf_rail_l", "shelf_rail_r", "cable_channel", "cable_channel_cover")},
          "cable_spine": (0, 280, 0), "cable_spine_cover": (0, 420, 0), "power_strip": (0, 300, 260), "modem": (0, 560, 0),
-         "router": (0, -420, 300), "pc_bracket": (0, 300, 560), "itx_pc": (0, 520, 300)}
+         "router": (0, -420, 300), "bracket_screws": (0, -300, 0), "vesa_knobs": (0, 300, 0), "lock_knobs": (0, 0, -250), "pc_shelf": (0, 300, 560), "itx_pc": (0, 520, 300)}
 _ex19 = {k: v for k, v in _ex17.items() if not k.startswith(("sleeve", "pull_pin"))}
 _ex20 = {**{k: v for k, v in _ex19.items() if not k.startswith("cable_spine")},
          "power_strip_bracket": (240, 0, 0), "modem_bracket": (-240, 0, 0), "power_strip": (420, 0, 0), "modem": (-420, 0, 0),
@@ -273,7 +277,7 @@ _ex21 = {**{k: v for k, v in _ex20.items() if k != "cable_channel_tray"},
          "power_strip_bracket": (0, 260, 0), "modem_bracket": (0, 260, 0), "power_strip": (-200, 260, 0), "modem": (200, 260, 0),
          "router": (200, 260, 300), "cable_channel_top": (0, 200, 300), "power_cord": (0, 380, 0)}
 _ex22 = {**{k: v for k, v in _ex21.items() if not k.startswith(("leg_conduit", "cable_channel", "tv_arm"))},
-         "cable_clips": (160, 160, 0), "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "tray_clips": (0, 250, 300), "cable_channel": (0, 420, 300), "tray_rails": (0, 250, 180), "tray_holder": (0, 420, 0),
+         "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), 
          "cable_straps": (200, 0, 700),
          **{k + "_cable": _ex21[k] for k in ("tv", "console", "itx_pc", "modem", "router")}}
 EXPLODE = {"v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
@@ -407,6 +411,7 @@ def _stress_v22():
     Mh = Fh * 250
     put("crossbar", P1 * 250 / flat(6, 40) + Mh / flat(40, 6), "mid-span", "40 x 6 flat bar on edge, 800 mm span between the posts: the TV's weight on the hangers (strong way) plus the TV's small forward pull (weak way).")
     put("lower_rail", Fh * 250 / flat(40, 6), "mid-span", "Only the backward push of the TV's lower edge (the TV's weight hangs on the crossbar).")
+    put("pc_shelf", P2 * 130 / flat(600, 2), "the hook over the rail", "2 mm hook, 600 mm wide, carrying the PC (about 4 kg) about 130 mm behind it.")
     # legs: each bent tube is a cantilever from the post; worst is a front leg (TV pulls the weight forward)
     W = (tv + pc + ps5 + gear + stand) * g
     cg = (-65 * tv + 97 * pc - 60 * ps5 + 60 * gear + 30 * stand) / (tv + pc + ps5 + gear + stand)
@@ -421,14 +426,12 @@ def _stress_v22():
     put("caster_back", back / g, "wheel and stem", "Load per back caster vs a 50 kg rating.", lim=50, unit="kg")
     # hanger: 40 x 6 flat bar; the TV hangs 78 mm in front of it
     put("hanger", P1 * 27.5 / flat(40, 6), "just under the hook", "40 x 6 bar bending: half the TV's weight, 27.5 mm in front of the bar (the TV bolts straight on).")
-    put("pc_bracket", P2 * 30 / flat(60, 2), "the ear at the bolt", "2 mm ear bending, half the PC each, 30 mm below the bolt it hooks on.")
     tray_Z = 2 * (2 * 40**2 / 6)
-    put("tray_holder", (ps5 + 2.5) * g / 4 * 14 / flat(28, 6), "a rail cradle", "Cradle on the collar, a quarter of the shelf + PS5 each, 14 mm out from the collar.")
-    put("tray_rails", (ps5 + 2.5) * g * 1.6 * 730 / 4 / tube(25.4, 1.5), "mid-span", "Ø25.4 x 1.5 tube, 730 mm span; the front rail takes most of the load (PS5 sits forward of it).")
+    put("tray_rail", (ps5 + 2.5) * g * 1.6 * 757 / 4 / 4500, "mid-span", "50 x 50 x 6 T-bar (section modulus about 4.5 cm3), 757 mm between the posts, the shelf + PS5 on it, x 1.6 for the PS5 sitting forward of the stem.")
     put("tray", (ps5 + 2.5) * g * 150 / (380 * 20 * 20 / 6), "at the front rail", "Walnut board 20 mm, the PS5 overhanging the front rail by about 150 mm. Against 10 MPa (a safe working stress for walnut, well below its ~100 MPa strength).", lim=10.0)
-    put("power_strip_bracket", gear / 2 * g * 40 / flat(40, 2), "the angle's corner", "Light: the strip (1 kg) 40 mm off a 40 x 2 mm stainless angle leg.")
-    put("modem_bracket", gear / 2 * g * 45 / flat(40, 2), "the angle's corner", "Light: modem and router (1.5 kg) 45 mm off a 40 x 2 mm stainless angle leg.")
-    for k in ("cable_ties", "cable_clips"):
+    put("power_strip_bracket", gear / 2 * g * 25 / flat(20, 2), "the keyhole neck", "Light: the strip (1 kg) hangs on two keyholes, 25 mm off the screw.")
+    put("modem_bracket", gear / 2 * g * 80 / flat(20, 2), "the keyhole neck", "Light: modem and router (1.5 kg) on two keyholes, their weight about 80 mm off the screws.")
+    for k in ("cable_ties",):
         put(k, 1.0, "-", "Carries only cables.")
     # screws: bearing on the 2 mm tube wall (allowable 1.5 x yield) or shear on the M8 (A2-70: 0.6 x 450 MPa)
     leg_couple = front * reach_f / 188.5               # front/back leg moments meet through the two frame joints
@@ -446,11 +449,148 @@ def _heights(base, sets):
     out = []
     for k, (label, dz) in enumerate(sets):
         sc = [{**x, "pos": [x["pos"][0], x["pos"][1], x["pos"][2] + dz]} if x["name"].startswith(("Crossbar", "Lower rail", "Hanger")) else x for x in base]
-        out.append({"label": label, "file": base_file if k == 0 else f"{base_file}_h{k}", "screws": sc})
+        out.append({"label": label, "dz": dz, "file": base_file if k == 0 else f"{base_file}_h{k}", "screws": sc})
     return out
 base_file = "v22"
 TOOLS = {"v22": "1 Allen key + 13 mm spanner"}
-QTY = {"v22": {"cable_clips": 3, "cable_ties": 2, "cable_straps": 4}}   # pieces per model part
+# Drilling sheets (v22): each drilled part's holes and the measurements to mark them out, in model mm at the
+# top TV height. The viewer draws them on the part in its detail view.
+def _v22_drill():
+    px, L, yb, yf = 400.0, 842.4, 50.0, 46.0          # post centre; bar length; bar centre y; just in front of the bar face
+    def c(mm): return f"{mm / 10:g} cm"
+    def bar(name, zc, what):
+        e, top, bot = L / 2, zc + 20, zc - 20
+        holes = [{"pos": [sx * px, yb, zc], "axis": [0, 1, 0], "d": 8.5, "label": f"Ø0.85 cm, {c(e - px)} from the {side} end, {c(20)} from the top edge"}
+                 for sx, side in ((-1, "left"), (1, "right"))]
+        dims = [{"a": [e, yf, bot - 6], "b": [px, yf, bot - 6], "text": c(e - px), "at": [e + 45, yf, bot - 6]},
+                {"a": [-e, yf, bot - 6], "b": [-px, yf, bot - 6], "text": c(e - px), "at": [-e - 45, yf, bot - 6]},
+                {"a": [px, yf, top], "b": [px, yf, zc], "text": c(20), "at": [px - 50, yf, top + 2]},
+                {"a": [-px, yf, bot - 22], "b": [px, yf, bot - 22], "text": f"{c(2 * px)} between holes"},
+                {"a": [-e, yf, top + 14], "b": [e, yf, top + 14], "text": f"{c(L)} overall"},
+                {"a": [e + 12, yf, bot], "b": [e + 12, yf, top], "text": f"{c(40)} tall", "at": [e + 55, yf, zc + 10]},
+                {"a": [-e - 12, yf + 1, zc + 14], "b": [-e - 12, yf + 7, zc + 14], "text": f"{c(6)} thick", "at": [-e - 55, yf, zc + 12]}]
+        return {"stock": f"40 × 6 mm 304 stainless flat bar, cut to {c(L)}", "steps": [
+            f"Mark the centre line along the 40 mm face, {c(20)} from each edge.",
+            f"Mark a hole on it {c(e - px)} in from each end ({c(2 * px)} apart, centre to centre).",
+            f"Drill Ø8.5 mm through the 6 mm face at each mark ({what}).",
+            "Deburr both sides."], "holes": holes, "dims": dims}
+    jb, ftop = 525.0, 547.7
+    e, fe = L / 2, 378.3                                  # bar end; flange end after the cut-back
+    t_holes = [{"pos": [sx * px, yb, jb], "axis": [0, 1, 0], "d": 8.5, "label": f"Ø0.85 cm in the stem, {c(e - px)} from the {side} end, {c(ftop - jb)} below the flange top"}
+               for sx, side in ((-1, "left"), (1, "right"))]
+    t_holes += [{"pos": [sx * 300, 25 + fy, ftop - 3], "axis": [0, 0, -1], "d": 4.4, "label": f"Ø0.44 cm in the flange, {c(e - 300)} from the {side} end, {c(fy)} from the flange's front edge"}
+                for sx, side in ((-1, "left"), (1, "right")) for fy in (12, 38)]
+    t_dims = [{"a": [e, 20, ftop - 56], "b": [px, 20, ftop - 56], "text": c(e - px), "at": [e + 45, 20, ftop - 56]},
+              {"a": [px, 20, ftop], "b": [px, 20, jb], "text": c(ftop - jb), "at": [px - 55, 20, jb + 8]},
+              {"a": [e, 20, ftop + 6], "b": [fe, 20, ftop + 6], "text": f"cut back {c(e - fe)}", "at": [e + 10, 20, ftop + 22]},
+              {"a": [e, 20, ftop - 72], "b": [300, 20, ftop - 72], "text": c(e - 300)},
+              {"a": [-300, 25, ftop + 6], "b": [-300, 37, ftop + 6], "text": f"{c(12)} from front edge", "at": [-300, 25, ftop + 22]},
+              {"a": [-e, 20, ftop + 40], "b": [e, 20, ftop + 40], "text": f"{c(L)} overall"},
+              {"a": [-e - 12, 20, ftop - 50], "b": [-e - 12, 20, ftop], "text": f"{c(50)} tall", "at": [-e - 55, 20, ftop - 12]},
+              {"a": [-e - 12, 20, ftop - 6], "b": [-e - 12, 20, ftop], "text": f"stem and flange {c(6)} thick, flange {c(50)} wide", "at": [-e + 120, 20, ftop - 90]}]
+    # frames: the straight post part of each bent tube, measured down from its top end (1440 mm up)
+    TOP, rt, gp, yp = 1440.0, 21.2, 3.5, 50.0
+    def frame(sx, back):
+        yt = yp + (rt + gp) * (1 if back else -1)                  # this tube's centre
+        yfr = yt - rt - 1                                          # just in front of the tube
+        side = "left" if sx < 0 else "right"
+        xo, xi = sx * (px + rt + 14), sx * (px - rt - 14)          # dimension lines: outer / inner side of the post
+        bar_z, rail_z, jb = [1410.0, 1370.0, 1330.0], [950.0, 910.0, 870.0], 525.0
+        holes = [{"pos": [sx * px, yt, z], "axis": [0, 1, 0], "d": 8.5, "label": f"Ø0.85 cm through, {c(TOP - z)} from the top (crossbar, TV height {k + 1})"} for k, z in enumerate(bar_z)]
+        holes += [{"pos": [sx * px, yt, z], "axis": [0, 1, 0], "d": 8.5, "label": f"Ø0.85 cm through, {c(TOP - z)} from the top (lower rail, TV height {k + 1})"} for k, z in enumerate(rail_z)]
+        holes.append({"pos": [sx * px, yt, jb], "axis": [0, 1, 0], "d": 8.5 if not back else 11.0,
+                      "label": f"{'Ø0.85 cm through' if not back else 'Ø0.85 cm front wall, Ø1.1 cm back wall (M8 rivet nut)'}, {c(TOP - jb)} from the top (frame joint)"})
+        dims = [{"a": [xo, yfr, TOP], "b": [xo, yfr, bar_z[0]], "text": c(TOP - bar_z[0]), "at": [xo + sx * 40, yfr, TOP - 10]},
+                {"a": [xo, yfr, bar_z[0]], "b": [xo, yfr, bar_z[-1]], "text": "3 holes, 4 cm apart", "at": [xo + sx * 80, yfr, 1370]},
+                {"a": [xo + sx * 20, yfr, TOP], "b": [xo + sx * 20, yfr, rail_z[0]], "text": f"{c(TOP - rail_z[0])} from top", "at": [xo + sx * 75, yfr, 1150]},
+                {"a": [xo, yfr, rail_z[0]], "b": [xo, yfr, rail_z[-1]], "text": "3 holes, 4 cm apart", "at": [xo + sx * 80, yfr, 910]},
+                {"a": [xi, yfr, TOP], "b": [xi, yfr, jb], "text": f"{c(TOP - jb)} from top (joint)", "at": [xi - sx * 85, yfr, 700]}]
+        steps = [f"Mark a centre line down the front of the post, from the top end of the tube.",
+                 f"Crossbar holes: {c(TOP - 1410)}, {c(TOP - 1370)} and {c(TOP - 1330)} from the top (one per TV height).",
+                 f"Lower rail holes: {c(TOP - 950)}, {c(TOP - 910)} and {c(TOP - 870)} from the top.",
+                 f"Frame joint hole: {c(TOP - jb)} from the top, just above the bend.",
+                 "Drill Ø8.5 mm straight through, front to back. Tip: clamp the front and back frame together with a 7 mm spacer between them and drill both at once, so the holes line up."]
+        if back:
+            pz = [1290.0, 1250.0, 1210.0, 1000.0, 960.0, 920.0]
+            yi = yt
+            holes += [{"pos": [sx * (px - rt), yi, z], "axis": [-sx, 0, 0], "d": 9.0, "label": f"Ø0.9 cm, inner side only (M6 rivet nut), {c(TOP - z)} from the top (device plate)"} for z in pz]
+            dims += [{"a": [xi, yi - rt - 1, TOP], "b": [xi, yi - rt - 1, 1290], "text": c(TOP - 1290), "at": [xi - sx * 40, yi, 1365]},
+                     {"a": [xi + sx * 0, yi - rt - 1, 1000], "b": [xi, yi - rt - 1, 920], "text": "3 holes, 4 cm apart", "at": [xi - sx * 85, yi, 960]}]
+            steps[-1] = "Drill the through holes Ø8.5 mm front to back (clamp front and back frame together with a 7 mm spacer and drill both at once). Open the frame-joint hole's back wall to Ø11 mm and set an M8 rivet nut."
+            steps.append(f"Device plate holes, inner side of the tube only: {', '.join(c(TOP - z) for z in pz[:3])} and {', '.join(c(TOP - z) for z in pz[3:])} from the top. Drill Ø9 mm and set an M6 rivet nut in each.")
+        steps.append("Deburr inside and out.")
+        return {"stock": "Ø42.4 × 2 mm 304 stainless tube, bent to the frame shape", "steps": steps, "holes": holes, "dims": dims}
+    frames = {f"{'back' if b else 'front'}_frame_{'l' if sx < 0 else 'r'}": frame(sx, b) for sx in (-1, 1) for b in (False, True)}
+    # hangers: VESA slots measured down from the hanger's top edge (1438.5 mm up at the top TV height)
+    def hanger(sx):
+        x, HT, yf, zc = sx * 150.0, 1438.5, -7.0, 1150.0
+        u0, u1, l0, l1 = zc + 205, zc + 95, zc - 95, zc - 205
+        holes = [{"pos": [x, -2, (u0 + u1) / 2], "axis": [0, -1, 0], "d": 12.0, "label": f"Upper VESA slot, 1.2 cm wide, {c(u0 - u1)} long (end centres), from {c(HT - u0)} to {c(HT - u1)} below the top edge, centred on the 4 cm width"},
+                 {"pos": [x, -2, (l0 + l1) / 2], "axis": [0, -1, 0], "d": 12.0, "label": f"Lower VESA slot, 1.2 cm wide, {c(l0 - l1)} long, from {c(HT - l0)} to {c(HT - l1)} below the top edge"},
+                 {"pos": [x, 66, 950 - 26.5], "axis": [0, 0, -1], "d": 8.4, "label": f"Lock-knob hole Ø0.84 cm in the lower J, {c(66 + 5)} behind the plate's front face, centred on the width"}]
+        xd = x + sx * 35
+        dims = [{"a": [xd, yf, HT], "b": [xd, yf, u0], "text": c(HT - u0), "at": [xd + sx * 40, yf, HT - 20]},
+                {"a": [xd, yf, u0], "b": [xd, yf, u1], "text": f"slot {c(u0 - u1)}", "at": [xd + sx * 50, yf, (u0 + u1) / 2]},
+                {"a": [xd, yf, u1], "b": [xd, yf, l0], "text": c(u1 - l0), "at": [xd + sx * 40, yf, zc]},
+                {"a": [xd, yf, l0], "b": [xd, yf, l1], "text": f"slot {c(l0 - l1)}", "at": [xd + sx * 50, yf, (l0 + l1) / 2]},
+                {"a": [x - 20, yf, HT + 12], "b": [x + 20, yf, HT + 12], "text": c(40)}]
+        return {"stock": "40 × 6 mm 304 stainless flat bar, formed (top J-hook, bottom J)", "steps": [
+            "Mark the centre line down the front of the plate, 2 cm from each edge.",
+            f"Upper slot: mill or drill-and-file a 12 mm wide slot from {c(HT - u0)} to {c(HT - u1)} below the top edge (end centres).",
+            f"Lower slot: the same, from {c(HT - l0)} to {c(HT - l1)} below the top edge. The slots take VESA 200, 300 or 400.",
+            f"Lower J: drill Ø8.4 mm, {c(71)} behind the plate's front face, for the lock knob.",
+            "Drill and slot before bending. Deburr."], "holes": holes, "dims": dims}
+    # device plates: flat 2 mm plate on the inner side of each post, seen from inside; measured from its top
+    # edge (1440 mm up) and its front edge (y 58)
+    def plate(sx):
+        xf, T, F = sx * 374.0, 1440.0, 58.0                     # just inside the plate face
+        ky, kz = 74.7, (1290.0, 1000.0)
+        holes = [{"pos": [xf, ky, z], "axis": [-sx, 0, 0], "d": 12.0, "label": f"Keyhole: Ø1.2 cm hole {c(T - (z - 10))} below the top edge, then a 0.65 cm slot up to {c(T - z)}; {c(ky - F)} from the front edge"} for z in kz]
+        holes += [{"pos": [xf, y, (z0 + z1) / 2], "axis": [-sx, 0, 0], "d": 8.0, "label": f"Strap slot 0.8 × {c(z1 - z0 + 8)}, {c(y - F)} from the front edge, {c(T - z1 - 4)} to {c(T - z0 + 4)} below the top"}
+                  for y in (160.0, 195.0) for z0, z1 in ((1250.0, 1410.0), (1030.0, 1190.0))]
+        holes.append({"pos": [xf, 116.0, 1155.0], "axis": [-sx, 0, 0], "d": 14.0, "label": f"Cable pass-through, oval 3.2 × 1.4 cm, centre {c(116 - F)} from the front edge, {c(T - 1155)} below the top"})
+        dims = [{"a": [xf, F, T + 12], "b": [xf, 206.0, T + 12], "text": f"{c(148)} wide"},
+                {"a": [xf, F - 12, T], "b": [xf, F - 12, 975.0], "text": f"{c(465)} tall", "at": [xf, F - 45, 1200]},
+                {"a": [xf, ky, T], "b": [xf, ky, kz[0]], "text": c(T - kz[0]), "at": [xf, ky - 30, 1370]},
+                {"a": [xf, ky - 8, kz[0]], "b": [xf, ky - 8, kz[1]], "text": f"keyholes {c(kz[0] - kz[1])} apart", "at": [xf, ky - 35, 1145]},
+                {"a": [xf, F, 1425.0], "b": [xf, 160.0, 1425.0], "text": c(160 - F)},
+                {"a": [xf, 160.0, 1425.0], "b": [xf, 195.0, 1425.0], "text": c(35), "at": [xf, 190, 1428]}]
+        return {"stock": "2 mm 304 stainless sheet, polished, 14.8 × 46.5 cm, corners rounded r 1.2 cm", "view": [-sx, 0, 0], "steps": [
+            "Laser-cut or mark out the plate: 14.8 × 46.5 cm, corners rounded 1.2 cm.",
+            f"Keyholes (2): {c(ky - F)} from the front edge. Each is a Ø12 mm hole with a 6.5 mm slot going 1 cm up from it; slot tops {c(T - 1290)} and {c(T - 1000)} below the top edge.",
+            f"Strap slots (4): 8 mm wide, {c(160 - F)} and {c(195 - F)} from the front edge, {c(T - 1414)} to {c(T - 1246)} and {c(T - 1194)} to {c(T - 1026)} below the top.",
+            f"Cable pass-through: oval 32 × 14 mm, centre {c(116 - F)} from the front edge and {c(T - 1155)} below the top.",
+            "Deburr and polish the cut edges. The left plate is the same part, turned round."], "holes": holes, "dims": dims}
+    # PC shelf: seen from above; measured from its left end and its front edge (y 53.5)
+    zt, Fy, W = 950.0, 53.5, 734.6
+    xe = -W / 2
+    sh_holes = [{"pos": [sx * 150, 66.0, zt], "axis": [0, 0, 1], "d": 8.6, "label": f"Lock-knob slot 0.86 × 12.9 cm ({side} hanger), {c(66 - Fy)} from the front edge, from {c(min(sx * 90, sx * 210) - xe)} to {c(max(sx * 90, sx * 210) - xe)} from the left end"}
+                for sx, side in ((-1, "left"), (1, "right"))]
+    sh_holes.append({"pos": [353.6, 82.5, zt], "axis": [0, 0, 1], "d": 14.0, "label": f"Cord grommet Ø1.4 cm, {c(W / 2 + 353.6)} from the left end, {c(82.5 - Fy)} from the front edge"})
+    sh_holes.append({"pos": [-330.0, 85.0, zt], "axis": [0, 0, 1], "d": 9.0, "label": f"Vents: 9 × 9 mm squares, 23 across × 7 deep on a 3 cm grid; the first at {c(W / 2 - 330)} from the left end, {c(85 - Fy)} from the front edge"})
+    sh_dims = [{"a": [xe, Fy - 15, zt], "b": [-xe, Fy - 15, zt], "text": f"{c(W)} wide"},
+               {"a": [-xe + 15, Fy, zt], "b": [-xe + 15, Fy + 260, zt], "text": f"{c(260)} deep", "at": [-xe + 60, Fy + 130, zt]},
+               {"a": [xe, 66.0, zt], "b": [-210.0, 66.0, zt], "text": c(W / 2 - 210), "at": [xe + 60, 40, zt]},
+               {"a": [-210.0, 40.0, zt], "b": [-90.0, 40.0, zt], "text": "slot 12 cm", "at": [-150, 25, zt]},
+               {"a": [xe, 85.0, zt], "b": [-330.0, 85.0, zt], "text": c(W / 2 - 330), "at": [xe - 30, 100, zt]}]
+    pc_sheet = {"stock": "2 mm 304 stainless sheet, folded: 73.5 × 26 cm floor, 1.7 cm lips, a 60 cm hook at the front", "view": [0, -0.35, 1], "steps": [
+        f"Cut the flat blank, then punch the vents: 9 × 9 mm squares on a 3 cm grid, 23 across and 7 deep, the first {c(W / 2 - 330)} from the left end and {c(85 - Fy)} from the front edge.",
+        f"Lock-knob slots (2): 8.6 mm wide, {c(66 - Fy)} from the front edge, running {c(W / 2 - 210)} to {c(W / 2 - 90)} from each end.",
+        f"Cord grommet: Ø14 mm, {c(W / 2 + 353.6)} from the left end, {c(82.5 - Fy)} from the front edge; fit a rubber grommet.",
+        "Fold the 1.7 cm lips up, and the front hook (60 cm wide, centred) up and over to hang on the lower rail.",
+        "Deburr."], "holes": sh_holes, "dims": sh_dims}
+    return {
+        **frames, "hanger_l": hanger(-1), "hanger_r": hanger(1), "power_strip_bracket": plate(1), "modem_bracket": plate(-1), "pc_shelf": pc_sheet,
+        "crossbar": bar("crossbar", 1410.0, "the crossbar through-bolts"),
+        "lower_rail": bar("lower_rail", 950.0, "the lower rail through-bolts"),
+        "tray_rail": {"stock": f"50 × 50 × 6 mm 304 stainless T-bar, cut to {c(L)}", "steps": [
+            f"Cut the flange back {c(e - fe)} at each end, leaving only the stem (it goes into the post slot).",
+            f"Stem: mark a hole {c(e - px)} in from each end and {c(ftop - jb)} below the flange top. Drill Ø8.5 mm (frame-joint bolts).",
+            f"Flange: mark 4 holes {c(e - 300)} in from each end, {c(12)} and {c(38)} from the flange's front edge. Drill Ø4.4 mm (wood screws), countersink not needed (pan heads).",
+            "Deburr everything."], "holes": t_holes, "dims": t_dims},
+    }
+DRILL = {"v22": _v22_drill()}
+QTY = {"v22": {"tray_screws": 4, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
 def _v22_screws():
     out = []
     for sc in _v21_screws():
@@ -459,20 +599,22 @@ def _v22_screws():
             continue                                   # no tilt screws; no top frame joint (the bar bolts join the tubes)                                   # fixed TV: no tilt screws
         if n.startswith("Bottom frame joint"):
             sd = n[n.index("(") + 1]
-            sc = {**sc, "pos": [sc["pos"][0], sc["pos"][1] + 2.2, sc["pos"][2]], "into": "A rivet nut in the back tube's back wall",
-                  "clamps": [f"front_frame_{sd}", f"back_frame_{sd}"],
-                  "job": "Joins the front and back frames just above the bend. Hidden behind the tray collar's front wall once the tray is on."}
-        if n.startswith("Lower rail through-bolt"):
-            sc = {**sc, "clamps": sc["clamps"] + ["pc_bracket"], "into": "An M8 serrated flange nut behind the PC shelf's ear",
-                  "job": sc["job"] + " It also holds the PC shelf: the shelf's ear hooks over it from above, behind the stainless angle."}
+            sc = {**sc, "pos": [sc["pos"][0], 0.1, sc["pos"][2]], "size": "M8 × 100", "into": "A rivet nut in the back tube's back wall",
+                  "clamps": [f"front_frame_{sd}", f"back_frame_{sd}", "tray_rail"],
+                  "job": "Joins the front and back frames just above the bend, and clamps the console tray rail's stem in the slot between them."}
         if n.startswith("Hanger lock tab"):
-            sc = {**sc, "pos": [sc["pos"][0], -9.0, 950.0], "axis": [0, -1, 0], "into": "A clinch nut in the flat lower rail",
-                  "job": "Goes through the hanger into the flat lower rail from the front: stops the hanger swinging out or lifting off the crossbar."}
+            sc = {**sc, "name": sc["name"].replace("Hanger lock tab", "Hanger lock knob"), "pos": [sc["pos"][0], 66.0, 950.0 - 29.5], "axis": [0, 0, 1],
+                  "size": "M8 × 25 star knob", "into": "A square nut on the PC shelf floor, through a slot", "tool": "By hand",
+                  "clamps": [c for c in sc["clamps"] if c != "lower_rail"] + ["pc_shelf"],
+                  "job": "Goes up through the hanger's lower J and the slot in the shelf floor. Loosen it to slide the hanger sideways to the TV's VESA spacing (200, 300 or 400), then tighten: the hanger can't lift off the crossbar."}
         if n.startswith(("Crossbar through-bolt", "Lower rail through-bolt")):
-            sc = {**sc, "pos": [sc["pos"][0], -2.5, sc["pos"][2]], "size": "M8 × 110"}   # flat bar right on the posts
+            rail = n.startswith("Lower rail")
+            cl = [c for c in sc["clamps"] if c not in ("power_strip_bracket", "modem_bracket", "pc_bracket")]
+            sc = {**sc, "pos": [sc["pos"][0], 0.1, sc["pos"][2]], "size": "M8 × 110", "clamps": cl, "into": "An M8 serrated flange nut behind the back tube",
+                  "job": ("Clamps the lower rail inside the post, between the front and back tube. The PC shelf hooks over the rail."
+                          if rail else "Clamps the flat bar inside the post, between the front and back tube.")}   # bars in the post slot
         out.append(sc)
     return out
-import json as _json; print(_json.dumps({k: (v["util"], v["value"], v["unit"]) for k, v in STRESS["v22"].items() if k != "_screws"}), {k: v["util"] for k, v in STRESS["v22"]["_screws"].items()}) if "--stress" in sys.argv else None
 SCREWS = {"v15": _v15_screws(), "v16": _v16_screws(), "v17": _v17_screws(), "v18": _v17_screws(400), "v19": _v19_screws(), "v20": _v20_screws(), "v21": _v21_screws(), "v22": _v22_screws()}
 HEIGHTS = {"v22": _heights(SCREWS["v22"], [("TV centre 115 cm", 0), ("TV centre 111 cm", -40), ("TV centre 107 cm", -80)])}
 
@@ -485,9 +627,7 @@ if "--data" in sys.argv:
     d = here / "viewer" / "public" / "models"
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{ver}.glb").write_bytes((here / f"tv_stand_{ver}_preview.glb").read_bytes())
-    for h in (HEIGHTS.get(ver) or [])[1:]:                    # extra height settings, exported as tv_stand_<ver>_<h>.glb
-        (d / f"{h['file']}.glb").write_bytes((here / f"tv_stand_{h['file']}.glb").read_bytes())
-    (d / f"{ver}.json").write_text(json.dumps({"specs": SPECS, "tilt": TILT.get(ver), "explode": EXPLODE.get(ver), "screws": SCREWS.get(ver), "stress": STRESS.get(ver), "qty": QTY.get(ver), "tools": TOOLS.get(ver), "heights": HEIGHTS.get(ver)}, ensure_ascii=False))
+    (d / f"{ver}.json").write_text(json.dumps({"specs": SPECS, "tilt": TILT.get(ver), "explode": EXPLODE.get(ver), "screws": SCREWS.get(ver), "stress": STRESS.get(ver), "qty": QTY.get(ver), "tools": TOOLS.get(ver), "heights": HEIGHTS.get(ver), "drill": DRILL.get(ver)}, ensure_ascii=False))
     print("wrote", d / f"{ver}.json")
     sys.exit()
 glb = base64.b64encode((here / f"tv_stand_{ver}_preview.glb").read_bytes()).decode()

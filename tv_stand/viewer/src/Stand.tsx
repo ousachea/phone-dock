@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, Line, useGLTF } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { Focus, Hover, ModelData, PartInfo, PartRow } from './types'
+import type { Drill, Focus, Hover, ModelData, PartInfo, PartRow } from './types'
 import { heatColor, screwStress, stressFor } from './heat'
 import { lineup, screwLength, toViewer } from './hardware'
 import { cm, toCm } from './units'
@@ -20,23 +20,94 @@ interface Props {
   showScrews: boolean
   isolated: THREE.Mesh | null
   heat: boolean
+  room: boolean
+  /** groups to hide (see HIDE_GROUPS), to see the frame behind them */
+  hidden: HideGroup[]
+  /** TV height setting: how far the TV, hangers, bars and PC shelf sit below the top setting, mm (0, -40, -80) */
+  dz: number
   onIsolate: (m: THREE.Mesh) => void
   onHover: (h: Hover | null) => void
   onTvClick: () => void
-  onSelect: (m: THREE.Mesh) => void
   onScrew: (i: number) => void
   onParts: (rows: PartRow[]) => void
+  /** take-apart layout: 'exploded' (parts back off their joints) or 'list' (laid out flat on the floor) */
+  view: 'exploded' | 'list'
 }
 
-interface Part { o: THREE.Object3D; base: THREE.Vector3; offH: THREE.Vector3; offV: THREE.Vector3; rank: number }
+// the hide switches: each hides its part and the devices, cables and fittings that go with it
+export const HIDE_GROUPS = {
+  tv: ['tv', 'tv_cable'],
+  console: ['tray', 'tray_screws', 'cable_channel', 'console', 'console_cable'],   // the T-bar rail is structural: stays
+  pc: ['pc_shelf', 'itx_pc', 'itx_pc_cable'],
+  brackets: ['power_strip_bracket', 'modem_bracket', 'power_strip', 'modem', 'router', 'modem_cable', 'router_cable', 'power_cord'],
+}
+export type HideGroup = keyof typeof HIDE_GROUPS
+
+const HEIGHT_SCREWS = /^(Crossbar|Lower rail|Hanger)/   // screws that move with the TV height
+
+interface Part {
+  o: THREE.Object3D; base: THREE.Vector3; offH: THREE.Vector3; offV: THREE.Vector3; rank: number
+  q0: THREE.Quaternion; groundQ: THREE.Quaternion; groundPos: THREE.Vector3   // list view: lying flat on the floor
+}
+
+/** List view: every part laid flat on the floor (thinnest side down, longest side across), in build order,
+ *  in rows running from just in front of the screw lineup towards the viewer. Sets each part's spot and
+ *  returns where its step tag goes. */
+function layoutGround(parts: Part[]) {
+  const W = 4.8, GAP = 0.1, ROW_GAP = 0.16, MIN_CELL = 0.4
+  const R = (axis: THREE.Vector3, a: number) => new THREE.Quaternion().setFromAxisAngle(axis, a)
+  const boxOf = (m: THREE.Mesh, q: THREE.Quaternion) =>
+    m.geometry.boundingBox!.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(), q, m.scale))
+  const items = parts.filter(q => q.o.name !== 'bolts' && (q.o as THREE.Mesh).isMesh).map(q => {
+    const m = q.o as THREE.Mesh
+    m.geometry.computeBoundingBox()
+    const d = boxOf(m, q.q0).getSize(new THREE.Vector3())
+    let g = q.q0.clone()
+    if (d.x <= d.y && d.x <= d.z) g = R(new THREE.Vector3(0, 0, 1), Math.PI / 2).multiply(g)        // thinnest side down
+    else if (d.z <= d.y && d.z <= d.x) g = R(new THREE.Vector3(1, 0, 0), -Math.PI / 2).multiply(g)
+    if (boxOf(m, g).getSize(new THREE.Vector3()).z > boxOf(m, g).getSize(new THREE.Vector3()).x) g = R(new THREE.Vector3(0, 1, 0), Math.PI / 2).multiply(g)
+    const box = boxOf(m, g)
+    return { q, g, box, sz: box.getSize(new THREE.Vector3()) }
+  }).sort((a, b) => a.q.rank - b.q.rank || a.q.o.name.localeCompare(b.q.o.name))
+
+  const rows: (typeof items)[] = [[]]
+  let x = 0
+  for (const it of items) {
+    const w = Math.max(it.sz.x, MIN_CELL)
+    if (x > 0 && x + w > W) { rows.push([]); x = 0 }
+    rows[rows.length - 1].push(it); x += w + GAP
+  }
+  const tags: { part: Part; step: number; at: [number, number, number] }[] = []
+  const steps = [...new Set(items.map(it => it.q.rank))].sort((a, b) => a - b)
+  const depthOf = (row: typeof items) => Math.max(...row.map(it => it.sz.z))
+  const START = -(rows.reduce((d, r) => d + depthOf(r), 0) + ROW_GAP * (rows.length - 1)) / 2   // centred where the stand stood
+  let z = START
+  for (const row of rows) {
+    const depth = depthOf(row)
+    const width = row.reduce((w, it) => w + Math.max(it.sz.x, MIN_CELL), 0) + GAP * (row.length - 1)
+    let cx = -width / 2
+    for (const it of row) {
+      const w = Math.max(it.sz.x, MIN_CELL)
+      const cell = new THREE.Vector3(cx + w / 2, it.sz.y / 2 + 0.001, z + depth / 2)
+      const world = cell.clone().sub(it.box.getCenter(new THREE.Vector3()))     // the part's origin, so its box lands in the cell
+      const parent = it.q.o.parent!
+      it.q.groundPos = parent.worldToLocal(world)
+      it.q.groundQ = parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(it.g)
+      tags.push({ part: it.q, step: steps.indexOf(it.q.rank) + 1, at: [cell.x, 0.003, z + depth / 2 + it.sz.z / 2 + 0.05] })
+      cx += w + GAP
+    }
+    z += depth + ROW_GAP
+  }
+  return { tags, center: new THREE.Vector3(0, 0, (START + z) / 2), size: Math.max(z - START, W * 0.62) }
+}
 
 // assembly order (name prefix -> stage): parts arrive stage by stage, as you'd build it
 const STAGES: Record<string, number> = {
-  front_frame: 0, back_frame: 0, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
-  post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rails: 3.5, tray_clips: 3.7, tray: 4, console: 5, router: 5,
+  front_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
+  post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, console: 5, router: 5,
   power_strip_cradle: 5, power_strip: 6, cable_channel: 6, cable_channel_cover: 7, sleeve: 6,
   cable_spine: 2, cable_spine_cover: 7, power_strip_bracket: 2, modem_bracket: 2, leg_conduit: 6, power_cord: 7, cable_clips: 7, cable_ties: 7, cable_straps: 12, pc_bracket: 8, modem: 8, itx_pc: 9,
-  pull_pin: 7, crossbar: 7, lower_rail: 7, hanger: 8, tv_arm: 9, tv: 10,
+  pull_pin: 7, crossbar: 7, lower_rail: 7, hanger: 8, lock_knobs: 8.5, tv_arm: 9, tv: 10, vesa_knobs: 10.5,
 }
 const stageOf = (name: string) => {
   const k = Object.keys(STAGES).filter(p => name.startsWith(p)).sort((a, b) => b.length - a.length)[0]
@@ -123,11 +194,13 @@ function prepare(src: THREE.Group, data: ModelData) {
   // stages -> evenly spaced ranks; each offset split into a horizontal and a vertical leg
   const ranks = [...new Set(raw.map(r => r.stage))].sort((a, b) => a - b)
   const parts: Part[] = raw.map(r => ({ o: r.o, base: r.o.position.clone(), rank: ranks.indexOf(r.stage),
-    offH: new THREE.Vector3(r.off.x, 0, r.off.z), offV: new THREE.Vector3(0, r.off.y, 0) }))
+    offH: new THREE.Vector3(r.off.x, 0, r.off.z), offV: new THREE.Vector3(0, r.off.y, 0),
+    q0: r.o.quaternion.clone(), groundQ: r.o.quaternion.clone(), groundPos: r.o.position.clone() }))
+  const ground = layoutGround(parts)
 
   const center = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3())
   const rows = [...counts.values()].sort((a, b) => a.label.localeCompare(b.label))
-  return { root, tiltGroup, tvParts, parts, stages: Math.max(1, ranks.length), center, screen, rows, tv,
+  return { root, tiltGroup, tvParts, parts, ground, stages: Math.max(1, ranks.length), center, screen, rows, tv,
     floor: root.getObjectByName('floor'), bolts: root.getObjectByName('bolts') }
 }
 
@@ -164,6 +237,59 @@ function ScrewModel({ len, active = false, heat }: { len: number; active?: boole
 }
 
 /** Width, depth and height lines with mm labels along the selected part's box. */
+/** Detail view of a drilled part: numbered hole marks and the measurements to mark them out. */
+function DrillMarks({ sheet, offset, onPick }: { sheet: Drill; offset: THREE.Vector3; onPick: (v: THREE.Vector3) => void }) {
+  const at = (v: [number, number, number]) => new THREE.Vector3(...toViewer(v)).add(offset)
+  return (
+    <>
+      {sheet.holes.map((h, i) => (
+        <Html key={`h${i}`} position={at(h.pos)} center zIndexRange={[20, 0]}>
+          <button type="button" className="holemark" title={`Measure from hole ${i + 1}`} aria-label={`Measure from hole ${i + 1}`}
+            onClick={() => onPick(at(h.pos))}><span>{i + 1}</span></button>
+        </Html>
+      ))}
+      {sheet.dims.map((d, i) => {
+        const a = at(d.a), b = at(d.b)
+        return (
+          <group key={`d${i}`}>
+            <Line points={[a, b]} color="#0f766e" lineWidth={2} depthTest={false} renderOrder={11} />
+            <Html position={d.at ? at(d.at) : a.clone().lerp(b, 0.5)} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+              <span className="dim drilldim">{d.text}</span>
+            </Html>
+          </group>
+        )
+      })}
+    </>
+  )
+}
+
+/** Two picked points (holes or spots on the part): the straight distance, and how much of it is across, up and deep. */
+function Measure({ pts }: { pts: THREE.Vector3[] }) {
+  const [a, b] = pts
+  const d = b ? b.clone().sub(a) : null
+  const parts = d ? ([['across', d.x], ['up', d.y], ['deep', d.z]] as const).filter(([, v]) => Math.abs(v) > 0.0005) : []
+  return (
+    <>
+      {pts.map((v, i) => (
+        <mesh key={i} position={v} renderOrder={12}>
+          <sphereGeometry args={[0.004, 16, 12]} />
+          <meshBasicMaterial color="#7c3aed" depthTest={false} />
+        </mesh>
+      ))}
+      {d && (
+        <>
+          <Line points={[a, b]} color="#7c3aed" lineWidth={2.5} depthTest={false} renderOrder={12} />
+          <Html position={a.clone().lerp(b, 0.5)} center zIndexRange={[21, 0]} style={{ pointerEvents: 'none' }}>
+            <span className="dim measuredim">{cm(d.length() * 1000)}
+              {parts.length > 1 && <small>{parts.map(([k, v]) => `${k} ${cm(Math.abs(v) * 1000)}`).join(' · ')}</small>}
+            </span>
+          </Html>
+        </>
+      )}
+    </>
+  )
+}
+
 function Dimensions({ box }: { box: THREE.Box3 }) {
   const { min, max } = box, o = 0.015
   const lines: { a: [number, number, number]; b: [number, number, number]; text: string }[] = [
@@ -235,7 +361,7 @@ export function Stand(p: Props) {
     model.root.traverse(o => {
       const m = o as THREE.Mesh
       if (!m.isMesh || m.userData.name === 'floor') return
-      if (m.userData.screen) { if (p.heat) m.visible = false; else if (!isolated) m.visible = true; return }
+      if (m.userData.screen) { if (p.heat) m.visible = false; return }   // otherwise the hide animation sets it each frame
       const mat = m.material as THREE.MeshStandardMaterial
       if (!m.userData.orig) m.userData.orig = { color: mat.color.clone(), metalness: mat.metalness, roughness: mat.roughness }
       const orig = m.userData.orig, st = (m.userData.info as PartInfo | undefined)?.stress
@@ -285,6 +411,20 @@ export function Stand(p: Props) {
   // taking apart or putting together cancels any close-up return trip (the explode moves the camera itself)
   useEffect(() => { home.current = null; fly.current = null }, [apart])
 
+  // list view: the normal take-apart plays first, then the parts lay themselves out on the floor (gr 0 -> 1)
+  // and the camera flies up over them. Putting together runs it backwards.
+  const listOn = apart && p.view === 'list'
+  const gr = useRef({ v: 0 })
+  const tmpV = useMemo(() => new THREE.Vector3(), [])
+  const wasList = useRef(false)
+  useEffect(() => {
+    if (controls && !listOn && wasList.current) {   // leaving the floor: back to the usual view
+      const c = model.center, s = apart ? 1.45 : 1
+      fly.current = { target: c.clone(), pos: new THREE.Vector3(c.x - 1.6 * s, c.y + 0.9 * s, c.z + 2.4 * s) }
+    }
+    wasList.current = listOn
+  }, [listOn, apart, controls, model])
+
   // the moment the user grabs the view, stop any camera fly, or it would fight the drag
   useEffect(() => {
     if (!controls) return
@@ -325,6 +465,23 @@ export function Stand(p: Props) {
     })
   }, [model, selected, activeScrew, screws])
 
+  // hide switches: each group lifts up off the stand and fades out (0 shown .. 1 hidden)
+  const hideMeshes = useMemo(() => {
+    const by = { tv: [], console: [], pc: [], brackets: [] } as Record<HideGroup, THREE.Mesh[]>
+    model.root.traverse(o => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      const name = m.userData.screen ? 'tv' : m.userData.name
+      for (const g of Object.keys(HIDE_GROUPS) as HideGroup[]) if (HIDE_GROUPS[g].includes(name)) by[g].push(m)
+    })
+    return { by, all: new Set(Object.values(by).flat()) }
+  }, [model])
+  const HEIGHT_MOVERS = ['tv', 'hanger_l', 'hanger_r', 'vesa_knobs', 'lock_knobs', 'crossbar', 'lower_rail', 'pc_shelf', 'itx_pc']
+  const heightMeshes = useMemo(() => model.parts.map(q => q.o).filter(o => HEIGHT_MOVERS.includes(o.name)), [model])   // eslint-disable-line react-hooks/exhaustive-deps
+  const heightNow = useRef({ v: p.dz / 1000 })
+  const tagRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const hideAnim = useRef<Record<HideGroup, number>>({ tv: 0, console: 0, pc: 0, brackets: 0 })
+
   // detail view: only the isolated part is shown
   useEffect(() => {
     model.root.traverse(o => {
@@ -332,9 +489,11 @@ export function Stand(p: Props) {
       if (!m.isMesh) return
       const name = m.userData.screen ? 'tv' : m.userData.name
       if (isolated) m.visible = m === isolated || (!!m.userData.screen && isolated.userData.name === 'tv')
-      else m.visible = name === 'bolts' ? !hasScrews && ex.current.v < 0.02 : name === 'floor' ? ex.current.v < 0.02 : true
+      else if (hideMeshes.all.has(m)) return   // the hide animation sets these each frame
+      else m.visible = name === 'bolts' ? !hasScrews && ex.current.v < 0.02 : name === 'floor' ? false : name === 'tv' && m.userData.screen ? !p.heat : true
     })
-  }, [model, isolated, hasScrews])
+  }, [model, isolated, hasScrews, p.room, hideMeshes])   // eslint-disable-line react-hooks/exhaustive-deps
+
 
   useFrame((_, dt) => {
     if (model.tiltGroup) model.tiltGroup.rotation.x = THREE.MathUtils.degToRad(tilt)
@@ -349,25 +508,76 @@ export function Stand(p: Props) {
 
     // e.v: 0 together .. 1 apart. x walks the assembly timeline (0 = nothing built .. total = all built).
     // Each part lines up over its joint (horizontal leg), then slides straight in (vertical leg).
-    const e = ex.current, target = apart ? 1 : 0, T = timeline
-    if (e.v !== target) {
+    const g = gr.current, gTarget = listOn && ex.current.v === 1 ? 1 : 0
+    const e = ex.current, target = apart || g.v > 0 ? 1 : 0, T = timeline   // off the floor first, then together
+    if (gTarget === 1 && g.v === 0 && controls) {      // starting to lay out: fly up over the floor
+      const c = model.ground.center, S = model.ground.size
+      fly.current = { target: c.clone(), pos: c.clone().add(new THREE.Vector3(0, 1.8 * S, 0.8 * S)) }
+    }
+    if (e.v !== target || g.v !== gTarget) {
       const step = Math.min(dt, 0.1) / (0.55 * T.total)
       e.v = animOn ? (target > e.v ? Math.min(target, e.v + step) : Math.max(target, e.v - step)) : target
+      const gs = Math.min(dt, 0.1) / 2.5                // the floor layout takes 2.5 s
+      g.v = animOn ? (gTarget > g.v ? Math.min(1, g.v + gs) : Math.max(0, g.v - gs)) : gTarget
       const k = ease(e.v)
       // pull the camera back as the parts spread, so they stay in view
-      if (controls) camera.position.sub(controls.target).multiplyScalar((1 + 0.45 * k) / (1 + 0.45 * e.k)).add(controls.target)
+      if (controls && g.v === 0) camera.position.sub(controls.target).multiplyScalar((1 + 0.45 * k) / (1 + 0.45 * e.k)).add(controls.target)
       e.k = k
       const x = (1 - e.v) * T.total
       for (const q of model.parts) {
         const u = 1 - clamp01((x - T.moveAt[q.rank]) / T.MOVE)   // this part: 1 apart .. 0 in place
+        q.o.quaternion.copy(q.q0)
         q.o.position.copy(q.base)
           .addScaledVector(q.offH, ease(clamp01((u - 0.5) / 0.5)))
           .addScaledVector(q.offV, ease(clamp01(u / 0.5)))
+        // then onto the floor, in build order, each lifting a little and settling flat
+        const b = q.o.name === 'bolts' ? 0 : ease(clamp01(g.v * 1.6 - 0.6 * q.rank / Math.max(1, model.stages - 1)))
+        if (b > 0) {
+          tmpV.copy(q.o.position)
+          q.o.position.lerpVectors(tmpV, q.groundPos, b)
+          q.o.position.y += Math.sin(Math.PI * b) * 0.3
+          q.o.quaternion.slerpQuaternions(q.q0, q.groundQ, b)
+        }
+        q.o.userData.u = b
+        q.o.userData.lift = 0; q.o.userData.hz = 0   // the hide lift and height shift are re-added below
       }
+      model.ground.tags.forEach((t, i) => {
+        const el = tagRefs.current[i]
+        if (el) el.style.opacity = (t.part.o.userData.u ?? 0) > 0.97 ? '1' : '0'
+      })
       if (!isolated) {
         const together = e.v < 0.02   // the floor hides while apart, so the casters stay visible
-        if (model.floor) model.floor.visible = together
+        if (model.floor) model.floor.visible = false   // the room brings its own floor; without it the stand stands alone
         if (model.bolts) model.bolts.visible = together && !hasScrews
+      }
+    }
+
+    // TV height: slide the parts that move with it
+    const hz = heightNow.current, hzTarget = p.dz / 1000
+    if (hz.v !== hzTarget) {
+      const sp = Math.min(dt, 0.1) * 0.06                     // 6 cm a second
+      hz.v = animOn ? (hzTarget > hz.v ? Math.min(hzTarget, hz.v + sp) : Math.max(hzTarget, hz.v - sp)) : hzTarget
+    }
+    for (const m of heightMeshes) {
+      const h = hz.v * (1 - ease(m.userData.u ?? 0))           // parts on the floor don't take the height shift
+      m.position.y += h - (m.userData.hz ?? 0); m.userData.hz = h
+    }
+
+    const hs = hideAnim.current
+    for (const g of Object.keys(HIDE_GROUPS) as HideGroup[]) {
+      const want = p.hidden.includes(g) ? 1 : 0
+      if (hs[g] !== want) hs[g] = animOn ? (want > hs[g] ? Math.min(want, hs[g] + dt / 0.8) : Math.max(want, hs[g] - dt / 0.8)) : want
+      const h = hs[g], lift = ease(h) * 0.45, alpha = 1 - clamp01((h - 0.3) / 0.7)
+      for (const m of hideMeshes.by[g]) {
+        if (!m.userData.screen) { m.position.y += lift - (m.userData.lift ?? 0); m.userData.lift = lift }   // the screen rides on the TV
+        if (!isolated) m.visible = h < 1 && !(m.userData.screen && p.heat)
+        const mat = m.material as THREE.MeshStandardMaterial, fading = h > 0 && h < 1
+        if (fading) {
+          if (!mat.transparent) { mat.transparent = true; mat.needsUpdate = true }
+          mat.opacity = alpha; m.userData.hideFading = true
+        } else if (m.userData.hideFading) {
+          mat.transparent = false; mat.opacity = 1; mat.needsUpdate = true; m.userData.hideFading = false
+        }
       }
     }
 
@@ -382,6 +592,7 @@ export function Stand(p: Props) {
         const local = clamp01((x - T.screwAt[T.screwRank[i]]) / T.SCREW)
         const st = 1 - clamp01((local - (T.order[i] / T.count[i]) * 0.3) / 0.7)
         const head = g.head.clone()
+        if (HEIGHT_SCREWS.test(screws[i].name)) head.y += heightNow.current.v
         if (screws[i].tilt && piv) head.sub(piv).applyAxisAngle(X, tiltRad).add(piv)
         const out = ease(clamp01(st / 0.5))
         head.addScaledVector(g.axis, out * (g.L + 0.012))
@@ -407,6 +618,30 @@ export function Stand(p: Props) {
   }
 
   const selBox = useMemo(() => (selected ? new THREE.Box3().setFromObject(selected) : null), [selected])
+  // drilling marks: in the detail view of a drilled part, placed where the part is now (apart or at another TV height)
+  const drillSheet = isolated ? data.drill?.[isolated.userData.name as string] ?? null : null
+  const drillOffset = useMemo(() => {
+    const q = isolated && model.parts.find(q => q.o === isolated)
+    return q ? isolated.position.clone().sub(q.base) : new THREE.Vector3()
+  }, [isolated, model, apart, p.dz])   // eslint-disable-line react-hooks/exhaustive-deps
+  // measuring in the detail view: click two holes or two spots on the part; a third click starts again
+  const [meas, setMeas] = useState<THREE.Vector3[]>([])
+  useEffect(() => setMeas([]), [isolated])
+  const pick = (v: THREE.Vector3) => setMeas(m => (m.length >= 2 ? [v] : [...m, v]))
+  // a drilled part's detail view looks at its front face, square on, so the marks read like a drawing
+  useEffect(() => {
+    if (!controls || !isolated || !drillSheet) return
+    const b = new THREE.Box3().setFromObject(isolated), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), w = Math.max(sz.x, sz.y * 1.25)
+    // aim a little left of and below the part, so it sits clear of the detail panel (left) and the action card (bottom right)
+    if (drillSheet.view) {                          // a part read from the side or from above
+      const v = new THREE.Vector3(...toViewer(drillSheet.view)).normalize(), r = Math.max(sz.x, sz.y, sz.z)
+      const t = c.clone().add(new THREE.Vector3(-0.2 * r * (1 - Math.abs(v.x)), 0, 0))   // clear of the detail panel, unless seen side-on
+      fly.current = { target: t, pos: t.clone().addScaledVector(v, Math.max(r * 2.3, 0.3)) }
+      return
+    }
+    const t = c.clone().add(new THREE.Vector3(-0.2 * w, sz.y > sz.x ? 0.06 * w : -0.06 * w, 0))   // tall parts sit lower, clear of the top bar
+    fly.current = { target: t, pos: t.clone().add(new THREE.Vector3(0.04 * w, 0.12 * w, 1).normalize().multiplyScalar(Math.max(w * 1.7, 0.3))) }
+  }, [isolated, drillSheet, controls])
 
   // which screw markers to show: all (toggle), or the ones on the inspected part / the inspected screw
   const markerIds = apart ? [] : screws.map((_, i) => i).filter(i =>
@@ -421,7 +656,10 @@ export function Stand(p: Props) {
     </Html>
   )
   const pivot = data.tilt?.pivot ?? [0, 0, 0]
-  const fixedMarkers = markerIds.filter(i => !screws[i].tilt).map(i => marker(i, toViewer(screws[i].pos)))
+  const fixedMarkers = markerIds.filter(i => !screws[i].tilt).map(i => {
+    const w = toViewer(screws[i].pos)
+    return marker(i, HEIGHT_SCREWS.test(screws[i].name) ? [w[0], w[1] + p.dz / 1000, w[2]] : w)
+  })
   const tiltMarkers = markerIds.filter(i => screws[i].tilt).map(i => {
     const w = toViewer(screws[i].pos)
     return marker(i, [w[0] - pivot[0], w[1] - pivot[1], w[2] - pivot[2]])   // tilt group space
@@ -432,8 +670,9 @@ export function Stand(p: Props) {
       <primitive
         object={model.root}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation()
           const m = e.object as THREE.Mesh
+          if (!m.visible) return            // hidden parts let the pointer through to what's behind
+          e.stopPropagation()
           if (!m.userData.info) return
           highlight(m)
           p.onHover({ info: m.userData.info, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY })
@@ -444,24 +683,22 @@ export function Stand(p: Props) {
           p.onHover(null)
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
-          // a click (not a drag): the TV opens the angle panel, any other part opens inspect
+          // a click (not a drag): the TV opens the angle panel, any other part is shown on its own to inspect
+          const m = e.object as THREE.Mesh
+          if (!m.visible) return            // hidden parts let the click through
           e.stopPropagation()
           if (e.delta > 5) return
-          const m = e.object as THREE.Mesh
           if (!m.userData.info) return
-          if (m.userData.name === 'tv' && data.tilt) p.onTvClick()
-          else p.onSelect(m)
-        }}
-        onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
-          // double-click: show the part on its own, with full detail
-          e.stopPropagation()
-          const m = e.object as THREE.Mesh
-          if (m.userData.info) p.onIsolate(m)
+          if (isolated && m === isolated) pick(e.point.clone())   // detail view: clicks measure
+          else if (m.userData.name === 'tv' && data.tilt) p.onTvClick()
+          else p.onIsolate(m)
         }}
       />
-      {fixedMarkers}
+      {!drillSheet && fixedMarkers}
       {model.tiltGroup && tiltMarkers.length > 0 && createPortal(<>{tiltMarkers}</>, model.tiltGroup)}
-      {selBox && <Dimensions box={selBox} />}
+      {selBox && !drillSheet && <Dimensions box={selBox} />}
+      {drillSheet && <DrillMarks sheet={drillSheet} offset={drillOffset} onPick={pick} />}
+      {isolated && meas.length > 0 && <Measure pts={meas} />}
 
       {screws.map((s, i) => (
         <group key={i} ref={el => { screwRefs.current[i] = el }} visible={!isolated}
@@ -476,8 +713,15 @@ export function Stand(p: Props) {
             heat={p.heat ? heatColor(screwStress(data.stress, s.name)?.util ?? 0) : undefined} />
         </group>
       ))}
-      {apart && !isolated && lay.labels.map(l => (
-        <Html key={l.text} position={l.at} center style={{ pointerEvents: 'none' }}>
+      {listOn && !isolated && model.ground.tags.map((t, i) => (
+        <Html key={t.part.o.uuid} position={t.at} center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
+          <span ref={el => { tagRefs.current[i] = el }} className="groundtag" style={{ opacity: 0 }}>
+            <b>{t.step}</b>{(t.part.o.userData.info as PartInfo | undefined)?.label ?? t.part.o.name}
+          </span>
+        </Html>
+      ))}
+      {apart && !isolated && !listOn && lay.labels.map(l => (
+        <Html key={l.text} position={l.at} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
           <span className="lineup">{l.text}</span>
         </Html>
       ))}

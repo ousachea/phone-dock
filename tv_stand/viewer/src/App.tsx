@@ -4,12 +4,14 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { HEAT_GRADIENT, heatColor, stressText } from './heat'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Stand } from './Stand'
+import { Stand, type HideGroup } from './Stand'
 import { TiltPanel } from './TiltPanel'
 import { InspectPanel } from './InspectPanel'
 import { PartsList } from './PartsList'
 import { lineup, toViewer } from './hardware'
 import { cm, toCm } from './units'
+import { Icon } from './Icon'
+import { Room } from './Room'
 import { VERSIONS, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
 
 /** Metal needs something to reflect, or it renders near-black. Built locally, so no HDR download. */
@@ -43,8 +45,12 @@ export default function App() {
   const [ver, setVer] = useState<string>(VERSIONS[0])
   const [raw, setData] = useState<ModelData | null>(null)
   const [hIdx, setHIdx] = useState(0)
+  const [room, setRoom] = useState(true)
+  const [hidden, setHidden] = useState<HideGroup[]>([])
+  const toggleHide = (g: HideGroup) => setHidden(h => (h.includes(g) ? h.filter(x => x !== g) : [...h, g]))
+  const [view, setView] = useState<'exploded' | 'list'>('list')
   const hset = raw?.heights?.[hIdx]
-  const data = useMemo(() => (raw && hset ? { ...raw, screws: hset.screws } : raw), [raw, hset])
+  const data = raw   // one model for every TV height: the viewer slides the parts that move
   const [error, setError] = useState<string | null>(null)
   const [animOn, setAnimOn] = useState(initialAnim)
   const [apart, setApart] = useState(false)
@@ -110,7 +116,8 @@ export default function App() {
   return (
     <>
       <Canvas camera={{ fov: 35, near: 0.005, far: 50 }} dpr={[1, 2]} onPointerMissed={() => setHover(null)}>
-        <color attach="background" args={['#eef1f5']} />
+        <color attach="background" args={[room ? '#e6dfd4' : '#eef1f5']} />
+        {room && !isolated && <Room apart={apart && view === 'exploded'} flat={apart && view === 'list'} />}
         <RoomEnv />
         <DebugHook />
         <hemisphereLight args={['#ffffff', '#8a8f99', 2.2]} />
@@ -118,35 +125,47 @@ export default function App() {
         <OrbitControls makeDefault enableDamping={animOn} />
         <Suspense fallback={null}>
           {data && (
-            <Stand key={hset?.file ?? ver} ver={hset?.file ?? ver} data={data} apart={apart} animOn={animOn} tilt={tilt}
+            <Stand key={ver} ver={ver} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
-              isolated={isolated} onIsolate={isolatePart} heat={heat && !!data.stress}
-              onHover={setHover} onTvClick={() => setTiltOpen(true)} onSelect={selectPart} onScrew={selectScrew}
+              isolated={isolated} room={room} hidden={hidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress}
+              onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
               onParts={setRows} />
           )}
         </Suspense>
       </Canvas>
 
       <header className="bar">
-        <label htmlFor="ver">Version</label>
-        <select id="ver" value={ver} onChange={e => setVer(e.target.value)}>
-          {VERSIONS.map(v => <option key={v} value={v}>{v}{v === VERSIONS[0] ? ' (latest)' : ''}</option>)}
-        </select>
+        <div className="field">
+          <Icon name="layers" />
+          <label htmlFor="ver">Version</label>
+          <select id="ver" value={ver} onChange={e => setVer(e.target.value)}>
+            {VERSIONS.map(v => <option key={v} value={v}>{v}{v === VERSIONS[0] ? ' (latest)' : ''}</option>)}
+          </select>
+        </div>
+        {raw?.heights && (
+          <div className="field" role="group" aria-labelledby="height-label">
+            <Icon name="height" />
+            <span id="height-label" className="label">TV height</span>
+            <div className="seg">
+              {raw.heights.map((h, i) => (
+                <button key={h.file} type="button" aria-pressed={i === hIdx} title={h.label}
+                  onClick={() => { if (i !== hIdx) { closeInspect(); setHIdx(i) } }}>
+                  {h.label.replace('TV centre ', '')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {data && rows.length > 0 && (
-          <span className="stats" aria-label="Build totals">
-            <b>{rows.reduce((n, r) => n + r.qty, 0)}</b> parts
-            {screws.length > 0 && <> · <b>{screws.length}</b> screws ({new Set(screws.map(sc => sc.size)).size} sizes) · {data.tools ?? '1 Allen key'}</>}
-          </span>
+          <div className="stats" aria-label="Build totals">
+            <span><Icon name="box" /><b>{rows.reduce((n, r) => n + r.qty, 0)}</b> parts</span>
+            {screws.length > 0 && <>
+              <span><Icon name="screw" /><b>{screws.length}</b> screws ({new Set(screws.map(sc => sc.size)).size} sizes)</span>
+              <span><Icon name="wrench" />{data.tools ?? '1 Allen key'}</span>
+            </>}
+          </div>
         )}
         {!data && !error && <span className="status">Loading…</span>}
-        {raw?.heights && (
-          <>
-            <label htmlFor="height">TV height</label>
-            <select id="height" value={hIdx} onChange={e => { closeInspect(); setHIdx(+e.target.value) }}>
-              {raw.heights.map((h, i) => <option key={h.file} value={i}>{h.label}</option>)}
-            </select>
-          </>
-        )}
         {error && <span className="status error" role="alert">Couldn't load {ver}: {error}</span>}
       </header>
 
@@ -162,7 +181,7 @@ export default function App() {
 
       {inspecting ? (
         <InspectPanel part={selected?.userData.info as PartInfo ?? null} partName={selected?.userData.name ?? null}
-          screws={screws} activeScrew={activeScrew} partLabel={partLabel} isolated={!!isolated} rows={rows}
+          screws={screws} activeScrew={activeScrew} partLabel={partLabel} isolated={!!isolated} rows={rows} drill={data?.drill?.[selected?.userData.name ?? ''] ?? null}
           onScrew={selectScrew} onBack={backToPart} onClose={closeInspect} onShowAll={showAll} onIsolate={() => selected && isolatePart(selected)} />
       ) : apart && listOpen && (
         <PartsList rows={rows} screws={screws} boltsSpec={data?.specs.bolts ? toCm(data.specs.bolts[1]) : null}
@@ -176,27 +195,49 @@ export default function App() {
       {heat && data?.stress && <HeatLegend data={data} />}
 
       <div className="actions">
-        {apart && !listOpen && <button type="button" onClick={() => setListOpen(true)}>Parts list</button>}
+        {apart && !listOpen && view !== 'list' && (
+          <button type="button" className="act" onClick={() => setListOpen(true)}>
+            <Icon name="list" /><span>Parts list</span>
+          </button>
+        )}
         {screws.length > 0 && !apart && (
-          <button type="button" aria-pressed={showScrews} onClick={() => setShowScrews(s => !s)}>
-            Screw points: {showScrews ? 'shown' : 'hidden'}
+          <button type="button" className="act" aria-pressed={showScrews} onClick={() => setShowScrews(s => !s)}>
+            <Icon name="screw" /><span>Screw points</span><span className="pill">{showScrews ? 'On' : 'Off'}</span>
           </button>
         )}
-        <button type="button" className="primary" aria-pressed={apart} onClick={toggleApart}>
-          {apart ? 'Put together' : 'Take apart'}
-        </button>
         {data?.stress && (
-          <button type="button" aria-pressed={heat} onClick={() => setHeat(h => !h)}>
-            Stress heatmap: {heat ? 'on' : 'off'}
+          <button type="button" className="act" aria-pressed={heat} onClick={() => setHeat(h => !h)}>
+            <Icon name="heat" /><span>Stress heatmap</span><span className="pill">{heat ? 'On' : 'Off'}</span>
           </button>
         )}
-        <button type="button" aria-pressed={animOn} onClick={() => setAnimOn(a => !a)}>
-          Animations and video: {animOn ? 'on' : 'off'}
+        <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
+          <Icon name="eye" /><span>Hide</span>
+          <div className="seg">
+            {([['tv', 'TV', 'the TV'], ['console', 'Console', 'the console tray'], ['pc', 'PC', 'the PC and its shelf'], ['brackets', 'Brackets', 'the device brackets']] as const).map(([g, label, full]) => (
+              <button key={g} type="button" aria-pressed={hidden.includes(g)} title={`Hide ${full}`} aria-label={`Hide ${full}`} onClick={() => toggleHide(g)}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <button type="button" className="act" aria-pressed={room} onClick={() => setRoom(r => !r)}>
+          <Icon name="home" /><span>Home background</span><span className="pill">{room ? 'On' : 'Off'}</span>
+        </button>
+        <button type="button" className="act" aria-pressed={animOn} onClick={() => setAnimOn(a => !a)}>
+          <Icon name="play" /><span>Animations and video</span><span className="pill">{animOn ? 'On' : 'Off'}</span>
+        </button>
+        <div className="act viewsw" role="group" aria-label="Take-apart view">
+          <span>Take-apart view</span>
+          <div className="seg">
+            <button type="button" aria-pressed={view === 'exploded'} onClick={() => setView('exploded')}>3D</button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+          </div>
+        </div>
+        <button type="button" className="act primary" aria-pressed={apart} onClick={toggleApart}>
+          <Icon name={apart ? 'together' : 'apart'} /><span>{apart ? 'Put together' : 'Take apart'}</span>
         </button>
       </div>
 
       <p className="hint">
-        Click a part to inspect it, double-click to see it on its own. Hover for its name and size. Drag to rotate, scroll to zoom.
+        Click a part to inspect it on its own. Hover for its name and size. Drag to rotate, scroll to zoom.
         {data?.tilt && ' Click the TV to adjust its angle.'}
       </p>
     </>
