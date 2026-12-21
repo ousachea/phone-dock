@@ -45,10 +45,22 @@ export interface PartRow {
   label: string; qty: number; spec: string
   /** cable ties and straps: listed, but left out of the parts count */
   extra?: boolean
+  /** the model parts counted in this row */
+  names?: string[]
 }
 
 export interface Stress { util: number; value: number; limit: number; unit: string; where?: string; how: string }
 export interface PartInfo { label: string; spec: string; size: { x: number; y: number; z: number }; stress?: Stress }
 export interface Hover { info: PartInfo; x: number; y: number }
 
-export const VERSIONS = ['v22', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const
+/** the current stand styles, shown first in the menu */
+export const STYLES: Record<string, [short: string, full: string]> = {
+  v22: ['Stainless', 'Stainless rolling stand'], v23: ['Cabinet', 'A-frame with cabinet'], v24: ['Pegboard', 'A-frame with pegboard'],
+}
+export const VERSIONS = ['v22', 'v23', 'v24', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const
+
+/** the version a URL hash names: a style slug (#cabinet) or a version id (#v21); the newest style otherwise */
+export function verFromHash() {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase()
+  return Object.keys(STYLES).find(v => STYLES[v][0].toLowerCase() === h) ?? ((VERSIONS as readonly string[]).includes(h) ? h : VERSIONS[0])
+}

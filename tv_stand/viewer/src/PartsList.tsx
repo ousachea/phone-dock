@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PartRow, Screw } from './types'
-import { bySize, nutCounts } from './hardware'
+import { bySize, capHead, nutCounts } from './hardware'
 import { toCm } from './units'
 
 interface Props {
@@ -13,9 +13,10 @@ interface Props {
 
 // rows grouped by where they go on the stand, in build order; labels not listed here go under "Other"
 const GROUPS: [string, string[]][] = [
-  ['Frame', ['Front frame', 'Back frame', 'Flat bar (crossbar / lower rail)', 'Locking caster']],
-  ['TV mount', ['Hanger', 'VESA knob screw', 'Hanger lock knob']],
-  ['Console tray', ['Console tray rail', 'Console tray (walnut)', 'Tray screw', 'Cable channel']],
+  ['Frame', ['Front frame', 'Back frame', 'Back leg', 'Side frame', 'Flat bar (crossbar / lower rail)', 'Lower tie tube', 'Walnut foot bar', 'Back panel', 'Locking caster']],
+  ['TV mount', ['Hanger', 'VESA knob screw', 'Hanger lock knob', 'Standard TV wall plate', 'Wall plate bolt', 'Standard TV arm', 'TV arm bolt', 'Mounting rail', 'TV wall plate (store-bought)', 'TV arm (store-bought)']],
+  ['Console tray', ['Console tray rail', 'Console tray (walnut)', 'Tray screw', 'Cable channel', 'Channel screw']],
+  ['Storage', ['Cabinet', 'Glass front', 'Power strip', 'Shelf', 'Pegboard', 'Hanging bar', 'Storage bag']],
   ['PC', ['PC shelf']],
   ['Device plates', ['Device plate (power strip)', 'Device plate (modem + Wi-Fi)', 'Plate hanging screw']],
   ['Cable management (not counted)', ['White cable tie', 'Velcro cable strap']],
@@ -70,9 +71,9 @@ export function PartsList({ rows, screws, boltsSpec, onScrew, onClose }: Props) 
                 <td className="qty">{ids.length}</td>
               </tr>
             ))}
-            {nuts.rivet > 0 && <tr><td>M8 rivet nut<div className="muted">Fitted in the tubes by the maker</div></td><td className="qty">{nuts.rivet}</td></tr>}
+            {nuts.rivet > 0 && <tr><td>{nuts.rivetSize} rivet nut<div className="muted">Fitted in the tubes by the maker</div></td><td className="qty">{nuts.rivet}</td></tr>}
             {nuts.clinch > 0 && <tr><td>M8 clinch nut<div className="muted">Pressed into the plates and brackets by the maker</div></td><td className="qty">{nuts.clinch}</td></tr>}
-            <tr><td>6 mm Allen key</td><td className="qty">1</td></tr>
+            {[...new Set(screws.map(sc => capHead(sc.size).key))].sort((a, b) => a - b).map(k => <tr key={k}><td>{k} mm Allen key</td><td className="qty">1</td></tr>)}
           </tbody>
         </table>
       ) : <p className="muted">{boltsSpec ?? 'No screw list for this version.'}</p>}

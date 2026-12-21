@@ -5,7 +5,7 @@ import { Html, Line, useGLTF } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Drill, Focus, Hover, ModelData, PartInfo, PartRow } from './types'
 import { heatColor, screwStress, stressFor } from './heat'
-import { lineup, screwLength, toViewer } from './hardware'
+import { lineup, screwLength, toViewer, capHead, screwDia } from './hardware'
 import { cm, toCm } from './units'
 
 interface Props {
@@ -31,6 +31,10 @@ interface Props {
   onTvClick: () => void
   onScrew: (i: number) => void
   onParts: (rows: PartRow[]) => void
+  /** which TV mount is fitted: the custom hangers or a standard wall-mount kit */
+  mount: 'hangers' | 'standard'
+  /** camera button presses: zoom or a preset angle; n changes on every press */
+  cam: { cmd: CamCmd; n: number } | null
   /** take-apart layout: 'exploded' (parts back off their joints) or 'list' (laid out flat on the floor) */
   view: 'exploded' | 'list'
 }
@@ -38,7 +42,7 @@ interface Props {
 // the hide switches: each hides its part and the devices, cables and fittings that go with it
 /** frame finishes: stainless as built, or a powder coat (common, any fabricator can do it) */
 export const FINISHES = {
-  stainless: { label: 'Polished stainless', color: null, metalness: 0, roughness: 0 },
+  stainless: { label: 'Original finish', color: null, metalness: 0, roughness: 0 },
   black: { label: 'Matte black', color: '#1d1e21', metalness: 0.2, roughness: 0.75 },
   white: { label: 'White', color: '#e9e8e4', metalness: 0.05, roughness: 0.6 },
   gunmetal: { label: 'Gunmetal', color: '#4a4f57', metalness: 0.7, roughness: 0.4 },
@@ -58,9 +62,22 @@ function fitK(camera: THREE.Camera) {
 /** 1 where the detail panel sits at the left (wide screens): framed parts shift right to clear it; 0 on phones */
 const sidePanel = (camera: THREE.Camera) => (fitK(camera) > 1 ? 0 : 1)
 
+export type CamCmd = 'in' | 'out' | keyof typeof VIEWS
+/** preset angles: the direction from the target to the camera (viewer axes: x right, y up, z towards the TV's front) */
+export const VIEWS = {
+  angle: { label: '3/4', dir: [-1.6, 0.9, 2.4] },
+  front: { label: 'Front', dir: [0, 0.12, 1] },
+  side: { label: 'Side', dir: [1, 0.12, 0] },
+  back: { label: 'Back', dir: [0, 0.12, -1] },
+  top: { label: 'Top', dir: [0, 1, 0.02] },
+} as const
+
 export const HIDE_GROUPS = {
   tv: ['tv', 'tv_cable'],
-  console: ['tray', 'tray_screws', 'cable_channel', 'console', 'console_cable'],   // the T-bar rail is structural: stays
+  // the two TV mounts: App hides whichever one isn't chosen (no button of their own)
+  mount_hangers: ['hanger_l', 'hanger_r', 'vesa_knobs', 'lock_knobs'],
+  mount_std: ['std_plate', 'std_bolts', 'std_arms', 'std_tv_bolts'],
+  console: ['tray', 'tray_screws', 'cable_channel', 'channel_screws', 'console', 'console_cable'],   // the T-bar rail is structural: stays
   pc: ['pc_shelf', 'itx_pc', 'itx_pc_cable'],
   brackets: ['power_strip_bracket', 'modem_bracket', 'power_strip', 'modem', 'router', 'modem_cable', 'router_cable', 'power_cord'],
 }
@@ -127,7 +144,7 @@ function layoutGround(parts: Part[]) {
 // assembly order (name prefix -> stage): parts arrive stage by stage, as you'd build it
 const STAGES: Record<string, number> = {
   front_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
-  post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, console: 5, router: 5,
+  post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, channel_screws: 6.3, frame: 0, foot: 0.5, lower_bar: 2, back_panel: 3, cabinet: 3.5, cabinet_glass: 4.5, tv_plate: 6, mount_rails: 2.5, pegboard: 3, hang_bar: 3, shelf: 3.5, storage_bag: 4.5, tv_arms: 9, std_plate: 8, std_bolts: 8.2, std_arms: 9.5, std_tv_bolts: 9.7, console: 5, router: 5,
   power_strip_cradle: 5, power_strip: 6, cable_channel: 6, cable_channel_cover: 7, sleeve: 6,
   cable_spine: 2, cable_spine_cover: 7, power_strip_bracket: 2, modem_bracket: 2, leg_conduit: 6, power_cord: 7, cable_clips: 7, cable_ties: 7, cable_straps: 12, pc_bracket: 8, modem: 8, itx_pc: 9,
   pull_pin: 7, crossbar: 7, lower_rail: 7, hanger: 8, lock_knobs: 8.5, tv_arm: 9, tv: 10, vesa_knobs: 10.5,
@@ -161,7 +178,8 @@ function prepare(src: THREE.Group, data: ModelData) {
     m.userData.info = { label: label + pos + side, spec: toCm(spec), size: { x: size.x, y: size.y, z: size.z },
       stress: stressFor(data.stress, name) } satisfies PartInfo
     if (name !== 'bolts' && !label.includes('(mock)')) {
-      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' }
+      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps', names: [] }
+      row.names!.push(name)
       row.qty += data.qty?.[name] ?? 1
       counts.set(label, row)
     }
@@ -235,8 +253,8 @@ const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), NO_TURN =
 
 /** A socket cap screw, head up: 13 mm head, 8 mm tall, with a 6 mm hex socket; shank Ø8 × length. */
 const heatMats = new Map<string, THREE.MeshStandardMaterial>()
-function ScrewModel({ len, active = false, heat }: { len: number; active?: boolean; heat?: THREE.Color }) {
-  const L = len / 1000
+function ScrewModel({ len, size, active = false, heat }: { len: number; size: string; active?: boolean; heat?: THREE.Color }) {
+  const L = len / 1000, cap = capHead(size), hr = cap.d / 2000, hh = cap.h / 1000, sr = screwDia(size) / 2000
   let mat = active ? SCREW_ON : SCREW_MAT
   if (heat && !active) {
     const k = heat.getHexString()
@@ -245,15 +263,15 @@ function ScrewModel({ len, active = false, heat }: { len: number; active?: boole
   }
   return (
     <group>
-      <mesh material={mat} position={[0, L / 2 + 0.004, 0]}>
-        <cylinderGeometry args={[0.0065, 0.0065, 0.008, 24]} />
+      <mesh material={mat} position={[0, L / 2 + hh / 2, 0]}>
+        <cylinderGeometry args={[hr, hr, hh, 24]} />
       </mesh>
-      <mesh position={[0, L / 2 + 0.0081, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.0035, 6]} />
+      <mesh position={[0, L / 2 + hh + 0.0001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[cap.key / 2000 * 1.15, 6]} />
         <meshBasicMaterial color="#0b0b0c" />
       </mesh>
       <mesh material={mat}>
-        <cylinderGeometry args={[0.004, 0.004, L, 16]} />
+        <cylinderGeometry args={[sr, sr, L, 16]} />
       </mesh>
     </group>
   )
@@ -333,7 +351,7 @@ function Dimensions({ box }: { box: THREE.Box3 }) {
 
 export function Stand(p: Props) {
   const { ver, data, apart, animOn, tilt, selected, activeScrew, focus, showScrews, isolated } = p
-  const gltf = useGLTF(`${import.meta.env.BASE_URL}models/${ver}.glb`)
+  const gltf = useGLTF(`${import.meta.env.BASE_URL}models/${ver}.glb?v=${import.meta.env.VITE_BUILD}`)   // new build, fresh model (not the cached one)
   const model = useMemo(() => prepare(gltf.scene, data), [gltf, data])
   const camera = useThree(s => s.camera)
   const controls = useThree(s => s.controls) as OrbitControlsImpl | null
@@ -341,7 +359,8 @@ export function Stand(p: Props) {
   const ex = useRef({ v: 0, k: 0 })
   const fly = useRef<{ target: THREE.Vector3; pos: THREE.Vector3 } | null>(null)
   const home = useRef<{ target: THREE.Vector3; pos: THREE.Vector3 } | null>(null)
-  const screws = data.screws ?? []
+  // the hanger lock knobs come last in the list, so dropping them for the standard mount keeps every other screw's number
+  const screws = useMemo(() => (data.screws ?? []).filter(s => !(p.mount === 'standard' && s.clamps.some(c => c.startsWith('hanger_')))), [data, p.mount])
   const lay = useMemo(() => lineup(screws), [screws])
   const hasScrews = screws.length > 0
   // each screw: head centre and the direction it backs out, in viewer space; its lineup spot
@@ -349,6 +368,7 @@ export function Stand(p: Props) {
     head: new THREE.Vector3(...toViewer(s.pos)),
     axis: new THREE.Vector3(s.axis[0], s.axis[2], -s.axis[1]).normalize(),
     L: screwLength(s.size) / 1000,
+    hh: capHead(s.size).h / 1000,
     spot: new THREE.Vector3(...lay.pos[i]),
   })), [screws, lay])
   const screwRefs = useRef<(THREE.Group | null)[]>([])
@@ -390,7 +410,7 @@ export function Stand(p: Props) {
         mat.metalness = 0.05; mat.roughness = 0.65
       } else {
         const f = FINISHES[p.finish]
-        if (f.color && mat.name === 'polished_stainless') { mat.color.set(f.color); mat.metalness = f.metalness; mat.roughness = f.roughness }
+        if (f.color && (mat.name === 'polished_stainless' || mat.name === 'frame_paint')) { mat.color.set(f.color); mat.metalness = f.metalness; mat.roughness = f.roughness }
         else { mat.color.copy(orig.color); mat.metalness = orig.metalness; mat.roughness = orig.roughness }
       }
     })
@@ -433,6 +453,17 @@ export function Stand(p: Props) {
 
   // taking apart or putting together cancels any close-up return trip (the explode moves the camera itself)
   useEffect(() => { home.current = null; fly.current = null }, [apart])
+
+  // zoom buttons and preset angles: about the current target, flown smoothly like every other camera move
+  useEffect(() => {
+    if (!p.cam || !controls) return
+    const t = (fly.current?.target ?? controls.target).clone()
+    const off = (fly.current?.pos ?? camera.position).clone().sub(t)
+    const { cmd } = p.cam
+    if (cmd === 'in' || cmd === 'out') off.multiplyScalar(cmd === 'in' ? 0.7 : 1 / 0.7)
+    else off.copy(new THREE.Vector3(...VIEWS[cmd].dir).normalize().multiplyScalar(off.length()))
+    fly.current = { target: t, pos: t.clone().add(off) }
+  }, [p.cam])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // list view: the normal take-apart plays first, then the parts lay themselves out on the floor (gr 0 -> 1)
   // and the camera flies up over them. Putting together runs it backwards.
@@ -490,7 +521,7 @@ export function Stand(p: Props) {
 
   // hide switches: each group lifts up off the stand and fades out (0 shown .. 1 hidden)
   const hideMeshes = useMemo(() => {
-    const by = { tv: [], console: [], pc: [], brackets: [] } as Record<HideGroup, THREE.Mesh[]>
+    const by = Object.fromEntries(Object.keys(HIDE_GROUPS).map(g => [g, []])) as unknown as Record<HideGroup, THREE.Mesh[]>
     model.root.traverse(o => {
       const m = o as THREE.Mesh
       if (!m.isMesh) return
@@ -499,11 +530,11 @@ export function Stand(p: Props) {
     })
     return { by, all: new Set(Object.values(by).flat()) }
   }, [model])
-  const HEIGHT_MOVERS = ['tv', 'hanger_l', 'hanger_r', 'vesa_knobs', 'lock_knobs', 'crossbar', 'lower_rail', 'pc_shelf', 'itx_pc']
+  const HEIGHT_MOVERS = ['tv', 'hanger_l', 'hanger_r', 'vesa_knobs', 'lock_knobs', 'crossbar', 'lower_rail', 'pc_shelf', 'itx_pc', 'std_plate', 'std_bolts', 'std_arms', 'std_tv_bolts']
   const heightMeshes = useMemo(() => model.parts.map(q => q.o).filter(o => HEIGHT_MOVERS.includes(o.name)), [model])   // eslint-disable-line react-hooks/exhaustive-deps
   const heightNow = useRef({ v: p.dz / 1000 })
   const tagRefs = useRef<(HTMLSpanElement | null)[]>([])
-  const hideAnim = useRef<Record<HideGroup, number>>({ tv: 0, console: 0, pc: 0, brackets: 0 })
+  const hideAnim = useRef(Object.fromEntries(Object.keys(HIDE_GROUPS).map(g => [g, p.hidden.includes(g as HideGroup) ? 1 : 0])) as Record<HideGroup, number>)   // start as asked: no fade on load
 
   // detail view: only the isolated part is shown
   useEffect(() => {
@@ -621,7 +652,7 @@ export function Stand(p: Props) {
         head.addScaledVector(g.axis, out * (g.L + 0.012))
         const q = new THREE.Quaternion().setFromUnitVectors(UP, g.axis)
           .multiply(new THREE.Quaternion().setFromAxisAngle(UP, out * 8 * Math.PI))
-        const placed = head.addScaledVector(g.axis, -(g.L / 2 + 0.004))   // model origin = shank centre
+        const placed = head.addScaledVector(g.axis, -(g.L / 2 + g.hh / 2))   // model origin = shank centre
         if (st <= 0.5) { obj.position.copy(placed); obj.quaternion.copy(q) }
         else {
           const b = ease((st - 0.5) / 0.5)
@@ -749,7 +780,7 @@ export function Stand(p: Props) {
           }}
           onPointerOut={() => p.onHover(null)}
           onClick={e => { e.stopPropagation(); if (e.delta <= 5) p.onScrew(i) }}>
-          <ScrewModel len={screwLength(s.size)} active={i === activeScrew}
+          <ScrewModel len={screwLength(s.size)} size={s.size} active={i === activeScrew}
             heat={p.heat ? heatColor(screwStress(data.stress, s.name)?.util ?? 0) : undefined} />
         </group>
       ))}

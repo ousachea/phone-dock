@@ -110,6 +110,9 @@ cable_channel = steel(box(640, _cy1 - _cy0, 1.5, at=(0, (_cy0 + _cy1) / 2, 503.7
   | add(box(640, 20, 1.5, at=(0, _cy0 + 10, 547.7 - 0.75)))
   | add(box(640, 1.5, 64.7, at=(0, _cy1 - 0.75, 503 + 32.35)))
   | cut(cyl(1.9, 10, segs=16, at=[(-285, _cy0 + 10, 547), (-95, _cy0 + 10, 547), (95, _cy0 + 10, 547), (285, _cy0 + 10, 547)])))   # 4 screw holes in the top flange, under the board's pilot holes
+# 4 pan-head wood screws (No. 6 × 12 mm) up through the channel's top flange into the walnut board's pilot holes
+channel_screws = steel(cyl(3.75, 2.2, segs=20, at=[(-285, _cy0 + 10, 546.2 - 1.1), (-95, _cy0 + 10, 546.2 - 1.1), (95, _cy0 + 10, 546.2 - 1.1), (285, _cy0 + 10, 546.2 - 1.1)])
+  | add(cyl(1.2, 9, segs=12, at=[(-285, _cy0 + 10, 546.2 + 4.5), (-95, _cy0 + 10, 546.2 + 4.5), (95, _cy0 + 10, 546.2 + 4.5), (285, _cy0 + 10, 546.2 + 4.5)])))   # shank, inside the pilot hole
 _bx = px - rt - 8                         # board half-width: 8 mm short of the posts (cables run up there)
 tray = box(2 * _bx, 380, _wt, at=(0, yp - 70, _tb + _wt / 2)) | bevel(vertical, 12, segs=4)
   | cut(cyl(1.5, 14, segs=16, at=[(-300, _fy0 + 12, _tb + 5), (300, _fy0 + 12, _tb + 5), (-300, _fy0 + 38, _tb + 5), (300, _fy0 + 38, _tb + 5)]))   # 4 blind pilot holes, 12 deep: T-bar screws
@@ -121,7 +124,7 @@ tray = box(2 * _bx, 380, _wt, at=(0, yp - 70, _tb + _wt / 2)) | bevel(vertical, 
 # crossbar and lower rail: 40 x 6 stainless flat bar on edge, sitting INSIDE each post, in the 7 mm slot
 # between its front and back tube, and clamped there. ONE M8 x 110 through-bolt per end goes through the bar, both frame tubes and the slotted
 # angle (and, on the lower rail, the PC shelf's ear) into an M8 flange nut.
-crossbar = stainless(box(xl, Ft, Fh, at=(0, yb, zx)) | cut(cyl(4.25, 20, axis="y", segs=20, at=[(-px, yb, zx), (px, yb, zx)])))   # Ø8.5 bolt holes, 21.2 mm from each end
+crossbar = stainless(box(xl, Ft, Fh, at=(0, yb, zx)) | cut(cyl(4.25, 20, axis="y", segs=20, at=[(-px, yb, zx), (px, yb, zx), (-250, yb, zx), (250, yb, zx)])))   # Ø8.5 bolt holes, 21.2 mm from each end; 2 more at ±250 for a standard TV wall plate
 
 # hangers: formed 40 x 6 flat bar. The plate stays in front of the posts (the TV bolts to its VESA slots); a
 # J-hook at the top reaches back over the crossbar into the post slot, and a J at the bottom tucks under the
@@ -274,7 +277,7 @@ _py0 = 17                               # (PC position reference)
 _pw = 2 * (px - rt - 12.5) + 2                 # shelf width = console tray width
 # Lower rail: 40 x 6 stainless flat bar on edge, 842 mm, the same as the crossbar: inside both posts, in the
 # slot between the tubes, one M8 x 110 through-bolt per end.
-lower_rail = stainless(box(xl, Ft, Fh, at=(0, yb, zl)) | cut(cyl(4.25, 20, axis="y", segs=20, at=[(-px, yb, zl), (px, yb, zl)])))   # Ø8.5 bolt holes, 21.2 mm from each end
+lower_rail = stainless(box(xl, Ft, Fh, at=(0, yb, zl)) | cut(cyl(4.25, 20, axis="y", segs=20, at=[(-px, yb, zl), (px, yb, zl), (-250, yb, zl), (250, yb, zl)])))   # the same bar as the crossbar (same holes)
 # PC shelf: a separate folded 2 mm stainless tray (734 x 260, vented, 17 mm lips) between the posts, behind the
 # lower rail. Its front edge folds up and over the top of the rail into a hook, so it just hangs on the rail: no
 # screws. The hangers' lock knobs go up through slots in its floor into square nuts, which also hold it down.
@@ -349,3 +352,28 @@ cable_straps = _ring(375.8, 390.2, 112.3, 126.7, 690) | add(_ring(375.8, 390.2, 
   | add(_ring(368.8, 383.2, 112.3, 119.7, 870)) | add(_ring(368.8, 383.2, 112.3, 119.7, 925))
   | mat("velcro", color=(0.12, 0.12, 0.13), roughness=0.9)
 floor = box(1800, 1600, 10, z0=-10, at=(0, 0, -5)) | mat("floor", color=(0.86, 0.85, 0.82), roughness=0.9)
+
+# ---- option: a standard store-bought TV mount instead of the hangers (the viewer shows one or the other) ----
+# A universal flat wall-mount kit for 32-65" TVs: a wall plate and two TV arms. The wall plate bolts to the front of
+# the crossbar with 2 x M8 bolts (the bar's spare holes at x ±250) and its lower edge rests on the lower rail. The
+# arms screw to the TV's VESA holes on the kit's spacers and hook over the plate's top lip. The TV sits where it
+# does on the hangers.
+def black(m) = m | mat("black_steel", color=(0.08, 0.08, 0.09), metallic=0.3, roughness=0.6)
+_wt0 = zx + Fh / 2 + 10                  # plate top lip (10 mm above the crossbar)
+std_plate = black(box(680, 2, _wt0 - (zx - 32), at=(0, 46, (_wt0 + zx - 32) / 2))
+  | add(box(680, 12.5, 2, at=(0, 39.25, _wt0 - 1)))
+  | add(box(680, 2, 6, at=(0, 34, _wt0 + 2)))
+  | add(box(680, 12.5, 2, at=(0, 39.25, zx - 31)))
+  | add(box(680, 2, 24, at=(0, 46, zl - 6)))
+  | add(box(680, 12.5, 2, at=(0, 39.25, zl - 17)))
+  | add(box(30, 2, (zx - 32) - (zl + 6) + 4, at=[(-320, 46, ((zx - 32) + (zl + 6)) / 2), (320, 46, ((zx - 32) + (zl + 6)) / 2)]))
+  | cut(cyl(4.5, 10, axis="y", segs=20, at=[(-250, 46, zx), (250, 46, zx)])))
+std_bolts = steel(cyl(7.5, 5.5, axis="y", segs=6, at=[(-250, 42.25, zx), (250, 42.25, zx)])
+  | add(cyl(4, 14.5, axis="y", segs=16, at=[(-250, 52.25, zx), (250, 52.25, zx)]))
+  | add(cyl(7.5, 6.5, axis="y", segs=6, at=[(-250, 56.25, zx), (250, 56.25, zx)])))
+def _arm(x) = box(25, 8, _wt0 + 6 - (zl - 14), at=(x, 27, (_wt0 + 6 + zl - 14) / 2))
+  | add(box(25, 16, 4, at=(x, 31, _wt0 + 8)))
+  | add(box(25, 3, 10, at=(x, 37.5, _wt0 + 5)))
+std_arms = black(_arm(-150) | add(_arm(150))
+  | add(cyl(7, 40, axis="y", segs=20, at=[(-150, 3, zc + 150), (150, 3, zc + 150), (-150, 3, zc - 150), (150, 3, zc - 150)])))
+std_tv_bolts = black(cyl(6.5, 5, axis="y", segs=6, at=[(-150, 33.5, zc + 150), (150, 33.5, zc + 150), (-150, 33.5, zc - 150), (150, 33.5, zc - 150)]))

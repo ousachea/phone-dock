@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Drill, PartInfo, PartRow, Screw } from './types'
 import { cm, toCm } from './units'
+import { capHead } from './hardware'
 
 interface Props {
   part: PartInfo | null
@@ -43,7 +44,7 @@ export function InspectPanel(p: Props) {
           <h2 id="insp-h">Screw {activeScrew! + 1}: {s.name}</h2>
           <dl>
             <dt>Screw</dt><dd>{s.size} socket cap, stainless A2</dd>
-            <dt>Head</dt><dd>Ø1.3 × 0.8 cm, 6 mm hex socket (6 mm Allen key)</dd>
+            <dt>Head</dt><dd>Ø{capHead(s.size).d / 10} × {capHead(s.size).h / 10} cm, {capHead(s.size).key} mm hex socket ({capHead(s.size).key} mm Allen key)</dd>
             <dt>Threads into</dt><dd>{toCm(s.into)}</dd>
             <dt>Clamps</dt><dd>{s.clamps.map(partLabel).join(' + ')}</dd>
             <dt>Tighten</dt><dd>{s.torque} (a guide: check the nut maker's rating)</dd>

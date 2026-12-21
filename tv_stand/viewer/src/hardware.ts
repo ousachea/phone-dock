@@ -4,6 +4,10 @@ import type { Screw, Vec3 } from './types'
 export const toViewer = (p: Vec3): [number, number, number] => [p[0] / 1000, p[2] / 1000, -p[1] / 1000]
 
 export const screwLength = (size: string) => Number(size.split('×')[1]) || 16
+/** thread diameter in mm (M6 → 6); M8 when the size doesn't say */
+export const screwDia = (size: string) => Number(/M(\d+)/.exec(size)?.[1]) || 8
+/** socket cap head (ISO 4762): diameter, height, and the Allen key that turns it, in mm */
+export const capHead = (size: string) => ({ 5: { d: 8.5, h: 5, key: 4 }, 6: { d: 10, h: 6, key: 5 }, 8: { d: 13, h: 8, key: 6 }, 10: { d: 16, h: 10, key: 8 } } as const)[screwDia(size) as 5 | 6 | 8 | 10] ?? { d: 13, h: 8, key: 6 }
 
 /** screws grouped by size, longest first */
 export function bySize(screws: Screw[]) {
@@ -35,5 +39,7 @@ export function nutCounts(screws: Screw[]) {
   return {
     clinch: screws.filter(s => s.into.includes('clinch nut')).length,
     rivet: screws.filter(s => s.into.includes('rivet nut')).length,
+    /** thread size of the rivet nuts, e.g. M6 */
+    rivetSize: `M${screwDia(screws.find(s => s.into.includes('rivet nut'))?.size ?? 'M8')}`,
   }
 }

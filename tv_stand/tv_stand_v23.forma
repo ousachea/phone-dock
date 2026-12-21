@@ -1,0 +1,48 @@
+units("mm")
+def paint(m) = m | mat("frame_paint", color=(0.09, 0.09, 0.10), metallic=0.35, roughness=0.55)
+def black(m) = m | mat("black_steel", color=(0.08, 0.08, 0.09), metallic=0.3, roughness=0.6)
+def walnut(m) = m | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
+def ring(r) = [(r * cos(2 * pi * i / 32), r * sin(2 * pi * i / 32)) for i in range(32)]
+# a 2-inch swivel caster with a brake: top plate at height zt
+def caster1(x, y, zt) = cyl(22, 4, segs=32, at=(x, y, zt - 2))
+  | add(cyl(15, 8, segs=32, at=(x, y, zt - 8)))
+  | add(box(34, 30, (zt - 12) / 2 + 4, at=(x, y + 8, zt - 12 - ((zt - 12) / 2 + 4) / 2 + 2)) | cut(box(24, 40, zt, at=(x, y + 8, (zt - 12) / 2 - 6))))
+  | add(cyl((zt - 12) / 2 - 1, 20, axis="x", segs=40, at=(x, y + 8, (zt - 12) / 2 - 1)))
+# a store-bought universal flat TV wall-mount kit: wall plate (zt: top lip, zb: bottom edge, web front at y0)
+# and two arms on the TV's VESA 300 holes (TV centre zc), on spacers down to the TV back at ytv
+def plate(y0, zt, zb, w) = box(w, 2, zt - zb, at=(0, y0 + 1, (zt + zb) / 2))
+  | add(box(w, 12.5, 2, at=(0, y0 - 5.75, zt - 1)))
+  | add(box(w, 2, 6, at=(0, y0 - 11, zt + 2)))
+  | add(box(w, 12.5, 2, at=(0, y0 - 5.75, zb + 1)))
+def arm(x, y0, zt, zb) = box(25, 8, zt + 6 - zb, at=(x, y0 - 18, (zt + 6 + zb) / 2))
+  | add(box(25, 16, 4, at=(x, y0 - 14, zt + 8)))
+  | add(box(25, 3, 10, at=(x, y0 - 7.5, zt + 5)))
+def arms(y0, zt, zb, zc, ytv) = arm(-150, y0, zt, zb) | add(arm(150, y0, zt, zb))
+  | add(cyl(7, y0 - 22 - ytv, axis="y", segs=20, at=[(-150, (y0 - 22 + ytv) / 2, zc + 150), (150, (y0 - 22 + ytv) / 2, zc + 150), (-150, (y0 - 22 + ytv) / 2, zc - 150), (150, (y0 - 22 + ytv) / 2, zc - 150)]))
+
+# ---- v23: A-frame TV stand with a walnut cabinet ----
+# Each side is two bent Ø32 x 2 mm steel tubes: a front frame (post + front leg) and a back leg whose straight top
+# sits behind the post and bolts to it (2 x M6), making an inverted Y, standing on a walnut foot bar with two casters. Between the sides: a
+# lower tube, a walnut back panel that carries a store-bought TV wall-mount kit, and an open walnut cabinet
+# with a glass-fronted lower shelf and a power strip set into its top.
+front_frame_l = paint(sweep(ring(16), [(-470, 0.00, 1175.00), (-470, 0.00, 729.64), (-470, -0.24, 722.41), (-470, -0.95, 715.21), (-470, -2.14, 708.07), (-470, -3.79, 701.02), (-470, -5.90, 694.10), (-470, -8.46, 687.33), (-470, -11.46, 680.75), (-470, -14.89, 674.37), (-470, -200.11, 355.63), (-470, -203.54, 349.25), (-470, -206.54, 342.67), (-470, -209.10, 335.90), (-470, -211.21, 328.98), (-470, -212.86, 321.93), (-470, -214.05, 314.79), (-470, -214.76, 307.59), (-470, -215.00, 300.36), (-470, -215.00, 95.00)]))
+back_leg_l = paint(sweep(ring(16), [(-470, 32.30, 800.00), (-470, 32.30, 674.05), (-470, 32.54, 666.82), (-470, 33.25, 659.62), (-470, 34.44, 652.48), (-470, 36.09, 645.43), (-470, 38.20, 638.51), (-470, 40.76, 631.75), (-470, 43.76, 625.16), (-470, 47.19, 618.79), (-470, 200.11, 355.63), (-470, 203.54, 349.25), (-470, 206.54, 342.67), (-470, 209.10, 335.90), (-470, 211.21, 328.98), (-470, 212.86, 321.93), (-470, 214.05, 314.79), (-470, 214.76, 307.59), (-470, 215.00, 300.36), (-470, 215.00, 95.00)]))
+foot_l = walnut(box(60, 540, 40, at=(-470, 0, 75)) | bevel(vertical, 8, segs=3))
+front_frame_r = paint(sweep(ring(16), [(470, 0.00, 1175.00), (470, 0.00, 729.64), (470, -0.24, 722.41), (470, -0.95, 715.21), (470, -2.14, 708.07), (470, -3.79, 701.02), (470, -5.90, 694.10), (470, -8.46, 687.33), (470, -11.46, 680.75), (470, -14.89, 674.37), (470, -200.11, 355.63), (470, -203.54, 349.25), (470, -206.54, 342.67), (470, -209.10, 335.90), (470, -211.21, 328.98), (470, -212.86, 321.93), (470, -214.05, 314.79), (470, -214.76, 307.59), (470, -215.00, 300.36), (470, -215.00, 95.00)]))
+back_leg_r = paint(sweep(ring(16), [(470, 32.30, 800.00), (470, 32.30, 674.05), (470, 32.54, 666.82), (470, 33.25, 659.62), (470, 34.44, 652.48), (470, 36.09, 645.43), (470, 38.20, 638.51), (470, 40.76, 631.75), (470, 43.76, 625.16), (470, 47.19, 618.79), (470, 200.11, 355.63), (470, 203.54, 349.25), (470, 206.54, 342.67), (470, 209.10, 335.90), (470, 211.21, 328.98), (470, 212.86, 321.93), (470, 214.05, 314.79), (470, 214.76, 307.59), (470, 215.00, 300.36), (470, 215.00, 95.00)]))
+foot_r = walnut(box(60, 540, 40, at=(470, 0, 75)) | bevel(vertical, 8, segs=3))
+caster = caster1(-470, -245, 55) | add(caster1(470, -245, 55)) | add(caster1(-470, 245, 55)) | add(caster1(470, 245, 55))
+  | mat("caster", color=(0.12, 0.12, 0.13), roughness=0.6)
+lower_bar = paint(cyl(12, 908, axis="x", segs=32, at=(0, 215, 150)))
+back_panel = walnut(box(940, 18, 440, at=(0, 25, 1040)))
+tv_plate = black(plate(14, 1250, 880, 600))
+tv_arms = black(arms(14, 1250, 890, 1080, -30.0))
+_cab = box(908, 400, 260, at=(0, 0, 430)) | bevel(vertical, 4, segs=2)
+cabinet = walnut(_cab | cut(box(872, 400, 224, at=(0, -19, 430)))
+  | add(box(872, 382, 18, at=(0, -9, 430)))
+  | cut(box(304, 54, 40, at=(150, 160, 550))))
+cabinet_glass = box(872, 5, 103, at=(0, -190, 369.5)) | mat("glass", color=(0.55, 0.62, 0.66), alpha=0.35, roughness=0.05)
+power_strip = box(300, 50, 22, at=(150, 160, 549)) | add(box(40, 30, 2, at=[(70, 160, 561), (150, 160, 561), (230, 160, 561)]))
+  | mat("power_strip", color=(0.1, 0.1, 0.11), roughness=0.5)
+console = box(390, 260, 104, at=(-180, -40, 612)) | bevel(vertical, 12, segs=4) | mat("console", color=(0.92, 0.92, 0.93), roughness=0.4)
+tv = box(1232, 25, 714, at=(0, -42.5, 1080)) | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)

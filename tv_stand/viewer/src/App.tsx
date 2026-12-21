@@ -4,7 +4,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { HEAT_GRADIENT, heatColor, stressText } from './heat'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Stand, type HideGroup, FINISHES, type Finish } from './Stand'
+import { Stand, type HideGroup, FINISHES, type Finish, VIEWS, type CamCmd, HIDE_GROUPS } from './Stand'
 import { TiltPanel } from './TiltPanel'
 import { InspectPanel } from './InspectPanel'
 import { PartsList } from './PartsList'
@@ -12,7 +12,7 @@ import { lineup, toViewer } from './hardware'
 import { cm, toCm } from './units'
 import { Icon } from './Icon'
 import { Room } from './Room'
-import { VERSIONS, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
+import { VERSIONS, STYLES, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
 
 /** Metal needs something to reflect, or it renders near-black. Built locally, so no HDR download. */
 function RoomEnv() {
@@ -42,7 +42,19 @@ function initialAnim() {
 
 
 export default function App() {
-  const [ver, setVer] = useState<string>(VERSIONS[0])
+  const [ver, setVer] = useState<string>(verFromHash)
+  // each style has its own URL (#cabinet); older stainless versions use their id (#v21)
+  useEffect(() => {
+    const h = '#' + (STYLES[ver] ? STYLES[ver][0].toLowerCase() : ver)
+    if (location.hash !== h) history.pushState(null, '', h)
+    document.title = `${STYLES[ver]?.[1] ?? `Stainless rolling stand (${ver})`} · 55" rolling TV stand`
+  }, [ver])
+  useEffect(() => {
+    const on = () => setVer(verFromHash())
+    addEventListener('popstate', on)
+    return () => removeEventListener('popstate', on)
+  }, [])
+  const style = STYLES[ver] ? ver : 'v22'   // earlier versions all belong to the stainless style
   const [raw, setData] = useState<ModelData | null>(null)
   const [hIdx, setHIdx] = useState(0)
   const [room, setRoom] = useState(true)
@@ -64,18 +76,24 @@ export default function App() {
   const [showScrews, setShowScrews] = useState(false)
   const [rows, setRows] = useState<PartRow[]>([])
   const [heat, setHeat] = useState(false)
-  const [optsOpen, setOptsOpen] = useState(false)   // phones: the options fold away behind one button
+  const [cam, setCam] = useState<{ cmd: CamCmd; n: number } | null>(null)
+  const camGo = (cmd: CamCmd) => setCam(c => ({ cmd, n: (c?.n ?? 0) + 1 }))
+  const [optsOpen, setOptsOpen] = useState(false)
+  const [mount, setMount] = useState<'hangers' | 'standard'>('hangers')
+  const offMount: HideGroup = mount === 'standard' ? 'mount_hangers' : 'mount_std'
+  const stageHidden = useMemo(() => [...hidden, offMount], [hidden, offMount])   // phones: the options fold away behind one button
   const [finish, setFinish] = useState<Finish>('stainless')
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
-  const screws = data?.screws ?? []
+  const screws = useMemo(() => (data?.screws ?? []).filter(s => !(mount === 'standard' && s.clamps.some(c => c.startsWith('hanger_')))), [data, mount])
+  const shownRows = useMemo(() => rows.filter(r => !r.names?.every(n => HIDE_GROUPS[offMount].includes(n))), [rows, offMount])
 
   const closeInspect = useCallback(() => { setSelected(null); setActiveScrew(null); setFocus(null); setIsolated(null) }, [])
 
   useEffect(() => {
     let live = true
     setData(null); setHIdx(0); setError(null); setTilt(0); setTiltOpen(false); setHover(null); closeInspect()
-    fetch(`${import.meta.env.BASE_URL}models/${ver}.json`)
+    fetch(`${import.meta.env.BASE_URL}models/${ver}.json?v=${import.meta.env.VITE_BUILD}`)
       .then(r => { if (!r.ok) throw new Error(`${r.status} loading ${ver}.json`); return r.json() })
       .then((d: ModelData) => { if (live) setData(d) })
       .catch((e: Error) => { if (live) setError(e.message) })
@@ -129,7 +147,7 @@ export default function App() {
           {data && (
             <Stand key={ver} ver={ver} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
-              isolated={isolated} room={room} hidden={hidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress} finish={finish}
+              isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress} finish={finish} cam={cam} mount={mount}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
               onParts={setRows} />
           )}
@@ -137,13 +155,25 @@ export default function App() {
       </Canvas>
 
       <header className="bar">
-        <div className="field">
-          <Icon name="layers" />
-          <label htmlFor="ver">Version</label>
-          <select id="ver" value={ver} onChange={e => setVer(e.target.value)}>
-            {VERSIONS.map(v => <option key={v} value={v}>{v}{v === VERSIONS[0] ? ' (latest)' : ''}</option>)}
-          </select>
+        <div className="field" role="tablist" aria-label="Stand style">
+          <Icon name="box" />
+          <span className="label">Style</span>
+          <div className="seg">
+            {Object.entries(STYLES).map(([v, [short, full]]) => (
+              <button key={v} type="button" role="tab" aria-selected={style === v} aria-pressed={style === v} title={full}
+                onClick={() => { if (style !== v) setVer(v) }}>{short}</button>
+            ))}
+          </div>
         </div>
+        {style === 'v22' && (
+          <div className="field">
+            <Icon name="layers" />
+            <label htmlFor="ver">Version</label>
+            <select id="ver" value={ver} onChange={e => setVer(e.target.value)}>
+              {VERSIONS.filter(v => v === 'v22' || !STYLES[v]).map(v => <option key={v} value={v}>{v}{v === 'v22' ? ' (latest)' : ''}</option>)}
+            </select>
+          </div>
+        )}
         {raw?.heights && (
           <div className="field" role="group" aria-labelledby="height-label">
             <Icon name="height" />
@@ -158,9 +188,21 @@ export default function App() {
             </div>
           </div>
         )}
+        {data?.specs.std_plate && (
+          <div className="field" role="group" aria-labelledby="mount-label">
+            <Icon name="box" />
+            <span id="mount-label" className="label">TV mount</span>
+            <div className="seg">
+              {([['hangers', 'Hangers', 'The custom stainless hangers'], ['standard', 'Standard', 'A store-bought universal flat wall-mount kit']] as const).map(([k, label, title]) => (
+                <button key={k} type="button" aria-pressed={mount === k} title={title}
+                  onClick={() => { if (k !== mount) { closeInspect(); setMount(k) } }}>{label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {data && rows.length > 0 && (
           <div className="stats" aria-label="Build totals">
-            <span><Icon name="box" /><b>{rows.reduce((n, r) => n + (r.extra ? 0 : r.qty), 0)}</b> parts</span>
+            <span><Icon name="box" /><b>{shownRows.reduce((n, r) => n + (r.extra ? 0 : r.qty), 0)}</b> parts</span>
             {screws.length > 0 && <>
               <span><Icon name="screw" /><b>{screws.length}</b> screws ({new Set(screws.map(sc => sc.size)).size} sizes)</span>
               <span><Icon name="wrench" />{data.tools ?? '1 Allen key'}</span>
@@ -183,10 +225,10 @@ export default function App() {
 
       {inspecting ? (
         <InspectPanel part={selected?.userData.info as PartInfo ?? null} partName={selected?.userData.name ?? null}
-          screws={screws} activeScrew={activeScrew} partLabel={partLabel} isolated={!!isolated} rows={rows} drill={data?.drill?.[selected?.userData.name ?? ''] ?? null}
+          screws={screws} activeScrew={activeScrew} partLabel={partLabel} isolated={!!isolated} rows={shownRows} drill={data?.drill?.[selected?.userData.name ?? ''] ?? null}
           onScrew={selectScrew} onBack={backToPart} onClose={closeInspect} onShowAll={showAll} onIsolate={() => selected && isolatePart(selected)} />
       ) : apart && listOpen && (
-        <PartsList rows={rows} screws={screws} boltsSpec={data?.specs.bolts ? toCm(data.specs.bolts[1]) : null}
+        <PartsList rows={shownRows} screws={screws} boltsSpec={data?.specs.bolts ? toCm(data.specs.bolts[1]) : null}
           onScrew={selectScrew} onClose={() => setListOpen(false)} />
       )}
 
@@ -218,7 +260,7 @@ export default function App() {
         <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
           <Icon name="eye" /><span>Hide</span>
           <div className="seg">
-            {([['tv', 'TV', 'the TV'], ['console', 'Console', 'the console tray'], ['pc', 'PC', 'the PC and its shelf'], ['brackets', 'Brackets', 'the device brackets']] as const).map(([g, label, full]) => (
+            {([['tv', 'TV', 'the TV'], ['console', 'Console', 'the console tray'], ['pc', 'PC', 'the PC and its shelf'], ['brackets', 'Brackets', 'the device brackets']] as const).filter(([g]) => g === 'tv' || g === 'console' || rows.some(r => r.names?.some(n => HIDE_GROUPS[g].includes(n)))).map(([g, label, full]) => (
               <button key={g} type="button" aria-pressed={hidden.includes(g)} title={`Hide ${full}`} aria-label={`Hide ${full}`} onClick={() => toggleHide(g)}>{label}</button>
             ))}
           </div>
@@ -241,6 +283,14 @@ export default function App() {
         </button>
       </div>
 
+      <div className="camtools" role="toolbar" aria-label="Camera">
+        {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map(k => (
+          <button key={k} type="button" onClick={() => camGo(k)}>{VIEWS[k].label}</button>
+        ))}
+        <span className="sep" aria-hidden="true" />
+        <button type="button" className="zoom" aria-label="Zoom out" title="Zoom out" onClick={() => camGo('out')}><Icon name="minus" /></button>
+        <button type="button" className="zoom" aria-label="Zoom in" title="Zoom in" onClick={() => camGo('in')}><Icon name="plus" /></button>
+      </div>
       {!selected && !apart && (
         <div className="finishbar" role="group" aria-label="Frame colour">
           <span>Frame colour</span>

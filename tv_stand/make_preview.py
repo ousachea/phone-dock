@@ -213,6 +213,11 @@ V22 = {**{k: v for k, v in V21.items() if k not in ("leg_conduit", "cable_channe
     "vesa_knobs": ("VESA knob screw", "Stock M8 star-knob screw (Ø28 knob), 4 in total. From behind the hanger, through its VESA slot and a 12 mm spacer, into the TV's VESA insert. Turned by hand: slide it along the slot to the TV's hole height (100, 150 or 200 mm from the centre) and tighten."),
     "lock_knobs": ("Hanger lock knob", "Stock M8 × 25 star-knob screw and an M8 square nut, 2 in total. Up through the hanger's lower J and a 120 mm slot in the PC shelf floor into the nut. Loosen by hand to slide the hanger sideways to the TV's width spacing; tighten to lock it."),
     "tray_rail": ("Console tray rail", "Stock 304 stainless T-bar, 50 × 50 × 6 mm, 842 mm: the same idea as the lower rail. Its 6 mm stem runs through the slot in both posts just above the leg bend, clamped by the two bottom frame-joint screws. The top flange stops 21 mm short of each post, and the walnut board sits on it, held by 4 screws from below."),
+    "std_plate": ("Standard TV wall plate", "Option instead of the hangers: the wall plate from any universal flat TV wall-mount kit (32-65\" TVs, VESA up to 400 × 400, 600-700 mm wide). It bolts to the front of the crossbar with 2 × M8 bolts through the bar's middle holes; its lower edge rests on the lower rail. Black powder-coated steel, store-bought."),
+    "std_arms": ("Standard TV arm", "The two vertical arms from the same wall-mount kit, with its spacers. They screw to the TV's VESA holes (200, 300 or 400) and hook over the wall plate's top lip; lift the TV to take it off."),
+    "std_bolts": ("Wall plate bolt", "Stock M8 × 20 hex bolt with a nut (13 mm spanner), 2 in total: through the wall plate and the crossbar's middle holes."),
+    "std_tv_bolts": ("TV arm bolt", "The M6/M8 bolts that come with the wall-mount kit, 4 in total: through each arm and a spacer into the TV's VESA inserts."),
+    "channel_screws": ("Channel screw", "Stock stainless pan-head wood screw, No. 6 × 12 mm, 4 in total, up through the cable channel's top flange into the walnut board."),
     "tray_screws": ("Tray screw", "Stock stainless pan-head wood screw, No. 8 × 16 mm, 4 in total, up through the T-bar's flange into the walnut board."),
     "pc_shelf": ("PC shelf", "Folded 2 mm 304 stainless tray, 734 × 260 mm, vented, 17 mm lips, behind the lower rail. Its front edge folds up and over the rail's top into a 600 mm hook, so it just hangs on the rail with no screws of its own. The hangers' lock knobs go up through the slots in its floor, which also holds it down. A grommet hole lets the strip's cord through."),
 }
@@ -276,11 +281,49 @@ _ex20 = {**{k: v for k, v in _ex19.items() if not k.startswith("cable_spine")},
 _ex21 = {**{k: v for k, v in _ex20.items() if k != "cable_channel_tray"},
          "power_strip_bracket": (0, 260, 0), "modem_bracket": (0, 260, 0), "power_strip": (-200, 260, 0), "modem": (200, 260, 0),
          "router": (200, 260, 300), "cable_channel_top": (0, 200, 300), "power_cord": (0, 380, 0)}
+# v23 / v24: two more styles (gen_styles.py writes their .forma). Common parts: steel tube, walnut, a store-bought
+# universal TV wall-mount kit, 2-inch casters, M6 bolts.
+_STD_MOUNT = {
+    "tv_plate": ("TV wall plate (store-bought)", "The wall plate from any universal flat TV wall-mount kit (32-65\" TVs, VESA up to 400 × 400). Black powder-coated steel."),
+    "tv_arms": ("TV arm (store-bought)", "The kit's two vertical arms and spacers: they screw to the TV's VESA holes and hook over the plate's top lip."),
+}
+V23 = {
+    **_STD_MOUNT,
+    "caster": ("Locking caster", "2-inch (50 mm) swivel caster with a brake, plate mount (4 × M6), rated 40 kg each."),
+    "front_frame": ("Front frame", "Ø32 × 2 mm steel tube, bent, black powder coat: the post (117.5 cm tall) and the front leg in one piece. Two M6 rivet nuts in the post's front wall take the back leg's joint bolts."),
+    "back_leg": ("Back leg", "Ø32 × 2 mm steel tube, bent, black powder coat. Its straight top (16 cm) sits against the back of the post and bolts through it (2 × M6 × 65); the bottom bolts down into the foot bar."),
+    "foot": ("Walnut foot bar", "Solid walnut, 54 × 6 × 4 cm, rounded corners. The frame's two legs bolt down into it (2 × M6), and two casters screw up under its ends."),
+    "lower_bar": ("Lower tie tube", "Ø24 × 1.5 mm steel tube, 90.8 cm, black. Bolts between the two back legs (1 × M6 each end, through a welded tab)."),
+    "back_panel": ("Back panel", "Walnut-veneer board, 18 mm, 94 × 44 cm. Screwed to the back of both posts (4 × M6 into rivet nuts); the TV wall plate bolts to its front."),
+    "cabinet": ("Cabinet", "Open walnut box, 18 mm board, 90.8 × 40 × 26 cm, with a middle shelf. Its sides bolt to the legs (2 × M6 each side). A slot in the top takes the power strip."),
+    "cabinet_glass": ("Glass front", "5 mm tinted glass, 87.2 × 10.3 cm, in front of the lower shelf (slides in a groove)."),
+    "power_strip": ("Power strip", "A stock 3-outlet power strip, 30 × 5 cm, dropped into the slot in the cabinet top so it sits flush."),
+    "bolts": ("Bolts", "M6 socket cap bolts into rivet nuts and tee nuts (22), plus the 4 M8 VESA bolts from the TV mount kit. A 5 mm and a 6 mm Allen key."),
+}
+V24 = {
+    **_STD_MOUNT,
+    "caster": ("Locking caster", "2-inch (60 mm) swivel caster with a brake, plate mount (4 × M6) under a welded cap, rated 40 kg each."),
+    "front_frame": ("Front frame", "Ø28 × 2 mm steel tube, bent, black powder coat: the front leg and the post (136.5 cm tall) in one piece, with the shelf tie welded on near the bottom. Rivet nuts take the joint bolts, rails, pegboard and hanging bar."),
+    "back_leg": ("Back leg", "Ø28 × 2 mm steel tube, bent, black powder coat. Its straight top (18 cm) sits against the back of the post and bolts through it (2 × M6 × 55); the tie's end bolts to it lower down (1 × M6 × 45)."),
+    "mount_rails": ("Mounting rail", "40 × 15 mm steel bar, 68.8 cm, black, 2 in total. Bolted across the front of both posts (1 × M6 into each post), above and below the TV's VESA bolts; the TV arms hook over the top one and rest on the lower one."),
+    "tv_arms": ("TV arm (store-bought)", "The kit's two vertical arms and spacers: they screw to the TV's VESA holes and hook over the top mounting rail."),
+    "pegboard": ("Pegboard", "Black steel pegboard, 2 mm, 63.2 × 30 cm, Ø6 holes on a 25 mm grid. Hooks, a headphone hanger and a controller rest clip into it."),
+    "hang_bar": ("Hanging bar", "Ø24 mm steel tube, black, across the apex of both A-frames. The storage bag hangs from it."),
+    "storage_bag": ("Storage bag", "Fabric hanging organiser, 52 × 11 × 22 cm, with pockets; it loops over the hanging bar."),
+    "shelf": ("Shelf", "Walnut board, 18 mm, 68 × 26 cm, resting on the two side ties (screwed down from below)."),
+    "bolts": ("Bolts", "M6 socket cap bolts into rivet nuts and threaded inserts (20), plus the 4 M8 VESA bolts from the TV mount kit. A 5 mm and a 6 mm Allen key."),
+}
+
 _ex22 = {**{k: v for k, v in _ex21.items() if not k.startswith(("leg_conduit", "cable_channel", "tv_arm"))},
-         "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), 
+         "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), "channel_screws": (0, 420, 240), "std_plate": (0, -300, 300), "std_bolts": (0, 300, 300), "std_arms": (0, -520, 420), "std_tv_bolts": (0, -440, 420), 
          "cable_straps": (200, 0, 700),
          **{k + "_cable": _ex21[k] for k in ("tv", "console", "itx_pc", "modem", "router")}}
-EXPLODE = {"v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
+_ex23 = {"front_frame_l": (-300, -120, 0), "front_frame_r": (300, -120, 0), "back_leg_l": (-300, 160, 0), "back_leg_r": (300, 160, 0), "foot_l": (-300, 0, -60), "foot_r": (300, 0, -60), "caster": (0, 0, -150),
+         "lower_bar": (0, 300, 0), "back_panel": (0, 350, 200), "tv_plate": (0, -250, 250), "tv_arms": (0, -450, 400), "tv": (0, -650, 400),
+         "cabinet": (0, -500, 0), "cabinet_glass": (0, -700, 0), "power_strip": (0, 0, 300), "console": (0, -400, 350)}
+_ex24 = {"front_frame_l": (-300, -120, 0), "front_frame_r": (300, -120, 0), "back_leg_l": (-300, 160, 0), "back_leg_r": (300, 160, 0), "caster": (0, 0, -150), "mount_rails": (0, -250, 250), "tv_arms": (0, -450, 400),
+         "tv": (0, -650, 400), "pegboard": (0, -300, 100), "hang_bar": (0, -450, 0), "storage_bag": (0, -600, -100), "shelf": (0, -350, -100)}
+EXPLODE = {"v24": _ex24, "v23": _ex23, "v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
 
 # Screw points for the React viewer's inspect mode (model mm, TV at its default 1150 mm / 0° tilt).
 # Positions follow tv_stand_v15.forma's parameters.
@@ -452,7 +495,7 @@ def _heights(base, sets):
         out.append({"label": label, "dz": dz, "file": base_file if k == 0 else f"{base_file}_h{k}", "screws": sc})
     return out
 base_file = "v22"
-TOOLS = {"v22": "1 Allen key + 13 mm spanner"}
+TOOLS = {"v22": "1 Allen key + 13 mm spanner", "v23": "2 Allen keys (5 + 6 mm)", "v24": "2 Allen keys (5 + 6 mm)"}
 # Drilling sheets (v22): each drilled part's holes and the measurements to mark them out, in model mm at the
 # top TV height. The viewer draws them on the part in its detail view.
 def _v22_drill():
@@ -462,7 +505,10 @@ def _v22_drill():
         e, top, bot = L / 2, zc + 20, zc - 20
         holes = [{"pos": [sx * px, yb, zc], "axis": [0, 1, 0], "d": 8.5, "label": f"Ø0.85 cm, {c(e - px)} from the {side} end, {c(20)} from the top edge"}
                  for sx, side in ((-1, "left"), (1, "right"))]
-        dims = [{"a": [e, yf, bot - 6], "b": [px, yf, bot - 6], "text": c(e - px), "at": [e + 45, yf, bot - 6]},
+        holes += [{"pos": [sx * 250.0, yb, zc], "axis": [0, 1, 0], "d": 8.5, "label": f"Ø0.85 cm, {c(e - 250)} from the {side} end, on the centre line (for a standard TV wall plate)"}
+                  for sx, side in ((-1, "left"), (1, "right"))]
+        dims = [{"a": [-250.0, yf, top + 4], "b": [250.0, yf, top + 4], "text": f"{c(500)} (wall-plate holes)", "at": [0, yf, top + 4]},
+                {"a": [e, yf, bot - 6], "b": [px, yf, bot - 6], "text": c(e - px), "at": [e + 45, yf, bot - 6]},
                 {"a": [-e, yf, bot - 6], "b": [-px, yf, bot - 6], "text": c(e - px), "at": [-e - 45, yf, bot - 6]},
                 {"a": [px, yf, top], "b": [px, yf, zc], "text": c(20), "at": [px - 50, yf, top + 2]},
                 {"a": [-px, yf, bot - 22], "b": [px, yf, bot - 22], "text": f"{c(2 * px)} between holes"},
@@ -473,7 +519,8 @@ def _v22_drill():
             f"Cut 2 bars to {c(L)}; one becomes the crossbar, the other the lower rail (they swap freely).",
             f"Mark the centre line along the 40 mm face, {c(20)} from each edge.",
             f"Mark a hole on it {c(e - px)} in from each end ({c(2 * px)} apart, centre to centre).",
-            "Drill Ø8.5 mm through the 6 mm face at each mark (the M8 × 110 through-bolts).",
+            f"Mark 2 more holes on the centre line, {c(e - 250)} in from each end ({c(500)} apart): for the standard TV wall-mount plate. Drill them on both bars so the bars stay the same.",
+            "Drill Ø8.5 mm through the 6 mm face at each mark (the M8 × 110 through-bolts at the ends, M8 × 20 plate bolts in the middle).",
             "Deburr both sides."], "holes": holes, "dims": dims}
     jb, ftop = 525.0, 547.7
     e, fe = L / 2, 378.3                                  # bar end; flange end after the cut-back
@@ -629,7 +676,7 @@ def _v22_drill():
             "Deburr everything."], "holes": t_holes, "dims": t_dims},
     }
 DRILL = {"v22": _v22_drill()}
-QTY = {"v22": {"tray_screws": 4, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
+QTY = {"v23": {"caster": 4, "tv_arms": 2}, "v24": {"caster": 4, "tv_arms": 2, "mount_rails": 2}, "v22": {"tray_screws": 4, "channel_screws": 4, "std_bolts": 2, "std_tv_bolts": 4, "std_arms": 2, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
 def _v22_screws():
     out = []
     for sc in _v21_screws():
@@ -653,13 +700,77 @@ def _v22_screws():
                   "job": ("Clamps the lower rail inside the post, between the front and back tube. The PC shelf hooks over the rail."
                           if rail else "Clamps the flat bar inside the post, between the front and back tube.")}   # bars in the post slot
         out.append(sc)
+    # the hanger lock knobs last: the viewer drops them when the standard TV mount is chosen, and the rest keep their numbers
+    return [sc for sc in out if not sc["name"].startswith("Hanger lock")] + [sc for sc in out if sc["name"].startswith("Hanger lock")]
+def _sc(name, pos, axis, size, into, clamps, job, torque="about 6 N·m"):
+    return {"name": name, "pos": list(pos), "axis": list(axis), "size": size, "into": into, "clamps": clamps, "job": job, "torque": torque}
+
+
+def _v23_screws():
+    """A-frame with cabinet. axis: the way the screw comes out (head side)."""
+    out = []
+    for sd, x in (("left", -470.0), ("right", 470.0)):
+        s1 = 1 if x > 0 else -1
+        f, b, fr = f"front_frame_{sd[0]}", f"back_leg_{sd[0]}", f"foot_{sd[0]}"
+        for z in (775.0, 700.0):
+            out.append(_sc(f"Leg joint bolt ({sd}, {'upper' if z > 740 else 'lower'})", (x, 51.6, z), (0, 1, 0), "M6 × 65", "A rivet nut in the post's front wall",
+                           [b, f], "From behind, through the back leg's straight top and the post: joins the two halves of the side frame."))
+        for end, y in (("front", -215.0), ("back", 215.0)):
+            out.append(_sc(f"Foot bolt ({sd}, {end})", (x, y, 52.0), (0, 0, -1), "M6 × 50", "A rivet nut in the leg's welded end cap",
+                           [fr, f if end == "front" else b], "Up through the walnut foot bar into the leg end: holds the frame down on its foot."))
+        for z in (1140.0, 900.0):
+            out.append(_sc(f"Back panel bolt ({sd}, {'upper' if z > 1000 else 'lower'})", (x, 37.0, z), (0, 1, 0), "M6 × 30", "A rivet nut in the post",
+                           ["back_panel", f], "From behind, through the back panel into the post: the panel ties the two sides together and carries the TV."))
+        for end, y in (("front", -127.8), ("back", 127.8)):
+            out.append(_sc(f"Cabinet bolt ({sd}, {end})", (s1 * 433.0, y, 480.0), (-s1, 0, 0), "M6 × 40", "A rivet nut in the leg",
+                           ["cabinet", f if end == "front" else b], "From inside the cabinet's top shelf, through its side wall into the leg."))
+        out.append(_sc(f"Tie tube bolt ({sd})", (s1 * 489.0, 215.0, 150.0), (s1, 0, 0), "M6 × 45", "A rivet nut in the tie tube's end plug",
+                       ["lower_bar", b], "From outside, through the back leg into the end of the lower tie tube."))
+    for z in (1180.0, 950.0):
+        for x in (-250.0, 250.0):
+            out.append(_sc(f"Wall plate bolt ({'left' if x < 0 else 'right'}, {'upper' if z > 1000 else 'lower'})", (x, 11.0, z), (0, -1, 0), "M6 × 30",
+                           "A tee nut in the back of the panel", ["tv_plate", "back_panel"], "Through the TV wall plate into the back panel."))
+    for z in (1230.0, 930.0):
+        for x in (-150.0, 150.0):
+            out.append(_sc(f"TV arm bolt ({'left' if x < 0 else 'right'}, {'upper' if z > 1000 else 'lower'})", (x, 4.0, z), (0, 1, 0), "M8 × 40",
+                           "The TV's VESA insert", ["tv_arms", "tv"], "Through the arm and its spacer into the back of the TV (VESA 300).", "snug, about 5 N·m"))
     return out
-SCREWS = {"v15": _v15_screws(), "v16": _v16_screws(), "v17": _v17_screws(), "v18": _v17_screws(400), "v19": _v19_screws(), "v20": _v20_screws(), "v21": _v21_screws(), "v22": _v22_screws()}
+
+
+def _v24_screws():
+    out = []
+    for sd, x in (("left", -330.0), ("right", 330.0)):
+        s1 = 1 if x > 0 else -1
+        f, b = f"front_frame_{sd[0]}", f"back_leg_{sd[0]}"
+        for z in (710.0, 650.0):
+            out.append(_sc(f"Leg joint bolt ({sd}, {'upper' if z > 680 else 'lower'})", (x, 45.6, z), (0, 1, 0), "M6 × 55", "A rivet nut in the post's front wall",
+                           [b, f], "From behind, through the back leg's straight top and the post: joins the two halves of the A."))
+        out.append(_sc(f"Tie bolt ({sd})", (x, 182.0, 230.0), (0, 1, 0), "M6 × 45", "A rivet nut in the tie's end plug",
+                       [b, f], "From behind, through the back leg into the end of the tie (the tie is welded to the front leg and saddles on the back leg)."))
+        for z, which in ((1340.0, "top"), (960.0, "lower")):
+            out.append(_sc(f"Rail bolt ({sd}, {which})", (x, -32.0, z), (0, -1, 0), "M6 × 45", "A rivet nut in the post's back wall",
+                           ["mount_rails", f], f"Through the {which} mounting rail into the post."))
+        for z in (880.0, 680.0):
+            out.append(_sc(f"Pegboard screw ({sd}, {'upper' if z > 800 else 'lower'})", (x, -19.0, z), (0, -1, 0), "M6 × 12", "A rivet nut in the post",
+                           ["pegboard", f], "Through the pegboard's folded side flange into the front of the post."))
+        out.append(_sc(f"Hanging bar bolt ({sd})", (s1 * 347.0, -17.14, 560.0), (s1, 0, 0), "M6 × 30", "A rivet nut in the bar's end plug",
+                       ["hang_bar", f], "From outside, through the front leg into the end of the hanging bar."))
+        for y in (-100.0, 100.0):
+            out.append(_sc(f"Shelf screw ({sd}, {'front' if y < 0 else 'back'})", (x, y, 217.0), (0, 0, -1), "M6 × 30", "A threaded insert in the shelf",
+                           ["shelf", f], "Up through the side tie into the underside of the walnut shelf."))
+    for z in (1300.0, 1000.0):
+        for x in (-150.0, 150.0):
+            out.append(_sc(f"TV arm bolt ({'left' if x < 0 else 'right'}, {'upper' if z > 1150 else 'lower'})", (x, -25.0, z), (0, 1, 0), "M8 × 35",
+                           "The TV's VESA insert", ["tv_arms", "tv"], "Through the arm and its spacer into the back of the TV (VESA 300).", "snug, about 5 N·m"))
+    return out
+
+
+SCREWS = {"v23": _v23_screws(), "v24": _v24_screws(), "v15": _v15_screws(), "v16": _v16_screws(), "v17": _v17_screws(), "v18": _v17_screws(400), "v19": _v19_screws(), "v20": _v20_screws(), "v21": _v21_screws(), "v22": _v22_screws()}
 HEIGHTS = {"v22": _heights(SCREWS["v22"], [("TV centre 115 cm", 0), ("TV centre 111 cm", -40), ("TV centre 107 cm", -80)])}
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ver = args[0] if args else "v22"
-SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22}[ver]}
+SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24}[ver]}
 if ver in TILT:
     SPECS["tv"] = ('55" TV (mock)', "VESA 300 × 300, about 15 kg. Click it to adjust the angle.")
 if "--data" in sys.argv:

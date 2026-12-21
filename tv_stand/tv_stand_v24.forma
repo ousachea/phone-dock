@@ -1,0 +1,55 @@
+units("mm")
+def paint(m) = m | mat("frame_paint", color=(0.09, 0.09, 0.10), metallic=0.35, roughness=0.55)
+def black(m) = m | mat("black_steel", color=(0.08, 0.08, 0.09), metallic=0.3, roughness=0.6)
+def walnut(m) = m | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
+def ring(r) = [(r * cos(2 * pi * i / 32), r * sin(2 * pi * i / 32)) for i in range(32)]
+# a 2-inch swivel caster with a brake: top plate at height zt
+def caster1(x, y, zt) = cyl(22, 4, segs=32, at=(x, y, zt - 2))
+  | add(cyl(15, 8, segs=32, at=(x, y, zt - 8)))
+  | add(box(34, 30, (zt - 12) / 2 + 4, at=(x, y + 8, zt - 12 - ((zt - 12) / 2 + 4) / 2 + 2)) | cut(box(24, 40, zt, at=(x, y + 8, (zt - 12) / 2 - 6))))
+  | add(cyl((zt - 12) / 2 - 1, 20, axis="x", segs=40, at=(x, y + 8, (zt - 12) / 2 - 1)))
+# a store-bought universal flat TV wall-mount kit: wall plate (zt: top lip, zb: bottom edge, web front at y0)
+# and two arms on the TV's VESA 300 holes (TV centre zc), on spacers down to the TV back at ytv
+def plate(y0, zt, zb, w) = box(w, 2, zt - zb, at=(0, y0 + 1, (zt + zb) / 2))
+  | add(box(w, 12.5, 2, at=(0, y0 - 5.75, zt - 1)))
+  | add(box(w, 2, 6, at=(0, y0 - 11, zt + 2)))
+  | add(box(w, 12.5, 2, at=(0, y0 - 5.75, zb + 1)))
+def arm(x, y0, zt, zb) = box(25, 8, zt + 6 - zb, at=(x, y0 - 18, (zt + 6 + zb) / 2))
+  | add(box(25, 16, 4, at=(x, y0 - 14, zt + 8)))
+  | add(box(25, 3, 10, at=(x, y0 - 7.5, zt + 5)))
+def arms(y0, zt, zb, zc, ytv) = arm(-150, y0, zt, zb) | add(arm(150, y0, zt, zb))
+  | add(cyl(7, y0 - 22 - ytv, axis="y", segs=20, at=[(-150, (y0 - 22 + ytv) / 2, zc + 150), (150, (y0 - 22 + ytv) / 2, zc + 150), (-150, (y0 - 22 + ytv) / 2, zc - 150), (150, (y0 - 22 + ytv) / 2, zc - 150)]))
+
+# ---- v24: A-frame TV stand with a pegboard ----
+# Each side is two bent Ø28 x 2 mm steel tubes: a front frame (front leg + post, with a tie welded across near the
+# bottom) and a back leg whose straight top sits behind the post and bolts to it (2 x M6), making an A. Between the sides: two flat mounting rails for a store-bought
+# TV wall-mount kit, a black pegboard under the TV, a round bar at the apex with a fabric storage bag hanging
+# from it, and a walnut shelf resting on the ties. Four casters.
+back_leg_l = paint(sweep(ring(14), [(-330, 225.00, 90.00), (-330, 35.96, 518.50), (-330, 34.18, 522.82), (-330, 32.63, 527.23), (-330, 31.32, 531.71), (-330, 30.24, 536.26), (-330, 29.39, 540.86), (-330, 28.79, 545.49), (-330, 28.42, 550.15), (-330, 28.30, 554.82), (-330, 28.30, 720.00)])
+  | add(cyl(18, 12, segs=32, at=(-330, 225, 81))))
+front_frame_l = paint(sweep(ring(14), [(-330, -225.00, 90.00), (-330, -7.66, 582.64), (-330, -5.88, 586.97), (-330, -4.33, 591.38), (-330, -3.02, 595.86), (-330, -1.94, 600.41), (-330, -1.09, 605.00), (-330, -0.49, 609.64), (-330, -0.12, 614.30), (-330, 0.00, 618.97), (-330, 0.00, 1365.00)])
+  | add(cyl(10, 324.47, axis="y", segs=24, at=(-330, -4.00, 230))
+    | cut(sweep(ring(14.3), [(-330, 225.00, 90.00), (-330, 35.96, 518.50), (-330, 34.18, 522.82), (-330, 32.63, 527.23), (-330, 31.32, 531.71), (-330, 30.24, 536.26), (-330, 29.39, 540.86), (-330, 28.79, 545.49), (-330, 28.42, 550.15), (-330, 28.30, 554.82), (-330, 28.30, 720.00)])))
+  | add(cyl(18, 12, segs=32, at=(-330, -225, 81))))
+back_leg_r = paint(sweep(ring(14), [(330, 225.00, 90.00), (330, 35.96, 518.50), (330, 34.18, 522.82), (330, 32.63, 527.23), (330, 31.32, 531.71), (330, 30.24, 536.26), (330, 29.39, 540.86), (330, 28.79, 545.49), (330, 28.42, 550.15), (330, 28.30, 554.82), (330, 28.30, 720.00)])
+  | add(cyl(18, 12, segs=32, at=(330, 225, 81))))
+front_frame_r = paint(sweep(ring(14), [(330, -225.00, 90.00), (330, -7.66, 582.64), (330, -5.88, 586.97), (330, -4.33, 591.38), (330, -3.02, 595.86), (330, -1.94, 600.41), (330, -1.09, 605.00), (330, -0.49, 609.64), (330, -0.12, 614.30), (330, 0.00, 618.97), (330, 0.00, 1365.00)])
+  | add(cyl(10, 324.47, axis="y", segs=24, at=(330, -4.00, 230))
+    | cut(sweep(ring(14.3), [(330, 225.00, 90.00), (330, 35.96, 518.50), (330, 34.18, 522.82), (330, 32.63, 527.23), (330, 31.32, 531.71), (330, 30.24, 536.26), (330, 29.39, 540.86), (330, 28.79, 545.49), (330, 28.42, 550.15), (330, 28.30, 554.82), (330, 28.30, 720.00)])))
+  | add(cyl(18, 12, segs=32, at=(330, -225, 81))))
+caster = caster1(-330, -225, 75) | add(caster1(330, -225, 75)) | add(caster1(-330, 225, 75)) | add(caster1(330, 225, 75))
+  | mat("caster", color=(0.12, 0.12, 0.13), roughness=0.6)
+mount_rails = black(box(688, 15, 40, at=[(0, -21.5, 1340), (0, -21.5, 960)]))
+tv_arms = black(box(25, 8, 436, at=[(-150, -33.3, 1148.3), (150, -33.3, 1148.3)])
+  | add(box(25, 23, 4, at=[(-150, -25.5, 1362.3), (150, -25.5, 1362.3)]))
+  | add(box(25, 4, 20, at=[(-150, -11.7, 1350.3), (150, -11.7, 1350.3)]))
+  | add(cyl(7, 16.5, axis="y", segs=20, at=[(-150, -45.25, 1300), (150, -45.25, 1300), (-150, -45.25, 1000), (150, -45.25, 1000)])))
+pegboard = black(box(632, 2, 300, at=(0, 0, 800))
+  | cut(cyl(3, 10, axis="y", segs=12, at=[(-300 + 25 * i, 0, 670) for i in range(25)]) | pattern_linear(11, step=(0, 0, 25)))
+  | add(box(2, 16, 80, at=[(-315, -8, 680), (315, -8, 680), (-315, -8, 880), (315, -8, 880)]))
+  | add(box(31, 2, 80, at=[(-329.5, -15, 680), (329.5, -15, 680), (-329.5, -15, 880), (329.5, -15, 880)])))   # folded side tabs, screwed to the posts' fronts
+hang_bar = paint(cyl(12, 632, axis="x", segs=32, at=(0, -17.65, 560)))
+storage_bag = box(520, 110, 220, at=(0, -17.65, 438)) | bevel(vertical, 15, segs=3)
+  | mat("fabric", color=(0.16, 0.16, 0.17), roughness=0.95)
+shelf = walnut(box(680, 260, 18, at=(0, 0, 249)) | bevel(vertical, 6, segs=2))
+tv = box(1232, 25, 714, at=(0, -66, 1150)) | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
