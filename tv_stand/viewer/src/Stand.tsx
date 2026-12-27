@@ -11,6 +11,7 @@ import { cm, toCm } from './units'
 import { RgbGlow } from './RgbGlow'
 import { addWeave, addWood, setWood, WOVEN, type Wood } from './wood'
 import { addScreen } from './screens'
+import { makeArms, type Arm, type Glide } from './arms'
 
 interface Props {
   ver: string
@@ -40,6 +41,10 @@ interface Props {
   onHover: (h: Hover | null) => void
   onTvClick: () => void
   onScrew: (i: number) => void
+  /** a monitor was swung on its arm (true) or is back in its place */
+  onSwing: (moved: boolean) => void
+  /** changes when the monitors should go back */
+  armsHome: number
   onParts: (rows: PartRow[]) => void
   /** which TV mount is fitted: the custom hangers or a standard wall-mount kit */
   mount: 'hangers' | 'standard'
@@ -107,7 +112,7 @@ export const HIDE_GROUPS = {
   acc_pc: ['acc_pc'],
   acc_light: ['acc_led'], acc_usb_led: ['acc_usb_led'], acc_glow: ['acc_glow_lower', 'acc_glow_upper'], acc_usb_shelf: ['acc_usb_shelf'],
   // one group per cable: App hides each one with the device it plugs into
-  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main', 'desk_lan_wall', 'desk_lan_dock', 'desk_power_switch', 'desk_sleeve_l', 'desk_sleeve_r'], acc_raceway: ['desk_raceway'], acc_tray: ['desk_tray_l', 'desk_tray_r'], acc_gamepad: ['desk_pad', 'desk_pad_dock'], acc_gamepad_usb: ['desk_usb_pad'], acc_small: ['desk_mug', 'desk_coaster', 'desk_remotes'], acc_footrest: ['desk_footrest'], acc_floormat: ['desk_floor_mat'], acc_lan_walltv: ['desk_lan_tv'], acc_lan_ps4: ['desk_lan_ps4'], acc_straps_arms: ['desk_straps_arms'], acc_straps_laptop: ['desk_straps_laptop'], acc_straps_dell: ['desk_straps_dell'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main', 'desk_power_main_2', 'desk_lan_wall', 'desk_lan_dock', 'desk_power_switch', 'desk_sleeve_l', 'desk_sleeve_r'], acc_raceway: ['desk_raceway'], acc_tray: ['desk_tray_l', 'desk_tray_r'], acc_gamepad: ['desk_pad', 'desk_pad_dock'], acc_gamepad_usb: ['desk_usb_pad'], acc_small: ['desk_mug', 'desk_coaster', 'desk_remotes'], acc_footrest: ['desk_footrest'], acc_floormat: ['desk_floor_mat'], acc_lan_walltv: ['desk_lan_tv'], acc_lan_ps4: ['desk_lan_ps4'], acc_straps_arms: ['desk_straps_arms'], acc_straps_laptop: ['desk_straps_laptop'], acc_straps_dell: ['desk_straps_dell'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
   // the desk room
   acc_screens: ['monitor_arm_l', 'monitor_arm_r', 'monitor_l', 'monitor_r'], acc_laptop: ['desk_laptop', 'desk_laptop_arm'], acc_chair: ['chair'], acc_dell: ['desk_dell'], acc_touch: ['desk_touch'], acc_tower: ['desk_pc', 'desk_pc_mount'], acc_dell_hdmi: ['desk_hdmi_dell'], acc_dell_power: ['desk_power_dell'], acc_touch_cables: ['desk_usb_touch'], acc_touch_power: ['desk_power_touch'], acc_tower_power: ['desk_power_pc', 'desk_lan_pc'],
   acc_bar: ['desk_soundbar', 'desk_sub'], acc_bar_cable: ['desk_power_soundbar', 'desk_aux_sub'], acc_aux: ['desk_aux_soundbar'], acc_homepod: ['desk_homepod'], acc_homepod_power: ['desk_power_homepod'], acc_ps4: ['desk_ps4', 'desk_ps4_mount'], acc_phones: ['desk_iphone', 'desk_note10'], acc_phones_usb: ['desk_usb_iphone'], acc_watch: ['desk_watch', 'desk_watch_2', 'desk_watch_3', 'desk_watch_stand', 'desk_watch_charger'], acc_watch_usb: ['desk_usb_watch'], acc_ps4_hdmi: ['desk_hdmi_ps4'], acc_ps4_power: ['desk_power_ps4'], acc_walltv: ['desk_tv', 'desk_tv_mount', 'desk_tv_channel'], acc_walltv_power: ['desk_power_tv'], acc_walllight: ['desk_tv_led'], acc_lightbar: ['desk_lightbar'], acc_lightbar_usb: ['desk_usb_lightbar'], acc_walllight_usb: ['desk_usb_led'], acc_walltv_pc: ['desk_hdmi_tv'], acc_walltv_bar: ['desk_hdmi_soundbar'],
@@ -228,10 +233,14 @@ function rollCaster(q: Part, c: NonNullable<Part['caster']>, u: number) {
 
 /** Cables are only a few mm thick: let a pointer within 7 mm of one count as on it. */
 function easyPick(m: THREE.Mesh) {
-  const geo = m.geometry.clone(), pos = geo.attributes.position, n = geo.attributes.normal
-  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + n.getX(i) * 0.007, pos.getY(i) + n.getY(i) * 0.007, pos.getZ(i) + n.getZ(i) * 0.007)
-  geo.computeBoundingSphere(); geo.computeBoundingBox()
-  const fat = new THREE.Mesh(geo, m.material)
+  const fat = new THREE.Mesh(m.geometry, m.material)
+  m.userData.refat = () => {   // again after the cable was bent
+    const geo = m.geometry.clone(), pos = geo.attributes.position, n = geo.attributes.normal
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + n.getX(i) * 0.007, pos.getY(i) + n.getY(i) * 0.007, pos.getZ(i) + n.getZ(i) * 0.007)
+    geo.computeBoundingSphere(); geo.computeBoundingBox()
+    fat.geometry = geo
+  }
+  m.userData.refat()
   m.raycast = (ray, hits) => {
     const own: THREE.Intersection[] = []
     fat.matrixWorld = m.matrixWorld
@@ -298,6 +307,17 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
     for (const n of details) {
       const d = root.getObjectByName(n)
       if (d) { root.getObjectByName(device)!.attach(d); d.raycast = () => {} }
+    }
+  }
+
+  // the moving parts of a monitor arm hide, light up and get picked as the arm
+  for (const { arm } of Object.values(data.arms ?? {})) for (const k of ['_low', '_high', '_head']) {
+    const whole = root.getObjectByName(arm) as THREE.Mesh, d = root.getObjectByName(arm + k) as THREE.Mesh
+    whole.attach(d); d.material = whole.material
+    d.raycast = (ray, hits) => {
+      const own: THREE.Intersection[] = []
+      THREE.Mesh.prototype.raycast.call(d, ray, own)
+      for (const h of own) hits.push({ ...h, object: whole })
     }
   }
 
@@ -515,6 +535,7 @@ export function Stand(p: Props) {
   const controls = useThree(s => s.controls) as OrbitControlsImpl | null
   const hovered = useRef<THREE.Mesh | null>(null)
   const ex = useRef({ v: 0, k: 0 })
+  const armsHoming = useRef<Glide & { t: number; light: () => void } | null>(null)   // the monitors swinging back into place
   const fly = useRef<{ target: THREE.Vector3; pos: THREE.Vector3 } | null>(null)
   const home = useRef<{ target: THREE.Vector3; pos: THREE.Vector3 } | null>(null)
   // the hanger lock knobs come last in the list, so dropping them for the standard mount keeps every other screw's number
@@ -768,6 +789,12 @@ export function Stand(p: Props) {
     : casterLift(1 - clamp01((x - timeline.moveAt[model.casterRank]) / timeline.move[model.casterRank]))
 
   useFrame((_, dt) => {
+    const back = armsHoming.current
+    if (back) {
+      back.t = animOn ? Math.min(1, back.t + Math.min(dt, 0.05) / back.secs) : 1
+      back.play(back.t); back.light()
+      if (back.t === 1) armsHoming.current = null
+    }
     if (model.tiltGroup) model.tiltGroup.rotation.x = THREE.MathUtils.degToRad(tilt)
 
     const sitting = !!seat.current && !focus, cam = camera as THREE.PerspectiveCamera, fov = sitting ? seat.current!.fov : FOV
@@ -787,7 +814,7 @@ export function Stand(p: Props) {
     // e.v: 0 together .. 1 apart. x walks the assembly timeline (0 = nothing built .. total = all built).
     // Each part lines up over its joint (horizontal leg), then slides straight in (vertical leg).
     const g = gr.current, gTarget = listOn && ex.current.v === 1 ? 1 : 0
-    const e = ex.current, target = apart || g.v > 0 ? 1 : 0, T = timeline   // off the floor first, then together
+    const e = ex.current, target = back ? e.v : apart || g.v > 0 ? 1 : 0, T = timeline   // off the floor first, then together
     if (gTarget === 1 && g.v === 0 && controls) {      // starting to lay out: fly up over the floor
       const c = model.ground.center, S = model.ground.size * fitK(camera)
       fly.current = { target: c.clone(), pos: c.clone().add(new THREE.Vector3(0, 1.8 * S, 0.8 * S)) }
@@ -895,8 +922,53 @@ export function Stand(p: Props) {
     }
   })
 
+  // drag a monitor (or its arm) to swing it
+  const { arms, home: armsBack } = useMemo(() => makeArms(model.root, data.arms), [model, data])
+  const gl = useThree(s => s.gl), swinging = useRef(false), spot = useRef<THREE.SpotLight>(null)
+  const armOf = (m: THREE.Mesh | null) => m && !apart && !isolated && ex.current.v === 0 && !armsHoming.current ? arms.find(a => a.monitor === m.userData.name || a.arm === m.userData.name) : undefined
+  const moveLight = () => {
+    const at = arms.map(a => a.light()).find(Boolean), l = spot.current
+    if (!at || !l) return
+    l.userData.z ??= l.position.z
+    l.position.x = at.x; l.position.z = l.userData.z + at.z; l.target.position.set(at.x, 0, at.z); l.target.updateMatrixWorld()
+  }
+  const swing = (arm: Arm, e: ThreeEvent<PointerEvent>) => {
+    const from = arm.head(), [x0, y0] = [e.nativeEvent.clientX, e.nativeEvent.clientY], id = e.nativeEvent.pointerId, cam = camera as THREE.PerspectiveCamera
+    const look = cam.getWorldDirection(new THREE.Vector3()), across = new THREE.Vector3().crossVectors(look, UP).normalize(), away = new THREE.Vector3().crossVectors(UP, across)
+    const size = 2 * e.distance * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / gl.domElement.clientHeight   // metres per pixel at the screen
+    const deep = size / Math.max(0.5, -look.y)          // up the page is away from you; seen flat on, that goes twice as fast
+    let moved = false
+    if (controls) controls.enabled = false
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return
+      const dx = (ev.clientX - x0) * size, dy = (y0 - ev.clientY) * deep
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) <= 5) return   // still a click
+      if (!moved) { moved = swinging.current = true; p.onHover(null); gl.domElement.style.cursor = 'grabbing' }
+      arm.drag(from, across.x * dx + away.x * dy, across.z * dx + away.z * dy); moveLight()
+    }
+    const end = (ev?: PointerEvent) => {
+      if (ev && ev.pointerId !== id) return
+      for (const [n, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const) window.removeEventListener(n, f)
+      if (controls) controls.enabled = true
+      endSwing.current = null; swinging.current = false; gl.domElement.style.cursor = ''
+      if (moved) { arm.settle(); p.onSwing(true) }
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end)
+    endSwing.current = end
+  }
+  const endSwing = useRef<(() => void) | null>(null)
+  useEffect(() => () => endSwing.current?.(), [])
+  // back to their places: on request, and before the desk comes apart
+  useEffect(() => {
+    endSwing.current?.()
+    const way = armsHoming.current ? null : armsBack()     // already on their way: let them
+    if (way) armsHoming.current = { ...way, t: 0, light: moveLight }
+    p.onSwing(false)
+  }, [arms, apart, p.armsHome])   // eslint-disable-line react-hooks/exhaustive-deps
+
   const highlight = (m: THREE.Mesh | null) => {
     if (hovered.current === m) return
+    gl.domElement.style.cursor = armOf(m) ? 'grab' : ''
     if (hovered.current) (hovered.current.material as THREE.MeshStandardMaterial).emissive?.setHex(0x000000)
     hovered.current = m
     if (m) (m.material as THREE.MeshStandardMaterial).emissive?.setHex(0x2a5db0)
@@ -974,6 +1046,7 @@ export function Stand(p: Props) {
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           const m = e.object as THREE.Mesh
           if (!m.visible) return            // hidden parts let the pointer through to what's behind
+          if (swinging.current) return
           e.stopPropagation()
           if (!m.userData.info) return
           highlight(m)
@@ -984,7 +1057,11 @@ export function Stand(p: Props) {
           highlight(null)
           p.onHover(null)
         }}
-        onPointerDown={(e: ThreeEvent<PointerEvent>) => { rightAt.current = e.button === 2 || e.ctrlKey ? [e.nativeEvent.clientX, e.nativeEvent.clientY] : null }}
+        onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+          rightAt.current = e.button === 2 || e.ctrlKey ? [e.nativeEvent.clientX, e.nativeEvent.clientY] : null
+          const m = e.object as THREE.Mesh, arm = armOf(m)
+          if (arm && e.button === 0 && !rightAt.current && !endSwing.current && e.intersections.find(h => h.object.visible)?.object === m) swing(arm, e)   // not through what's in front
+        }}
         onPointerUp={(e: ThreeEvent<PointerEvent>) => {
           // a right click (not a right drag, which moves the view); macOS sends contextmenu before the drag, so it can't tell them apart
           const at = rightAt.current, m = e.object as THREE.Mesh
@@ -1030,7 +1107,7 @@ export function Stand(p: Props) {
       {ver === 'd1' && <RgbGlow leds={[model.root.getObjectByName('desk_tv_led') as THREE.Mesh]} at={[1.595, -0.334]} animOn={animOn}
         on={p.room && !apart && !isolated && !p.hidden.includes('acc_walllight')} shelfOn={false} tint />}
       {/* the light bar's pool of light on the desk; it aims at the floor below, so the screens stay clear */}
-      {ver === 'd1' && <spotLight position={[0, 1.19, /gaming|work/.test(p.file) ? -0.032 : -0.09]} angle={0.95} penumbra={1} distance={1.1} color="#ffe2b8" intensity={p.room && !apart && !isolated && !p.hidden.includes('acc_lightbar') ? 1.3 : 0} />}
+      {ver === 'd1' && <spotLight ref={spot} position={[0, 1.19, /gaming|work/.test(p.file) ? -0.032 : -0.09]} angle={0.95} penumbra={1} distance={1.1} color="#ffe2b8" intensity={p.room && !apart && !isolated && !p.hidden.includes('acc_lightbar') ? 1.3 : 0} />}
       {ends.map(e => (
         <Html key={e.n} position={e.at} center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}><span className="lineup">{e.text}</span></Html>
       ))}

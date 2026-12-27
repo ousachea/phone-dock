@@ -15,6 +15,8 @@ export interface ModelData {
   links?: Record<string, string[]> | null
   /** a screen's sockets: [name, the cable part in it, null = free, '?' = not known] */
   ports?: Record<string, [port: string, cable: string | null][]> | null
+  /** the desk's monitor arms by the monitor they hold: joints in model mm, the cables strapped on, what sits on the screen */
+  arms?: Record<string, ArmData> | null
   tools?: string | null
   /** TV height settings (v22 on): each has its own model file and screw positions */
   heights?: { label: string; dz: number; file: string; screws: Screw[] }[] | null
@@ -22,6 +24,8 @@ export interface ModelData {
   /** drilling sheets for the drilled stock parts (v22 on), model mm at the top TV height */
   drill?: Record<string, Drill> | null
 }
+
+export interface ArmData { arm: string; post: number[]; elbow: number[]; head: number[]; z: number[]; cables: string[]; rides: string[] }
 
 export interface Drill {
   stock: string

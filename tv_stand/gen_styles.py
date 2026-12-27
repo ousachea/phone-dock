@@ -6,7 +6,7 @@ walnut board, a store-bought universal flat TV wall-mount kit, M6 bolts. The tub
 (fillet) because the forma language has no bend primitive.
 Run: python3 gen_styles.py
 """
-import math
+import json, math
 import re
 from pathlib import Path
 
@@ -445,6 +445,9 @@ def d1(layout=""):
          [(-190, 165, 690), (-190, 165, 702), (-190, 128, 702), (230, 128, 702), (230, 128, 645), (230, 170, 645), (251, 170, 645)]),
         ("power_main", "power_grey", 3, [((34, 26, 34), (-860, 326, 90))],
          [(-603, 165, 650), (-825, 165, 650), (-825, 268, 650), (-860, 268, 650), (-860, 268, 90), (-860, 322, 90)]),
+        # the right strip has its own lead to the wall (never one strip into the other): over the tray's edge and along the raceway
+        ("power_main_2", "power_grey", 3, [((34, 26, 34), (-898, 326, 90))],
+         [(56, 150, 650), (80, 150, 650), (80, 150, 709), (80, 300, 709), (80, 300, 668), (-868, 300, 668), (-868, 278, 668), (-868, 278, 125), (-898, 278, 125), (-898, 331, 125), (-898, 331, 106)]),
         # light bar: along the tops of the monitor backs, then with the left monitor's leads down its arm and to the dock
         ("usb_lightbar", "charge_green", 1.8, [((12, 10, 6), (300, 175, 645))],
          [(0, 165, 1182), (0, 200, 1150), (-366, 200, 1150), *on_arm("l", 2, -404), (-404, 204, 700), (-404, 204, 672), (300, 204, 672), (300, 204, 648)]),
@@ -455,8 +458,8 @@ def d1(layout=""):
         ("hdmi_dell", "hdmi_orange", 3.2, [((16, 12, 24), (-746.6, 129.8, 970)), ((16, 14, 9), (690, 285, 760))],
          [(-746.6, 129.8, 970), (-761.7, 171.2, 970), (-796.4, 158.5, 970), (-796.4, 158.5, 757), (-796.4, 317, 757), (-796.4, 317, 690), (-796.4, 120, 690), (-796.4, 120, 672),
           (690, 120, 672), (690, 120, 704), (690, 306, 704), (690, 306, 760), (690, 288, 760)]),
-        ("power_dell", "power_grey", 3, [((22, 14, 16), (-831.2, 99, 970)), ((30, 30, 22), (-245, 165, 684))],
-         [(-831.2, 99, 970), (-846.2, 140.4, 970), (-807.7, 154.4, 970), (-807.7, 154.4, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-245, 150, 700), (-245, 150, 688)]),
+        ("power_dell", "power_grey", 3, [((22, 14, 16), (-831.2, 99, 970)), ((30, 30, 22), (-465, 165, 684))],
+         [(-831.2, 99, 970), (-846.2, 140.4, 970), (-807.7, 154.4, 970), (-807.7, 154.4, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-465, 150, 700), (-465, 150, 688)]),
         # touch monitor's power (it passes on to the phone): behind the panel, back under the soundbar (it stands on 10 mm feet), then along the front of the tray to the charger
         ("power_touch", "power_grey", 1.8, [((14, 12, 8), (187 + tx, 124, 850))],
          [(188 + tx, 124, 847), (188 + tx, 124, 815), (24 + tx, 106, 815), (24 + tx, 106, 744), (24 + tx, 317, 744), (24 + tx, 317, 710), (24 + tx, 119, 710), (-345, 119, 710), (-345, 119, 684), (-345, 152, 684)]),
@@ -515,9 +518,9 @@ def d1(layout=""):
         new["hdmi_dell"] = ([((16, 12, 24), (*DE(45, 26), 970)), ((16, 14, 9), (690, 285, 760))],
                             [(*DE(45, 26), 970), (*DE(45, 70), 970), (*DE(8, 70), 970), (*DE(8, 70), 770), (DE(8, 70)[0], 317, 770), (-796.4, 317, 770), (-796.4, 317, 690), (-796.4, 120, 690), (-796.4, 120, 672),
                              (690, 120, 672), (690, 120, 704), (690, 306, 704), (690, 306, 760), (690, 288, 760)])
-        new["power_dell"] = ([((22, 14, 16), (*DE(-45, 26), 970)), ((30, 30, 22), (-245, 165, 684))],
-                             [(*DE(-45, 26), 970), (*DE(-45, 70), 970), (*DE(-4, 70), 970), (*DE(-4, 70), 757), (DE(-4, 70)[0], 317, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-245, 150, 700), (-245, 150, 688)])
-        MC, ry = turned(*mac), 272 if flip else 300
+        new["power_dell"] = ([((22, 14, 16), (*DE(-45, 26), 970)), ((30, 30, 22), (-465, 165, 684))],
+                             [(*DE(-45, 26), 970), (*DE(-45, 70), 970), (*DE(-4, 70), 970), (*DE(-4, 70), 757), (DE(-4, 70)[0], 317, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-465, 150, 700), (-465, 150, 688)])
+        MC, ry = turned(*mac), 272 if flip else 292
         new["usb_laptop"] = ([((12, 9, 6), (*MC(-175, 94), 931)), ((18, 12, 8), (388, 173.5, 645))],
                              [(*MC(-175, 94), 931), (*MC(-188, 94), 931), (*MC(-188, 94), 909), (-494, 24, 909), (-617, 201, 909), (-617, 289, 909), (-655, 289, 909), (-655, 289, 780), (-655, 317, 780), (-655, 317, 680), (-655, ry, 680), (-655, ry, 660),
                               (405, ry, 660), (405, ry, 709), (405, 173.5, 709), (405, 173.5, 645), (380, 173.5, 645)])
@@ -528,8 +531,10 @@ def d1(layout=""):
     if flip:    # swap the legs these go down, so after the flip the power still ends at the left socket and the network at the right one
         new["power_tv"] = ([((22, 14, 16), (-40, 277.5, 1427)), ((34, 26, 34), (822, 326, 90))],
                            [(-40, 282.5, 1427), (-40, 331, 1427), (-40, 331, 1350), (-11, 331, 1350), (-11, 331, 655), (852, 331, 655), (852, 331, 646), (852, 278, 646), (852, 278, 125), (822, 278, 125), (822, 331, 125), (822, 331, 106)])
-        new["power_main"] = ([((34, 26, 34), (860, 326, 90))],
-                             [(60, 150, 650), (80, 150, 650), (80, 150, 709), (80, 300, 709), (80, 300, 660), (866, 300, 660), (866, 268, 660), (866, 268, 90), (866, 322, 90)])
+        new["power_main"] = ([((34, 26, 34), (898, 326, 90))],
+                             [(-287, 150, 650), (-273.5, 150, 650), (-273.5, 150, 709), (-273.5, 292.5, 709), (-273.5, 292.5, 654), (874, 292.5, 654), (874, 279, 654), (874, 279, 125), (898, 279, 125), (898, 331, 125), (898, 331, 106)])
+        new["power_main_2"] = ([((34, 26, 34), (860, 326, 90))],
+                             [(56, 150, 650), (80, 150, 650), (80, 150, 709), (80, 300, 709), (80, 300, 664), (866, 300, 664), (866, 268, 664), (866, 268, 90), (866, 322, 90)])
         new["lan_wall"] = ([((14, 12, 10), (562, 192, 644)), ((14, 16, 12), (-860, 326, 90)), ((70, 6, 70), (-860, 337, 90))],
                            [(566, 192, 644), (612, 192, 644), (612, 212, 644), (612, 212, 706), (612, 286, 706), (612, 286, 660), (-855, 286, 660), (-855, 274, 660), (-855, 274, 90), (-860, 322, 90)])
     cables = [(n, m, r, *new.get(n, (plugs, path))) for n, m, r, plugs, path in cables]
@@ -544,14 +549,19 @@ def d1(layout=""):
 monitor_{sd}_screen = box(597, 0.8, 336, at=(0, -20.3, 5)) | {put} | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 """
     arms = straps = ""
+    joints = {}
     for sd, paint in (("l", '"arm_black", color=(0.07, 0.07, 0.08)'), ("r", '"arm_white", color=(0.84, 0.84, 0.85)')):   # each matches its monitor
         (hx, hy), M, ma, px, (ex, ey) = heads[sd], turned(*mon[sd]), mon[sd][2], posts[sd], (round(c, 1) for c in elbow(sd))
         along = lambda p, q, t: tuple(round(a + (b - a) * t, 1) for a, b in zip(p, q))
         low, high = ((px, 256, top + 75), (ex, ey, top + 265)), ((ex, ey, top + 335), (hx, hy, top + 305))
-        arms += f"""monitor_arm_{sd} = post({px}) | add(tube([{low[0]}, {low[1]}], r=18)) | add(cyl(22, 112, segs=40, at=({ex}, {ey}, {top + 303}))) | add(tube([{high[0]}, {high[1]}], r=17)) | add(tube([{along(*high, 0.1)}, {along(*high, 0.8)}], r=22))
-  | add(cyl(24, 50, segs=40, at=({hx}, {hy}, {top + 305}))) | add(tube([({hx}, {hy - 2}, {top + 312}), ({M(0, 40)[0]}, {M(0, 40)[1]}, {top + 312})], r=13)) | add(cyl(17, 54, segs=32, at=({M(0, 42)[0]}, {M(0, 42)[1]}, {top + 312}))) | add(box(100, 5, 100) | rot(0, 0, {ma}) | move({M(0, 20)[0]}, {M(0, 20)[1]}, {top + 312}))
-  | mat({paint}, metallic=0.2, roughness=0.5)
+        arms += f"""monitor_arm_{sd} = post({px}) | mat({paint}, metallic=0.2, roughness=0.5)
+monitor_arm_{sd}_low = tube([{low[0]}, {low[1]}], r=18) | add(cyl(22, 54, segs=40, at=({ex}, {ey}, {top + 275}))) | mat({paint}, metallic=0.2, roughness=0.5)
+monitor_arm_{sd}_high = cyl(22, 54, segs=40, at=({ex}, {ey}, {top + 331})) | add(tube([{high[0]}, {high[1]}], r=17)) | add(tube([{along(*high, 0.1)}, {along(*high, 0.8)}], r=22)) | mat({paint}, metallic=0.2, roughness=0.5)
+monitor_arm_{sd}_head = cyl(24, 50, segs=40, at=({hx}, {hy}, {top + 305})) | add(tube([({hx}, {hy - 2}, {top + 312}), ({M(0, 40)[0]}, {M(0, 40)[1]}, {top + 312})], r=13)) | add(cyl(17, 54, segs=32, at=({M(0, 42)[0]}, {M(0, 42)[1]}, {top + 312}))) | add(box(100, 5, 100) | rot(0, 0, {ma}) | move({M(0, 20)[0]}, {M(0, 20)[1]}, {top + 312})) | mat({paint}, metallic=0.2, roughness=0.5)
 """
+        f, o = (-1, "rl"["lr".index(sd)]) if flip else (1, sd)   # the joints, for the viewer to swing the arm about: as they end up
+        joints[f"monitor_{o}"] = {"arm": f"monitor_arm_{o}", "post": [f * px, 256], "elbow": [f * ex, ey], "head": [f * hx, hy], "z": [low[0][2], low[1][2], high[0][2], high[1][2]],
+                                  "cables": [f"desk_hdmi_{o}", f"desk_power_{o}", "desk_usb_lightbar" if sd == "l" else "desk_aux_soundbar"], "rides": ["desk_lightbar"] if sd == "l" else []}
         for link in (high, low):
             straps += f"{' | add(' if straps else ''}tube([{along(*link, 0.48)}, {along(*link, 0.54)}], r=33){')' if straps else ''}"
     pc_mount = "" if not clean else f"""desk_pc_mount = black(at_pc(box(186, 25, 2, at=[(734, 131, {top - 1.2}), (734, 251, {top - 1.2})]) | add(box(2, 25, 106.2, at=[(642, 131, {top + 50.9}), (826, 131, {top + 50.9}), (642, 251, {top + 50.9}), (826, 251, {top + 50.9})])) | add(box(30, 25, 2, at=[(628, 131, {top + 103}), (840, 131, {top + 103}), (628, 251, {top + 103}), (840, 251, {top + 103})]))))
@@ -577,7 +587,8 @@ desk_sleeve_r = sleeve(860)
 # stock J-shaped raceway along the back edge: every run between the desk and the wall lies in it, out of sight
 desk_raceway = box(799, 2, 80, at=[(-400, 336.5, {top - 52}), (400, 336.5, {top - 52})]) | add(box(799, 111, 2, at=[(-400, 282, {top - 92}), (400, 282, {top - 92})])) | mat("tray_white", color=(0.86, 0.86, 0.85), roughness=0.55)
 desk_switch = box(110, 72, 25, at=(500, 166, {top - 95.5})) | bevel(vertical, 5, segs=3) | mat("dock_grey", color=(0.35, 0.36, 0.39), metallic=0.5, roughness=0.4)
-desk_strip = box(680, 50, 40, at=(-265, 165, {top - 88})) | bevel(vertical, 6, segs=3) | mat("strip_white", color=(0.88, 0.88, 0.89), roughness=0.5)
+desk_strip_l = box(320, 50, 40, at=(-445, 165, {top - 88})) | bevel(vertical, 6, segs=3) | mat("strip_white", color=(0.88, 0.88, 0.89), roughness=0.5)
+desk_strip_r = box(320, 50, 40, at=(-102, 165, {top - 88})) | bevel(vertical, 6, segs=3) | mat("strip_white", color=(0.88, 0.88, 0.89), roughness=0.5)
 desk_dock = box(130, 62, 26, at=(315, 169, {top - 95})) | bevel(vertical, 8, segs=4) | mat("dock_grey", color=(0.35, 0.36, 0.39), metallic=0.5, roughness=0.4)
 # each 27" monitor hangs on its own North Bayou F80, clamped to the back edge against each end of the soundbar and folded out behind its screen
 def post(x) = box(100, 92, 10, at=(x, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(100, 8, 60, at=(x, 304, {top - 20}))) | add(box(60, 60, 6, at=(x, 272, {top - 47}))) | add(cyl(20, 90, segs=32, at=(x, 256, {top + 50}))) | add(cyl(26, 44, segs=40, at=(x, 256, {top + 75})))
@@ -703,8 +714,8 @@ chair_seat = sit(box(500, 480, 70, at=(0, 0, 452)) | bevel(vertical, 90, segs=8)
 """
     if flip:   # everything but the keyboard, mouse and floor things; the names then follow the side things end up on
         src = re.sub(r"^((?:desk|monitor)_(?!keyboard|mouse|floor_mat|mat\b)\w+ = .*(?:\n  \|.*)*)", r"\1 | scale(-1, 1, 1)", src, flags=re.M)
-        src = re.sub(r"^((?:monitor|monitor_arm|desk_(?:frame|tray|sleeve|hdmi|power))_)([lr])(?=_screen =| =)", lambda m: m[1] + "rl"["lr".index(m[2])], src, flags=re.M)
-    return src
+        src = re.sub(r"^((?:monitor|monitor_arm|desk_(?:frame|tray|sleeve|hdmi|power|strip))_)([lr])(?=_(?:screen|low|high|head) =| =)", lambda m: m[1] + "rl"["lr".index(m[2])], src, flags=re.M)
+    return f"# arms: {json.dumps(joints)}\n" + src
 
 
 for name, fn in (("v23", v23), ("v24", v24), ("v25", v25), ("d1", d1), *((f"d1-{k}", lambda k=k: d1(k)) for k in ("mirror", "clean", "gaming", "work"))):

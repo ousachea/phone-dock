@@ -119,6 +119,7 @@ export default function App() {
   const wood = woods[desk ? 'desk' : 'tv'], setWood = (w: Wood) => setWoods(o => ({ ...o, [desk ? 'desk' : 'tv']: w }))
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
+  const [swung, setSwung] = useState(false), [armsHome, setArmsHome] = useState(0)   // a monitor was moved on its arm; put them back
   const screws = useMemo(() => (data?.screws ?? []).filter(s => !(mount === 'standard' && s.clamps.some(c => c.startsWith('hanger_')))), [data, mount])
   // the parts that count: not the unused TV mount, nor add-ons switched off
   const shownRows = useMemo(() => {
@@ -208,7 +209,7 @@ export default function App() {
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
               isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={inspect} onRemove={g => { closeInspect(); setHidden(h => [...new Set([...h, g])]) }} heat={heat && !!data.stress} finish={finish} wood={wood} cam={cam} mount={mount}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
-              onParts={setRows} />
+              onSwing={setSwung} armsHome={armsHome} onParts={setRows} />
           )}
         </Suspense>
       </Canvas>
@@ -325,6 +326,11 @@ export default function App() {
         <button type="button" className="act opts-toggle" aria-expanded={optsOpen} onClick={() => setOptsOpen(o => !o)}>
           <Icon name="list" /><span>{optsOpen ? 'Hide options' : 'Options'}</span>
         </button>
+        {swung && !apart && (
+          <button type="button" className="act" onClick={() => setArmsHome(n => n + 1)}>
+            <Icon name="together" /><span>Put monitors back</span>
+          </button>
+        )}
         {apart && !listOpen && view !== 'list' && (
           <button type="button" className="act" onClick={() => setListOpen(true)}>
             <Icon name="list" /><span>Parts list</span>
@@ -404,7 +410,7 @@ export default function App() {
         </div>
       )}
       <p className="hint">
-        Click a part or cable to inspect it. Right-click an add-on to remove it. Drag to rotate, scroll to zoom.
+        Click a part or cable to inspect it. Right-click an add-on to remove it. {data?.arms && !apart ? 'Drag to rotate, or drag a 27" monitor to swing it.' : 'Drag to rotate, scroll to zoom.'}
         {room && !apart && ' Click the bed to lie down.'}
         {data?.tilt && ' Click the TV to adjust its angle.'}
       </p>
