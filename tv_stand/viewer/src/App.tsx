@@ -13,10 +13,11 @@ import { lineup, toViewer } from './hardware'
 import { cm, toCm } from './units'
 import { Icon } from './Icon'
 import { Room } from './Room'
+import { Painter, useSharpness } from './Painter'
 import { VERSIONS, STYLES, DESK, WOODED, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
 
 /** Metal needs something to reflect, or it renders near-black. Built locally, so no HDR download. */
-function RoomEnv() {
+function RoomEnv({ level }: { level: number }) {
   const { gl, scene } = useThree()
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl)
@@ -24,6 +25,7 @@ function RoomEnv() {
     scene.environment = tex
     return () => { scene.environment = null; tex.dispose(); pmrem.dispose() }
   }, [gl, scene])
+  useEffect(() => { scene.environmentIntensity = level }, [scene, level])
   return null
 }
 
@@ -89,14 +91,16 @@ export default function App() {
   const stageHidden = useMemo(() => {
     // a cable goes when either of the things it joins does
     const cables: Partial<Record<HideGroup, HideGroup[]>> = {
-      acc_screen_cables: ['acc_screens'], acc_laptop_cable: ['acc_laptop'], acc_bar_cable: ['acc_bar'], acc_aux: ['acc_bar', 'acc_screens'], acc_homepod_power: ['acc_homepod'], acc_ps4_hdmi: ['acc_ps4', 'acc_walltv'], acc_walltv_power: ['acc_walltv'], acc_walltv_pc: ['acc_walltv', 'acc_tower'], acc_ps4_power: ['acc_ps4'],
-      acc_dell_hdmi: ['acc_dell', 'acc_tower'], acc_dell_power: ['acc_dell'], acc_touch_cables: ['acc_touch', 'acc_tower'], acc_tower_power: ['acc_tower'],
+      acc_screen_cables: ['acc_screens'], acc_laptop_cable: ['acc_laptop'], acc_bar_cable: ['acc_bar'], acc_aux: ['acc_bar', 'acc_screens'], acc_homepod_power: ['acc_homepod'], acc_ps4_hdmi: ['acc_ps4', 'acc_walltv'], acc_walltv_power: ['acc_walltv'], acc_raceway: [], acc_straps_arms: ['acc_screens'], acc_straps_laptop: ['acc_laptop'], acc_straps_dell: ['acc_dell'], acc_lightbar_usb: ['acc_lightbar', 'acc_screens'], acc_phones_usb: ['acc_phones'], acc_watch_usb: ['acc_watch', 'acc_tower'], acc_walllight_usb: ['acc_walltv', 'acc_walllight'], acc_walltv_pc: ['acc_walltv', 'acc_tower'], acc_walltv_bar: ['acc_walltv', 'acc_bar'], acc_ps4_power: ['acc_ps4'],
+      acc_dell_hdmi: ['acc_dell', 'acc_tower'], acc_dell_power: ['acc_dell'], acc_touch_cables: ['acc_touch', 'acc_phones'], acc_touch_power: ['acc_touch'], acc_tower_power: ['acc_tower'],
       acc_cables: ['acc_gear'], acc_lan_console: ['acc_gear', 'console'], acc_lan_pc: ['acc_gear', 'acc_pc'], acc_lan_tv: ['acc_gear', 'tv'],
       acc_hdmi_console: ['tv', 'console'], acc_hdmi_pc: ['tv', 'acc_pc'], acc_hdmi_soundbar: ['tv', 'acc_shelves'], acc_usb_led: ['tv', 'acc_light'], acc_usb_shelf: ['acc_gear', 'acc_light', 'acc_shelves'],
       acc_power_console: ['acc_gear', 'console'], acc_power_pc: ['acc_gear', 'acc_pc'], acc_power_tv: ['acc_gear', 'tv'], acc_power_soundbar: ['acc_gear', 'acc_shelves'],
       acc_power_charger: ['acc_gear', 'acc_devices', 'acc_shelves'], acc_usb_charge: ['acc_devices', 'acc_shelves'],
     }
     const off = (Object.keys(cables) as HideGroup[]).filter(g => ['acc_cables' as const, ...cables[g]!].some(x => hidden.includes(x)))
+    if (hidden.includes('acc_walltv')) off.push('acc_walllight')
+    if (hidden.includes('acc_screens')) off.push('acc_lightbar')   // it sits on them
     if (hidden.includes('acc_light') || hidden.includes('acc_shelves')) off.push('acc_glow')   // the shelf lights need both
     if (hidden.includes('acc_shelves')) off.push('acc_devices')   // they sit on the lower one
     return [...new Set<HideGroup>([...hidden, offMount, ...off])]
@@ -136,6 +140,8 @@ export default function App() {
     el.style.top = Math.min(hover.y + 16, innerHeight - el.offsetHeight - 8) + 'px'
   }, [hover])
 
+  const sharp = useSharpness()
+  const lit = room && !isolated   // in the room: sun and lamp light
   const selectPart = (m: THREE.Mesh) => {
     const b = new THREE.Box3().setFromObject(m)
     setSelected(m); setActiveScrew(null)
@@ -147,6 +153,19 @@ export default function App() {
   }
   const backToPart = () => { if (selected) selectPart(selected) }
   const isolatePart = (m: THREE.Mesh) => { selectPart(m); setIsolated(m); setHover(null) }
+  const partMesh = (name: string) => { let root: THREE.Object3D | null = selected; while (root?.parent) root = root.parent; return root?.getObjectByName(name) as THREE.Mesh | undefined }
+  // a clicked cable stays where it is, framed with everything it joins; any other part is shown on its own
+  const inspect = (m: THREE.Mesh) => {
+    const ends = apart ? undefined : data?.links?.[m.userData.name as string]
+    if (!ends) return isolatePart(m)
+    let root: THREE.Object3D = m
+    while (root.parent) root = root.parent
+    const b = new THREE.Box3().setFromObject(m)
+    for (const n of ends) { const o = root.getObjectByName(n); if (o) b.expandByObject(o) }
+    setSelected(m); setActiveScrew(null); setIsolated(null); setHover(null)
+    setFocus({ center: b.getCenter(new THREE.Vector3()).toArray(), radius: b.getSize(new THREE.Vector3()).length() / 2 })
+  }
+  const inspectName = (name: string) => { const m = partMesh(name); if (m) inspect(m) }
   const showAll = () => { setIsolated(null); if (selected) selectPart(selected) }
   const toggleApart = () => { closeInspect(); setApart(a => !a); setListOpen(true) }
 
@@ -161,19 +180,21 @@ export default function App() {
 
   return (
     <>
-      <Canvas camera={{ fov: 35, near: 0.005, far: 50 }} dpr={[1, 2]} onPointerMissed={() => setHover(null)}>
+      <Canvas camera={{ fov: 35, near: 0.02, far: 50 }} dpr={sharp} onPointerMissed={() => setHover(null)}>
         <color attach="background" args={[room ? '#e6dfd4' : '#eef1f5']} />
         {room && !isolated && <Room wallGap={apart ? undefined : desk ? 0.34 : ver === 'v25' ? 0.125 : undefined} wall={desk ? '#7f8c84' : undefined} animOn={animOn} flat={apart && view === 'list'} />}
-        <RoomEnv />
+        <RoomEnv level={lit ? 0.42 : 1} />
+        <Painter />
         <DebugHook />
-        <hemisphereLight args={['#ffffff', '#8a8f99', 2.2]} />
-        <directionalLight position={[2, 4, 3]} intensity={2.5} />
+        {/* in the room the sun and lamp do most of the work (Room.tsx); a part on its own gets flat, even light */}
+        <hemisphereLight args={['#ffffff', '#8a8f99', lit ? 0.45 : 2.2]} />
+        <directionalLight position={[2, 4, 3]} intensity={lit ? 1.1 : 2.5} />
         <OrbitControls makeDefault enableDamping={animOn} />
         <Suspense fallback={null}>
           {data && (
             <Stand key={ver} ver={ver} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
-              isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress} finish={finish} wood={wood} cam={cam} mount={mount}
+              isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={inspect} onRemove={g => { closeInspect(); setHidden(h => [...new Set([...h, g])]) }} heat={heat && !!data.stress} finish={finish} wood={wood} cam={cam} mount={mount}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
               onParts={setRows} />
           )}
@@ -260,7 +281,8 @@ export default function App() {
       {inspecting ? (
         <InspectPanel part={selected?.userData.info as PartInfo ?? null} partName={selected?.userData.name ?? null}
           screws={screws} activeScrew={activeScrew} partLabel={partLabel} isolated={!!isolated} rows={shownRows} drill={data?.drill?.[selected?.userData.name ?? ''] ?? null}
-          onScrew={selectScrew} onBack={backToPart} onClose={closeInspect} onShowAll={showAll} onIsolate={() => selected && isolatePart(selected)} />
+          onScrew={selectScrew} onBack={backToPart} onClose={closeInspect} onShowAll={showAll} onIsolate={() => selected && isolatePart(selected)}
+          links={data?.links ?? {}} onPart={inspectName} />
       ) : apart && listOpen && (
         <PartsList rows={shownRows} screws={screws} boltsSpec={data?.specs.bolts ? toCm(data.specs.bolts[1]) : null}
           onScrew={selectScrew} onClose={() => setListOpen(false)} />
@@ -353,7 +375,7 @@ export default function App() {
         </div>
       )}
       <p className="hint">
-        Click a part to inspect it on its own. Hover for its name and size. Drag to rotate, scroll to zoom.
+        Click a part or cable to inspect it. Right-click an add-on to remove it. Drag to rotate, scroll to zoom.
         {data?.tilt && ' Click the TV to adjust its angle.'}
       </p>
     </>

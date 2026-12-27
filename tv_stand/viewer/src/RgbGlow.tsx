@@ -7,8 +7,8 @@ const SHELVES = [[0.332, 0.219, 0.35], [0.582, 0.232, 0.24]]   // underside of e
 const SPEED = 0.08                             // colour turns a second
 
 /** The LED strip's moving rainbow: a glow on the wall behind the TV and on the board under each slot-in shelf, and the LEDs themselves (strips and PC fans) in step with it.
- *  on: show the wall glow (only while the stand is parked at the wall); shelfOn: the glow under the shelves; tint: colour the LEDs (not in the heatmap) */
-export function RgbGlow({ leds, on, shelfOn, tint, animOn }: { leds: THREE.Mesh[]; on: boolean; shelfOn: boolean; tint: boolean; animOn: boolean }) {
+ *  at: the TV's middle height and just in front of the wall; on: show the wall glow (only while the stand is parked at the wall); shelfOn: the glow under the shelves; tint: colour the LEDs (not in the heatmap) */
+export function RgbGlow({ leds, at = [CENTER_Y, -0.118], on, shelfOn, tint, animOn }: { leds: THREE.Mesh[]; at?: [y: number, z: number]; on: boolean; shelfOn: boolean; tint: boolean; animOn: boolean }) {
   const mesh = useRef<THREE.Mesh>(null), shelves = useRef<THREE.Group>(null)
   const mat = useMemo(() => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
@@ -19,7 +19,7 @@ export function RgbGlow({ leds, on, shelfOn, tint, animOn }: { leds: THREE.Mesh[
         float d = length(max(abs(p) - half2, 0.0));                    // distance out from the strip
         float hue = atan(p.y, p.x) / 6.28318 + turn;
         vec3 c = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-        gl_FragColor = vec4(mix(c, vec3(1.0), 0.12), k * 0.85 * pow(max(0.0, 1.0 - d / 0.5), 2.0));
+        gl_FragColor = vec4(mix(c, vec3(1.0), 0.12), k * 0.95 * pow(max(0.0, 1.0 - d / 0.5), 2.0));
       }`,
   }), [])
   const shelfMat = useMemo(() => new THREE.ShaderMaterial({
@@ -43,7 +43,7 @@ export function RgbGlow({ leds, on, shelfOn, tint, animOn }: { leds: THREE.Mesh[
   })
   return (
     <>
-      <mesh ref={mesh} material={mat} position={[0, CENTER_Y, -0.118]} raycast={() => null}>
+      <mesh ref={mesh} material={mat} position={[0, ...at]} raycast={() => null}>
         <planeGeometry args={[2.1, 1.6]} />
       </mesh>
       <group ref={shelves}>

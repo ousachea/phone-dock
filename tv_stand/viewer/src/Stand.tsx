@@ -9,7 +9,8 @@ import { heatColor, screwStress, stressFor } from './heat'
 import { lineup, screwLength, toViewer, capHead, screwDia } from './hardware'
 import { cm, toCm } from './units'
 import { RgbGlow } from './RgbGlow'
-import { addWood, setWood, type Wood } from './wood'
+import { addWeave, addWood, setWood, WOVEN, type Wood } from './wood'
+import { addScreen } from './screens'
 
 interface Props {
   ver: string
@@ -32,6 +33,8 @@ interface Props {
   /** TV height setting: how far the TV, hangers, bars and PC shelf sit below the top setting, mm (0, -40, -80) */
   dz: number
   onIsolate: (m: THREE.Mesh) => void
+  /** right click on an add-on: take it away */
+  onRemove: (g: HideGroup) => void
   onHover: (h: Hover | null) => void
   onTvClick: () => void
   onScrew: (i: number) => void
@@ -93,16 +96,16 @@ export const HIDE_GROUPS = {
   acc_pc: ['acc_pc'],
   acc_light: ['acc_led'], acc_usb_led: ['acc_usb_led'], acc_glow: ['acc_glow_lower', 'acc_glow_upper'], acc_usb_shelf: ['acc_usb_shelf'],
   // one group per cable: App hides each one with the device it plugs into
-  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main', 'desk_sleeve_l', 'desk_sleeve_r'], acc_raceway: ['desk_raceway'], acc_straps_arms: ['desk_straps_arms'], acc_straps_laptop: ['desk_straps_laptop'], acc_straps_dell: ['desk_straps_dell'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
   // the desk room
-  acc_screens: ['monitor_arm_l', 'monitor_arm_r', 'monitor_l', 'monitor_r'], acc_laptop: ['desk_laptop', 'desk_laptop_arm'], acc_chair: ['chair'], acc_dell: ['desk_dell'], acc_touch: ['desk_touch'], acc_tower: ['desk_pc'], acc_dell_hdmi: ['desk_hdmi_dell'], acc_dell_power: ['desk_power_dell'], acc_touch_cables: ['desk_hdmi_touch', 'desk_usb_touch'], acc_tower_power: ['desk_power_pc', 'desk_lan_pc'],
-  acc_bar: ['desk_soundbar'], acc_bar_cable: ['desk_power_soundbar'], acc_aux: ['desk_aux_soundbar'], acc_homepod: ['desk_homepod'], acc_homepod_power: ['desk_power_homepod'], acc_ps4: ['desk_ps4', 'desk_ps4_mount'], acc_ps4_hdmi: ['desk_hdmi_ps4'], acc_ps4_power: ['desk_power_ps4'], acc_walltv: ['desk_tv', 'desk_tv_mount', 'desk_tv_channel'], acc_walltv_power: ['desk_power_tv'], acc_walltv_pc: ['desk_hdmi_tv'],
+  acc_screens: ['monitor_arm_l', 'monitor_arm_r', 'monitor_l', 'monitor_r'], acc_laptop: ['desk_laptop', 'desk_laptop_arm'], acc_chair: ['chair'], acc_dell: ['desk_dell'], acc_touch: ['desk_touch'], acc_tower: ['desk_pc'], acc_dell_hdmi: ['desk_hdmi_dell'], acc_dell_power: ['desk_power_dell'], acc_touch_cables: ['desk_usb_touch'], acc_touch_power: ['desk_power_touch'], acc_tower_power: ['desk_power_pc', 'desk_lan_pc'],
+  acc_bar: ['desk_soundbar'], acc_bar_cable: ['desk_power_soundbar'], acc_aux: ['desk_aux_soundbar'], acc_homepod: ['desk_homepod'], acc_homepod_power: ['desk_power_homepod'], acc_ps4: ['desk_ps4', 'desk_ps4_mount'], acc_phones: ['desk_iphone', 'desk_note10', 'desk_phone_stand'], acc_phones_usb: ['desk_usb_iphone'], acc_watch: ['desk_watch', 'desk_watch_2', 'desk_watch_3', 'desk_watch_stand', 'desk_watch_charger'], acc_watch_usb: ['desk_usb_watch'], acc_ps4_hdmi: ['desk_hdmi_ps4'], acc_ps4_power: ['desk_power_ps4'], acc_walltv: ['desk_tv', 'desk_tv_mount', 'desk_tv_channel'], acc_walltv_power: ['desk_power_tv'], acc_walllight: ['desk_tv_led'], acc_lightbar: ['desk_lightbar'], acc_lightbar_usb: ['desk_usb_lightbar'], acc_walllight_usb: ['desk_usb_led'], acc_walltv_pc: ['desk_hdmi_tv'], acc_walltv_bar: ['desk_hdmi_soundbar'],
   acc_screen_cables: ['desk_hdmi_l', 'desk_hdmi_r', 'desk_power_l', 'desk_power_r'], acc_laptop_cable: ['desk_usb_laptop'],
   acc_hdmi_console: ['acc_hdmi_console'], acc_hdmi_pc: ['acc_hdmi_pc'], acc_hdmi_soundbar: ['acc_hdmi_soundbar'],
   acc_power_console: ['acc_power_console'], acc_power_pc: ['acc_power_pc'], acc_power_tv: ['acc_power_tv'], acc_power_soundbar: ['acc_power_soundbar'],
   acc_power_charger: ['acc_power_charger'], acc_usb_charge: ['acc_usb_charge'],
 }
-export const ADDONS = [['acc_screens', 'Monitors', 'the two 27" monitors and their arms'], ['acc_dell', 'Dell', 'the Dell monitor'], ['acc_touch', 'Touch', 'the touch monitor'], ['acc_tower', 'PC', 'the ITX PC'], ['acc_laptop', 'Laptop', 'the laptop'], ['acc_bar', 'Soundbar', 'the soundbar'], ['acc_homepod', 'HomePod', 'the HomePod mini'], ['acc_ps4', 'PS4', 'the PS4'], ['acc_walltv', 'TV', 'the wall TV'], ['acc_chair', 'Chair', 'the chair'],
+export const ADDONS = [['acc_screens', 'Monitors', 'the two 27" monitors and their arms'], ['acc_lightbar', 'Light bar', 'the monitor light bar'], ['acc_dell', 'Dell', 'the Dell monitor'], ['acc_touch', 'Touch', 'the touch monitor'], ['acc_tower', 'PC', 'the ITX PC'], ['acc_laptop', 'Laptop', 'the laptop'], ['acc_bar', 'Soundbar', 'the soundbar'], ['acc_homepod', 'HomePod', 'the HomePod mini'], ['acc_ps4', 'PS4', 'the PS4'], ['acc_phones', 'Phones', 'the two phones'], ['acc_watch', 'Watches', 'the watches and their stand'], ['acc_raceway', 'Raceway', 'the cable raceway behind the desk'], ['acc_walltv', 'TV', 'the wall TV'], ['acc_walllight', 'Light', 'the RGB light behind the TV'], ['acc_chair', 'Chair', 'the chair'],
   ['acc_shelves', 'Shelves', 'two slot-in shelves'], ['acc_hooks', 'Hooks', 'controller and headset hooks'],
   ['acc_pc', 'PC', 'the PC'], ['acc_devices', 'Devices', 'the laptop, tablet, phones and their charger'], ['acc_gear', 'Wi-Fi', 'the modem, router and power strip behind the panel'], ['acc_cables', 'Cables', 'all the cables'], ['acc_light', 'Light', 'the RGB lights on the TV and shelves']] as const
 export type HideGroup = keyof typeof HIDE_GROUPS
@@ -170,7 +173,7 @@ function layoutGround(parts: Part[]) {
 
 // assembly order (name prefix -> stage): parts arrive stage by stage, as you'd build it
 const STAGES: Record<string, number> = {
-  desk_frame: 0, desk_beam: 1, desk_top: 2, desk_tray: 3, desk_strip: 4, desk_dock: 4, monitor_arm: 6, monitor_l: 7, monitor_r: 7, desk_mat: 8, desk_soundbar: 8, desk_dell: 7, desk_homepod: 9, desk_ps4: 9, desk_ps4_mount: 4, desk_tv_mount: 4, desk_tv_channel: 4, desk_tv: 11, desk_laptop_arm: 9.5, desk_laptop: 10, desk_touch: 9, desk_pc: 9, desk_hdmi: 12, desk_power: 12, desk_usb: 12, desk_lan: 12, desk_aux: 12, chair: 13,
+  desk_frame: 0, desk_beam: 1, desk_top: 2, desk_tray: 3, desk_sleeve: 12, desk_straps: 12.5, desk_raceway: 3.5, desk_lightbar: 10, desk_strip: 4, desk_dock: 4, monitor_arm: 6, monitor_l: 7, monitor_r: 7, desk_mat: 8, desk_soundbar: 8, desk_dell: 7, desk_homepod: 9, desk_charger: 5, desk_phone_stand: 9, desk_iphone: 10, desk_note10: 10, desk_watch_stand: 9, desk_watch_charger: 9.5, desk_watch: 10, desk_watch_2: 10, desk_watch_3: 10, desk_ps4: 9, desk_ps4_mount: 4, desk_tv_mount: 4, desk_tv_channel: 4, desk_tv: 11, desk_tv_led: 11, desk_laptop_arm: 9.5, desk_laptop: 10, desk_touch: 9, desk_pc: 9, desk_hdmi: 12, desk_power: 12, desk_usb: 12, desk_lan: 12, desk_aux: 12, chair: 13,
   front_frame: 0, side_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
   post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, channel_screws: 6.3, frame: 0, foot: 0.5, lower_bar: 2, back_panel: 3, cabinet: 3.5, cabinet_glass: 4.5, tv_plate: 6, mount_rails: 2.5, pegboard: 3, hang_bar: 3, shelf: 3.5, storage_bag: 4.5, acc_screws: 3.3, acc_bracket: 4.2, acc_shelf: 4.3, acc_hook: 4.6, acc_led: 9.5, acc_glow: 4.4, acc_lan: 12, acc_hdmi: 12, acc_power: 12, acc_usb: 12, tv_arms: 9, std_plate: 8, std_bolts: 8.2, std_arms: 9.5, std_tv_bolts: 9.7, console: 5, router: 5,
   power_strip_cradle: 5, power_strip: 6, cable_channel: 6, cable_channel_cover: 7, sleeve: 6,
@@ -212,6 +215,20 @@ function rollCaster(q: Part, c: NonNullable<Part['caster']>, u: number) {
   q.o.position.x += c.sx * out; q.o.position.z += c.sz * out
 }
 
+/** Cables are only a few mm thick: let a pointer within 7 mm of one count as on it. */
+function easyPick(m: THREE.Mesh) {
+  const geo = m.geometry.clone(), pos = geo.attributes.position, n = geo.attributes.normal
+  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + n.getX(i) * 0.007, pos.getY(i) + n.getY(i) * 0.007, pos.getZ(i) + n.getZ(i) * 0.007)
+  geo.computeBoundingSphere(); geo.computeBoundingBox()
+  const fat = new THREE.Mesh(geo, m.material)
+  m.raycast = (ray, hits) => {
+    const own: THREE.Intersection[] = []
+    fat.matrixWorld = m.matrixWorld
+    fat.raycast(ray, own)
+    for (const h of own) hits.push({ ...h, object: m })
+  }
+}
+
 /** Clone the loaded scene and prepare it: per-part info, a tilt group at the pivot, take-apart offsets,
  *  a video screen on the TV, and the parts list. */
 function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
@@ -230,6 +247,9 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
     if (name === 'floor') { m.raycast = () => {}; return }   // not pickable
     m.material = (m.material as THREE.MeshStandardMaterial).clone()   // own material, so only the hovered part lights up
     if (wood && (m.material as THREE.MeshStandardMaterial).name === 'walnut') addWood(m)
+    if ((m.material as THREE.MeshStandardMaterial).name in WOVEN) addWeave(m)
+    addScreen(m)
+    if (data.links?.[name]) easyPick(m)
     const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).multiplyScalar(1000)
     const key = keys.filter(k => name.startsWith(k)).sort((a, b) => b.length - a.length)[0]   // most specific
     const [label, spec] = specs[key] ?? [name, '']
@@ -238,7 +258,7 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
     m.userData.info = { label: label + pos + side, spec: toCm(spec), size: { x: size.x, y: size.y, z: size.z },
       stress: stressFor(data.stress, name) } satisfies PartInfo
     if (name !== 'bolts' && !label.includes('(mock)')) {
-      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' || /^(acc|desk)_(lan|hdmi|power|usb|aux)/.test(name), names: [] }
+      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' || /^(acc|desk)_(lan|hdmi|power|usb|aux|straps)/.test(name), names: [] }
       row.names!.push(name)
       row.qty += data.qty?.[name] ?? 1
       counts.set(label, row)
@@ -246,9 +266,9 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
   })
 
   // details in another colour are part of their device: they move, hide and get picked with it
-  for (const [device, details] of Object.entries({ monitor_l: ['monitor_l_screen', 'monitor_l_windows'], monitor_r: ['monitor_r_screen', 'monitor_r_windows'],
-    desk_laptop: ['desk_laptop_keys', 'desk_laptop_screen', 'desk_laptop_windows'], desk_homepod: ['desk_homepod_top'], desk_ps4: ['desk_ps4_led'], desk_tv: ['desk_tv_screen', 'desk_tv_windows'], desk_dell: ['desk_dell_screen', 'desk_dell_windows'], desk_touch: ['desk_touch_screen', 'desk_touch_windows'], desk_pc: ['desk_pc_front', 'desk_pc_led'],
-    desk_keyboard: ['desk_keyboard_keys'], chair: ['chair_seat'], desk_soundbar: ['desk_soundbar_ends', 'desk_soundbar_led'], acc_strip: ['acc_sockets'], acc_macbook: ['acc_macbook_gap'], acc_iphone: ['acc_iphone_screen'], acc_magicpad: ['acc_magicpad_screen'],
+  for (const [device, details] of Object.entries({ monitor_l: ['monitor_l_screen'], monitor_r: ['monitor_r_screen'],
+    desk_laptop: ['desk_laptop_keys', 'desk_laptop_caps', 'desk_laptop_pad', 'desk_laptop_screen'], desk_homepod: ['desk_homepod_top'], desk_ps4: ['desk_ps4_led'], desk_lightbar: ['desk_lightbar_led'], desk_iphone: ['desk_iphone_screen'], desk_note10: ['desk_note10_screen'], desk_watch_stand: ['desk_watch_cushions'], desk_watch: ['desk_watch_bezel', 'desk_watch_screen', 'desk_watch_strap'], desk_watch_2: ['desk_watch_2_dial', 'desk_watch_2_strap'], desk_watch_3: ['desk_watch_3_dial', 'desk_watch_3_strap'], desk_tv: ['desk_tv_screen'], desk_dell: ['desk_dell_screen'], desk_touch: ['desk_touch_screen'], desk_pc: ['desk_pc_front', 'desk_pc_led'],
+    desk_keyboard: ['desk_keyboard_keys'], desk_mouse: ['desk_mouse_wheel'], chair: ['chair_seat'], desk_soundbar: ['desk_soundbar_ends', 'desk_soundbar_led'], acc_strip: ['acc_sockets'], acc_macbook: ['acc_macbook_gap'], acc_iphone: ['acc_iphone_screen'], acc_magicpad: ['acc_magicpad_screen'],
     acc_note10: ['acc_note10_screen'], acc_note20: ['acc_note20_screen'], acc_pixel: ['acc_pixel_screen'], console: ['console_core', 'console_glow'],
     acc_pc: ['acc_pc_fans', 'acc_pc_rgb'], acc_soundbar: ['acc_soundbar_ends', 'acc_soundbar_led'] })) {
     for (const n of details) {
@@ -585,23 +605,33 @@ export function Stand(p: Props) {
     }
   }, [focus, controls, camera])
 
+  // a cable stays in place with what it joins, so its route shows; name tags sit on each end
+  const cable = !isolated && !apart && selected ? data.links?.[selected.userData.name as string] : undefined
+  const ends = useMemo(() => cable && selected ? cable.map(n => {
+    const o = model.root.getObjectByName(n)
+    if (o) { const b = new THREE.Box3().setFromObject(o); return { n, text: (o.userData.info as PartInfo).label, at: b.getCenter(new THREE.Vector3()).setY(b.max.y + 0.03) } }
+    const b = new THREE.Box3().setFromObject(selected), g = selected.geometry.attributes.position, v = new THREE.Vector3(), low = new THREE.Vector3(0, Infinity, 0)   // a socket low on the wall: the cable's lowest point
+    for (let i = 0; i < g.count; i++) if (v.fromBufferAttribute(g, i).applyMatrix4(selected.matrixWorld).y < low.y) low.copy(v)
+    return { n, text: n, at: low.setY(b.min.y + 0.12) }
+  }) : [], [cable, selected, model])
+
   // fade everything except what's being inspected: the part, or the parts a screw clamps (and the screws)
   useEffect(() => {
     const keep = new Set<string>()
     if (activeScrew !== null && screws[activeScrew]) { screws[activeScrew].clamps.forEach(n => keep.add(n)); keep.add('bolts') }
-    else if (selected) keep.add(selected.userData.name)
+    else if (selected) { keep.add(selected.userData.name); if (cable) cable.forEach(n => keep.add(n)) }
     model.root.traverse(o => {
       const m = o as THREE.Mesh
       if (!m.isMesh || m.userData.name === 'floor') return
       const name = m.userData.screen ? 'tv' : m.userData.name
-      const faded = keep.size > 0 && !keep.has(name)
+      const faded = keep.size > 0 && !keep.has(name) && !(cable && keep.has(m.parent?.userData.name))   // a device keeps its details
       const mat = m.material as THREE.MeshStandardMaterial
       if (mat.transparent !== faded) mat.needsUpdate = true   // switching transparency needs a new shader
       mat.transparent = faded
-      mat.opacity = faded ? 0.12 : 1
+      mat.opacity = faded ? cable ? 0.06 : 0.12 : 1
       mat.depthWrite = !faded
     })
-  }, [model, selected, activeScrew, screws])
+  }, [model, selected, activeScrew, screws, cable])
 
   // hide switches: each group lifts up off the stand and fades out (0 shown .. 1 hidden)
   const hideMeshes = useMemo(() => {
@@ -617,6 +647,7 @@ export function Stand(p: Props) {
   const HEIGHT_MOVERS = ['tv', 'hanger_l', 'hanger_r', 'vesa_knobs', 'lock_knobs', 'crossbar', 'lower_rail', 'pc_shelf', 'itx_pc', 'std_plate', 'std_bolts', 'std_arms', 'std_tv_bolts']
   const heightMeshes = useMemo(() => model.parts.map(q => q.o).filter(o => HEIGHT_MOVERS.includes(o.name)), [model])   // eslint-disable-line react-hooks/exhaustive-deps
   const heightNow = useRef({ v: p.dz / 1000 })
+  const rightAt = useRef<[number, number] | null>(null)   // where the right button went down
   const tagRefs = useRef<(HTMLSpanElement | null)[]>([])
   const hideAnim = useRef(Object.fromEntries(Object.keys(HIDE_GROUPS).map(g => [g, p.hidden.includes(g as HideGroup) ? 1 : 0])) as Record<HideGroup, number>)   // start as asked: no fade on load
 
@@ -848,6 +879,15 @@ export function Stand(p: Props) {
           highlight(null)
           p.onHover(null)
         }}
+        onPointerDown={(e: ThreeEvent<PointerEvent>) => { rightAt.current = e.button === 2 || e.ctrlKey ? [e.nativeEvent.clientX, e.nativeEvent.clientY] : null }}
+        onPointerUp={(e: ThreeEvent<PointerEvent>) => {
+          // a right click (not a right drag, which moves the view); macOS sends contextmenu before the drag, so it can't tell them apart
+          const at = rightAt.current, m = e.object as THREE.Mesh
+          if (!at || !m.visible) return
+          e.stopPropagation(); rightAt.current = null
+          const g = ADDONS.find(([g]) => HIDE_GROUPS[g].includes(m.userData.name))?.[0]
+          if (g && !isolated && !apart && Math.hypot(e.nativeEvent.clientX - at[0], e.nativeEvent.clientY - at[1]) <= 5) { highlight(null); p.onHover(null); p.onRemove(g) }
+        }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           // a click (not a drag): the TV opens the angle panel, any other part is shown on its own to inspect
           const m = e.object as THREE.Mesh
@@ -862,7 +902,7 @@ export function Stand(p: Props) {
       />
       {!drillSheet && fixedMarkers}
       {model.tiltGroup && tiltMarkers.length > 0 && createPortal(<>{tiltMarkers}</>, model.tiltGroup)}
-      {selBox && !drillSheet && <Dimensions box={selBox} />}
+      {selBox && !drillSheet && !cable && <Dimensions box={selBox} />}
       {drillSheet && <DrillMarks sheet={drillSheet} offset={drillOffset} onPick={pickHole} />}
       {isolated && meas.length > 0 && <Measure pts={meas} noDot={onHole} />}
 
@@ -882,6 +922,13 @@ export function Stand(p: Props) {
       {ver === 'v25' && <RgbGlow leds={['acc_led', 'acc_pc_rgb', 'acc_glow_lower', 'acc_glow_upper'].map(n => model.root.getObjectByName(n) as THREE.Mesh)} animOn={animOn}
         on={p.room && !apart && !isolated && !p.heat && !p.hidden.includes('acc_light')}
         shelfOn={!apart && !isolated && !p.heat && !p.hidden.includes('acc_glow')} tint={!p.heat} />}
+      {ver === 'd1' && <RgbGlow leds={[model.root.getObjectByName('desk_tv_led') as THREE.Mesh]} at={[1.647, -0.334]} animOn={animOn}
+        on={p.room && !apart && !isolated && !p.hidden.includes('acc_walllight')} shelfOn={false} tint />}
+      {/* the light bar's pool of light on the desk; it aims at the floor below, so the screens stay clear */}
+      {ver === 'd1' && <spotLight position={[0, 1.19, -0.09]} angle={0.95} penumbra={1} distance={1.1} color="#ffe2b8" intensity={p.room && !apart && !isolated && !p.hidden.includes('acc_lightbar') ? 1.3 : 0} />}
+      {ends.map(e => (
+        <Html key={e.n} position={e.at} center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}><span className="lineup">{e.text}</span></Html>
+      ))}
       {listOn && !isolated && model.ground.tags.map((t, i) => (
         <Html key={t.part.o.uuid} position={t.at} center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
           <span ref={el => { tagRefs.current[i] = el }} className="groundtag" style={{ opacity: 0 }}>

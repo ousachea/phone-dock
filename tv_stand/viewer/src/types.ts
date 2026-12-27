@@ -11,6 +11,8 @@ export interface ModelData {
   /** hand-calculated stress per part (and per screw kind under _screws), v22 on */
   /** how many real pieces one model part stands for (e.g. 3 clips modelled as one mesh) */
   qty?: Record<string, number> | null
+  /** cable part -> what it joins: part names, or plain words for something outside the model (the wall socket) */
+  links?: Record<string, string[]> | null
   tools?: string | null
   /** TV height settings (v22 on): each has its own model file and screw positions */
   heights?: { label: string; dz: number; file: string; screws: Screw[] }[] | null

@@ -3,10 +3,10 @@ import * as THREE from 'three'
 // Wood veneer drawn in code. The texture covers W x H metres with the grain along u.
 const W = 1.2, H = 0.6, PX = 1024
 
-const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }
+export const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }
 const smooth = (t: number) => t * t * (3 - 2 * t)
 /** value noise, 0..1 */
-function noise(x: number, y: number) {
+export function noise(x: number, y: number) {
   const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j)
   return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v
 }
@@ -21,7 +21,7 @@ export const WOODS = {
 export type Wood = keyof typeof WOODS
 
 const cache = new Map<Wood, THREE.CanvasTexture>()
-function veneer(wood: 'walnut' | 'oak') {
+export function veneer(wood: 'walnut' | 'oak') {
   const made = cache.get(wood)
   if (made) return made
   const c = document.createElement('canvas')
@@ -51,8 +51,8 @@ function veneer(wood: 'walnut' | 'oak') {
   return tex
 }
 
-/** Give a part wood grain. The models carry no UVs, so each face is mapped flat, with the grain along the part's longer side. */
-export function addWood(m: THREE.Mesh) {
+/** The models carry no UVs, so map each face flat, u along the part's longer side; the texture covers w x h metres. */
+function mapFlat(m: THREE.Mesh, w: number, h: number) {
   const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()   // the loaded geometry is shared
   geo.computeBoundingBox()
   const size = geo.boundingBox!.getSize(new THREE.Vector3()).toArray()
@@ -63,14 +63,39 @@ export function addWood(m: THREE.Mesh) {
     const a = n.toArray().map(Math.abs), axis = a.indexOf(Math.max(...a))
     const [along, across] = [0, 1, 2].filter(k => k !== axis).sort((p, q) => size[q] - size[p])
     for (let j = i; j < i + 3; j++) {
-      uv[j * 2] = (pos.getComponent(j, along) + axis * 0.37) / W + 0.5   // shifted per axis, so faces differ
-      uv[j * 2 + 1] = (pos.getComponent(j, across) + axis * 0.23) / H
+      uv[j * 2] = (pos.getComponent(j, along) + axis * 0.37) / w + 0.5   // shifted per axis, so faces differ
+      uv[j * 2 + 1] = (pos.getComponent(j, across) + axis * 0.23) / h
     }
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   m.geometry = geo
-  const mat = m.material as THREE.MeshStandardMaterial
-  setWood(mat, 'walnut')
+}
+
+/** Give a part wood grain. */
+export function addWood(m: THREE.Mesh) {
+  mapFlat(m, W, H)
+  setWood(m.material as THREE.MeshStandardMaterial, 'walnut')
+}
+
+/** materials that get a weave, and the size of 32 threads, metres */
+export const WOVEN: Record<string, number> = { speaker_cloth: 0.03, chair_fabric: 0.04, pad_grey: 0.02, homepod_grey: 0.04, pc_mesh: 0.05 }
+let weave: THREE.CanvasTexture | null = null
+export function addWeave(m: THREE.Mesh) {
+  const mat = m.material as THREE.MeshStandardMaterial, size = WOVEN[mat.name]
+  if (!weave) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 256
+    const g = c.getContext('2d')!
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {   // over-under threads, each a little different
+      const k = 165 + ((x + y) % 2) * 45 + hash(x, y) * 45
+      g.fillStyle = `rgb(${k},${k},${k})`; g.fillRect(x * 8, y * 8, 8, 8)
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x * 8, y * 8, (x + y) % 2 ? 8 : 1.5, (x + y) % 2 ? 1.5 : 8)
+    }
+    weave = new THREE.CanvasTexture(c)
+    weave.colorSpace = THREE.SRGBColorSpace; weave.wrapS = weave.wrapT = THREE.RepeatWrapping; weave.anisotropy = 8
+  }
+  mapFlat(m, size, size)
+  mat.map = weave; mat.color.multiplyScalar(1.5)   // the weave darkens it
 }
 
 /** Show a board (already mapped by addWood) in one of the finishes. */
