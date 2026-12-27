@@ -162,7 +162,7 @@ ul.drill-holes { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px;
   .bar .field { padding: 0 4px; }
   .bar label, .bar .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .bar .stats { flex-basis: 100%; justify-content: center; gap: 12px; padding: 4px 0 2px; border-left: 0; border-top: 1px solid #e1e6ec; font-size: 12px; }
-  .bar .stats span:last-child { display: none; }   /* the tools note: in the parts list */
+  .bar .stats span:nth-child(3) { display: none; }   /* the tools note: in the parts list */
   .actions { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 60%; overflow: auto; }
   .actions:not(.open) > :not(.primary):not(.opts-toggle) { display: none; }
   .opts-toggle { display: flex; }
@@ -194,4 +194,4 @@ ul.drill-holes { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px;
   .actions.open ~ .camtools { display: none; }
 }
 .bar label, .bar .label, .seg button, .stats span { white-space: nowrap; }
-@media (max-width: 1440px) and (min-width: 641px) { .bar .stats span:last-child { display: none; } }   /* the tools note: in the parts list */
+@media (max-width: 1440px) and (min-width: 641px) { .bar .stats span:nth-child(3) { display: none; } }   /* the tools note: in the parts list */

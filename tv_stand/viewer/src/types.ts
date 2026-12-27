@@ -53,10 +53,15 @@ export interface Stress { util: number; value: number; limit: number; unit: stri
 export interface PartInfo { label: string; spec: string; size: { x: number; y: number; z: number }; stress?: Stress }
 export interface Hover { info: PartInfo; x: number; y: number }
 
-/** the current stand styles, shown first in the menu */
+/** the desk room's model; every other one belongs to the TV room */
+export const DESK = 'd1'
+/** the models that take a board finish */
+export const WOODED: readonly string[] = ['v25', DESK]
+/** the current stand styles (and the desk), shown first in the menu */
 export const STYLES: Record<string, [short: string, full: string]> = {
   v22: ['Stainless', 'Stainless rolling stand'], v23: ['Cabinet', 'A-frame with cabinet'], v24: ['Pegboard', 'A-frame with pegboard'],
   v25: ['Wall', 'Wall stand with add-ons'],
+  [DESK]: ['Desk', 'Desk setup'],
 }
 export const VERSIONS = ['v22', 'v23', 'v24', 'v25', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const
 

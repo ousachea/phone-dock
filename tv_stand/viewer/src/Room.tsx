@@ -60,7 +60,7 @@ function rugTexture() {
 
 /** flat: the list view, parts laid out on the floor: walls and decor step aside.
  *  wallGap: park the stand this far (m) from the back wall; without it the stand is out in the room */
-export function Room({ flat = false, wallGap, animOn }: { flat?: boolean; wallGap?: number; animOn: boolean }) {
+export function Room({ flat = false, wallGap, wall = '#ebe4d8', animOn }: { flat?: boolean; wallGap?: number; wall?: string; animOn: boolean }) {
   const room = useRef<THREE.Group>(null)
   const roomZ = wallGap === undefined ? 0 : -BACK_Z - wallGap
   const back = useRef<THREE.Group>(null), backDecor = useRef<THREE.Group>(null), side = useRef<THREE.Group>(null)
@@ -75,7 +75,6 @@ export function Room({ flat = false, wallGap, animOn }: { flat?: boolean; wallGa
     if (backDecor.current) backDecor.current.visible = inFront && camera.position.x > SIDE_X && !flat
     if (side.current) side.current.visible = camera.position.x > SIDE_X && !flat
   })
-  const wall = '#ebe4d8'
   return (
     <>
     <ContactShadows position={[0, 0.004, 0]} scale={4} blur={2.4} far={1.4} opacity={0.45} resolution={512} />

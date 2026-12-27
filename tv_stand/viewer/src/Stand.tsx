@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, Line, useGLTF } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
+import { DESK, WOODED } from './types'
 import type { Drill, Focus, Hover, ModelData, PartInfo, PartRow } from './types'
 import { heatColor, screwStress, stressFor } from './heat'
 import { lineup, screwLength, toViewer, capHead, screwDia } from './hardware'
@@ -92,13 +93,18 @@ export const HIDE_GROUPS = {
   acc_pc: ['acc_pc'],
   acc_light: ['acc_led'], acc_usb_led: ['acc_usb_led'], acc_glow: ['acc_glow_lower', 'acc_glow_upper'], acc_usb_shelf: ['acc_usb_shelf'],
   // one group per cable: App hides each one with the device it plugs into
-  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  // the desk room
+  acc_screens: ['monitor_arm_l', 'monitor_arm_r', 'monitor_l', 'monitor_r'], acc_laptop: ['desk_laptop', 'desk_laptop_arm'], acc_chair: ['chair'], acc_dell: ['desk_dell'], acc_touch: ['desk_touch'], acc_tower: ['desk_pc'], acc_dell_hdmi: ['desk_hdmi_dell'], acc_dell_power: ['desk_power_dell'], acc_touch_cables: ['desk_hdmi_touch', 'desk_usb_touch'], acc_tower_power: ['desk_power_pc', 'desk_lan_pc'],
+  acc_bar: ['desk_soundbar'], acc_bar_cable: ['desk_power_soundbar'], acc_aux: ['desk_aux_soundbar'], acc_homepod: ['desk_homepod'], acc_homepod_power: ['desk_power_homepod'], acc_ps4: ['desk_ps4', 'desk_ps4_mount'], acc_ps4_hdmi: ['desk_hdmi_ps4'], acc_ps4_power: ['desk_power_ps4'], acc_walltv: ['desk_tv', 'desk_tv_mount', 'desk_tv_channel'], acc_walltv_power: ['desk_power_tv'], acc_walltv_pc: ['desk_hdmi_tv'],
+  acc_screen_cables: ['desk_hdmi_l', 'desk_hdmi_r', 'desk_power_l', 'desk_power_r'], acc_laptop_cable: ['desk_usb_laptop'],
   acc_hdmi_console: ['acc_hdmi_console'], acc_hdmi_pc: ['acc_hdmi_pc'], acc_hdmi_soundbar: ['acc_hdmi_soundbar'],
   acc_power_console: ['acc_power_console'], acc_power_pc: ['acc_power_pc'], acc_power_tv: ['acc_power_tv'], acc_power_soundbar: ['acc_power_soundbar'],
   acc_power_charger: ['acc_power_charger'], acc_usb_charge: ['acc_usb_charge'],
 }
-export const ADDONS = [['acc_shelves', 'Shelves', 'two slot-in shelves'], ['acc_hooks', 'Hooks', 'controller and headset hooks'],
-  ['acc_pc', 'PC', 'the PC'], ['acc_devices', 'Devices', 'the laptop, tablet, phones and their charger'], ['acc_gear', 'Wi-Fi', 'the modem, router and power strip behind the panel'], ['acc_cables', 'Cables', 'the Ethernet, HDMI, power and USB cables'], ['acc_light', 'Light', 'the RGB lights on the TV and shelves']] as const
+export const ADDONS = [['acc_screens', 'Monitors', 'the two 27" monitors and their arms'], ['acc_dell', 'Dell', 'the Dell monitor'], ['acc_touch', 'Touch', 'the touch monitor'], ['acc_tower', 'PC', 'the ITX PC'], ['acc_laptop', 'Laptop', 'the laptop'], ['acc_bar', 'Soundbar', 'the soundbar'], ['acc_homepod', 'HomePod', 'the HomePod mini'], ['acc_ps4', 'PS4', 'the PS4'], ['acc_walltv', 'TV', 'the wall TV'], ['acc_chair', 'Chair', 'the chair'],
+  ['acc_shelves', 'Shelves', 'two slot-in shelves'], ['acc_hooks', 'Hooks', 'controller and headset hooks'],
+  ['acc_pc', 'PC', 'the PC'], ['acc_devices', 'Devices', 'the laptop, tablet, phones and their charger'], ['acc_gear', 'Wi-Fi', 'the modem, router and power strip behind the panel'], ['acc_cables', 'Cables', 'all the cables'], ['acc_light', 'Light', 'the RGB lights on the TV and shelves']] as const
 export type HideGroup = keyof typeof HIDE_GROUPS
 
 const HEIGHT_SCREWS = /^(Crossbar|Lower rail|Hanger)/   // screws that move with the TV height
@@ -164,6 +170,7 @@ function layoutGround(parts: Part[]) {
 
 // assembly order (name prefix -> stage): parts arrive stage by stage, as you'd build it
 const STAGES: Record<string, number> = {
+  desk_frame: 0, desk_beam: 1, desk_top: 2, desk_tray: 3, desk_strip: 4, desk_dock: 4, monitor_arm: 6, monitor_l: 7, monitor_r: 7, desk_mat: 8, desk_soundbar: 8, desk_dell: 7, desk_homepod: 9, desk_ps4: 9, desk_ps4_mount: 4, desk_tv_mount: 4, desk_tv_channel: 4, desk_tv: 11, desk_laptop_arm: 9.5, desk_laptop: 10, desk_touch: 9, desk_pc: 9, desk_hdmi: 12, desk_power: 12, desk_usb: 12, desk_lan: 12, desk_aux: 12, chair: 13,
   front_frame: 0, side_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
   post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, channel_screws: 6.3, frame: 0, foot: 0.5, lower_bar: 2, back_panel: 3, cabinet: 3.5, cabinet_glass: 4.5, tv_plate: 6, mount_rails: 2.5, pegboard: 3, hang_bar: 3, shelf: 3.5, storage_bag: 4.5, acc_screws: 3.3, acc_bracket: 4.2, acc_shelf: 4.3, acc_hook: 4.6, acc_led: 9.5, acc_glow: 4.4, acc_lan: 12, acc_hdmi: 12, acc_power: 12, acc_usb: 12, tv_arms: 9, std_plate: 8, std_bolts: 8.2, std_arms: 9.5, std_tv_bolts: 9.7, console: 5, router: 5,
   power_strip_cradle: 5, power_strip: 6, cable_channel: 6, cable_channel_cover: 7, sleeve: 6,
@@ -231,7 +238,7 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
     m.userData.info = { label: label + pos + side, spec: toCm(spec), size: { x: size.x, y: size.y, z: size.z },
       stress: stressFor(data.stress, name) } satisfies PartInfo
     if (name !== 'bolts' && !label.includes('(mock)')) {
-      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' || /^acc_(lan|hdmi|power|usb)/.test(name), names: [] }
+      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' || /^(acc|desk)_(lan|hdmi|power|usb|aux)/.test(name), names: [] }
       row.names!.push(name)
       row.qty += data.qty?.[name] ?? 1
       counts.set(label, row)
@@ -239,7 +246,9 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
   })
 
   // details in another colour are part of their device: they move, hide and get picked with it
-  for (const [device, details] of Object.entries({ acc_strip: ['acc_sockets'], acc_macbook: ['acc_macbook_gap'], acc_iphone: ['acc_iphone_screen'], acc_magicpad: ['acc_magicpad_screen'],
+  for (const [device, details] of Object.entries({ monitor_l: ['monitor_l_screen', 'monitor_l_windows'], monitor_r: ['monitor_r_screen', 'monitor_r_windows'],
+    desk_laptop: ['desk_laptop_keys', 'desk_laptop_screen', 'desk_laptop_windows'], desk_homepod: ['desk_homepod_top'], desk_ps4: ['desk_ps4_led'], desk_tv: ['desk_tv_screen', 'desk_tv_windows'], desk_dell: ['desk_dell_screen', 'desk_dell_windows'], desk_touch: ['desk_touch_screen', 'desk_touch_windows'], desk_pc: ['desk_pc_front', 'desk_pc_led'],
+    desk_keyboard: ['desk_keyboard_keys'], chair: ['chair_seat'], desk_soundbar: ['desk_soundbar_ends', 'desk_soundbar_led'], acc_strip: ['acc_sockets'], acc_macbook: ['acc_macbook_gap'], acc_iphone: ['acc_iphone_screen'], acc_magicpad: ['acc_magicpad_screen'],
     acc_note10: ['acc_note10_screen'], acc_note20: ['acc_note20_screen'], acc_pixel: ['acc_pixel_screen'], console: ['console_core', 'console_glow'],
     acc_pc: ['acc_pc_fans', 'acc_pc_rgb'], acc_soundbar: ['acc_soundbar_ends', 'acc_soundbar_led'] })) {
     for (const n of details) {
@@ -420,7 +429,7 @@ function Dimensions({ box }: { box: THREE.Box3 }) {
 export function Stand(p: Props) {
   const { ver, data, apart, animOn, tilt, selected, activeScrew, focus, showScrews, isolated } = p
   const gltf = useGLTF(`${import.meta.env.BASE_URL}models/${ver}.glb?v=${import.meta.env.VITE_BUILD}`)   // new build, fresh model (not the cached one)
-  const model = useMemo(() => prepare(gltf.scene, data, ver === 'v23' || ver === 'v25'), [gltf, data, ver])
+  const model = useMemo(() => prepare(gltf.scene, data, ver === 'v23' || WOODED.includes(ver)), [gltf, data, ver])
   const camera = useThree(s => s.camera)
   const controls = useThree(s => s.controls) as OrbitControlsImpl | null
   const hovered = useRef<THREE.Mesh | null>(null)
@@ -476,7 +485,7 @@ export function Stand(p: Props) {
       const orig = m.userData.orig, st = (m.userData.info as PartInfo | undefined)?.stress
       const map = p.heat ? null : orig.map   // the grain would muddy the heat colours
       if (mat.map !== map) { mat.map = map; mat.needsUpdate = true }
-      if (ver === 'v25' && !p.heat && mat.name === 'walnut') { setWood(mat, p.wood); return }
+      if (WOODED.includes(ver) && !p.heat && mat.name === 'walnut') { setWood(mat, p.wood); return }
       if (p.heat) {
         mat.color.copy(st ? heatColor(st.util) : new THREE.Color('#c9cdd2'))
         mat.metalness = 0.05; mat.roughness = 0.65
@@ -490,12 +499,13 @@ export function Stand(p: Props) {
 
   useEffect(() => { p.onParts(model.rows) }, [model])   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const far = ver === DESK ? 1.35 : 1   // the desk room is wider and, with the wall TV, taller than a stand
   // frame the stand once per model
   useEffect(() => {
     if (!controls) return
     const c = model.center
     controls.target.copy(c)
-    const k = fitK(camera)
+    const k = far * fitK(camera)
     camera.position.set(c.x - 1.6 * k, c.y + 0.9 * k, c.z + 2.4 * k)
     controls.update()
     ex.current = { v: 0, k: 0 }
@@ -547,7 +557,7 @@ export function Stand(p: Props) {
   const wasList = useRef(false)
   useEffect(() => {
     if (controls && !listOn && wasList.current) {   // leaving the floor: back to the usual view
-      const c = model.center, s = (apart ? 1.45 : 1) * fitK(camera)
+      const c = model.center, s = far * 1.45 * fitK(camera)   // still apart here; closing up brings the camera in by the same 1.45
       fly.current = { target: c.clone(), pos: new THREE.Vector3(c.x - 1.6 * s, c.y + 0.9 * s, c.z + 2.4 * s) }
     }
     wasList.current = listOn

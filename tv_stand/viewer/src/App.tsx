@@ -13,7 +13,7 @@ import { lineup, toViewer } from './hardware'
 import { cm, toCm } from './units'
 import { Icon } from './Icon'
 import { Room } from './Room'
-import { VERSIONS, STYLES, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
+import { VERSIONS, STYLES, DESK, WOODED, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
 
 /** Metal needs something to reflect, or it renders near-black. Built locally, so no HDR download. */
 function RoomEnv() {
@@ -48,19 +48,23 @@ export default function App() {
   useEffect(() => {
     const h = '#' + (STYLES[ver] ? STYLES[ver][0].toLowerCase() : ver)
     if (location.hash !== h) history.pushState(null, '', h)
-    document.title = `${STYLES[ver]?.[1] ?? `Stainless rolling stand (${ver})`} · 55" rolling TV stand`
+    document.title = ver === DESK ? 'Desk setup · 190 cm desk, two monitors' : `${STYLES[ver]?.[1] ?? `Stainless rolling stand (${ver})`} · 55" rolling TV stand`
   }, [ver])
   useEffect(() => {
     const on = () => setVer(verFromHash())
     addEventListener('popstate', on)
     return () => removeEventListener('popstate', on)
   }, [])
+  const desk = ver === DESK
+  const lastStand = useRef('v25')   // the stand to come back to from the desk room
+  if (!desk) lastStand.current = ver
   const style = STYLES[ver] ? ver : 'v22'   // earlier versions all belong to the stainless style
   const [raw, setData] = useState<ModelData | null>(null)
   const [hIdx, setHIdx] = useState(0)
   const [room, setRoom] = useState(true)
   const [hidden, setHidden] = useState<HideGroup[]>([])
   const toggleHide = (g: HideGroup) => setHidden(h => (h.includes(g) ? h.filter(x => x !== g) : [...h, g]))
+  useEffect(() => setHidden([]), [desk])   // each room has its own switches
   const [view, setView] = useState<'exploded' | 'list'>('list')
   const hset = raw?.heights?.[hIdx]
   const data = raw   // one model for every TV height: the viewer slides the parts that move
@@ -85,6 +89,8 @@ export default function App() {
   const stageHidden = useMemo(() => {
     // a cable goes when either of the things it joins does
     const cables: Partial<Record<HideGroup, HideGroup[]>> = {
+      acc_screen_cables: ['acc_screens'], acc_laptop_cable: ['acc_laptop'], acc_bar_cable: ['acc_bar'], acc_aux: ['acc_bar', 'acc_screens'], acc_homepod_power: ['acc_homepod'], acc_ps4_hdmi: ['acc_ps4', 'acc_walltv'], acc_walltv_power: ['acc_walltv'], acc_walltv_pc: ['acc_walltv', 'acc_tower'], acc_ps4_power: ['acc_ps4'],
+      acc_dell_hdmi: ['acc_dell', 'acc_tower'], acc_dell_power: ['acc_dell'], acc_touch_cables: ['acc_touch', 'acc_tower'], acc_tower_power: ['acc_tower'],
       acc_cables: ['acc_gear'], acc_lan_console: ['acc_gear', 'console'], acc_lan_pc: ['acc_gear', 'acc_pc'], acc_lan_tv: ['acc_gear', 'tv'],
       acc_hdmi_console: ['tv', 'console'], acc_hdmi_pc: ['tv', 'acc_pc'], acc_hdmi_soundbar: ['tv', 'acc_shelves'], acc_usb_led: ['tv', 'acc_light'], acc_usb_shelf: ['acc_gear', 'acc_light', 'acc_shelves'],
       acc_power_console: ['acc_gear', 'console'], acc_power_pc: ['acc_gear', 'acc_pc'], acc_power_tv: ['acc_gear', 'tv'], acc_power_soundbar: ['acc_gear', 'acc_shelves'],
@@ -96,7 +102,8 @@ export default function App() {
     return [...new Set<HideGroup>([...hidden, offMount, ...off])]
   }, [hidden, offMount])   // phones: the options fold away behind one button
   const [finish, setFinish] = useState<Finish>('stainless')
-  const [wood, setWood] = useState<Wood>('walnut')
+  const [woods, setWoods] = useState<{ tv: Wood; desk: Wood }>({ tv: 'walnut', desk: 'white' })   // each room keeps its own
+  const wood = woods[desk ? 'desk' : 'tv'], setWood = (w: Wood) => setWoods(o => ({ ...o, [desk ? 'desk' : 'tv']: w }))
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
   const screws = useMemo(() => (data?.screws ?? []).filter(s => !(mount === 'standard' && s.clamps.some(c => c.startsWith('hanger_')))), [data, mount])
@@ -111,7 +118,7 @@ export default function App() {
 
   useEffect(() => {
     let live = true
-    setData(null); setHIdx(0); setError(null); setTilt(0); setTiltOpen(false); setHover(null); closeInspect()
+    setData(null); setHIdx(0); setError(null); setTilt(0); setTiltOpen(false); setHover(null); setCam(null); closeInspect()   // a new model starts from its own view
     fetch(`${import.meta.env.BASE_URL}models/${ver}.json?v=${import.meta.env.VITE_BUILD}`)
       .then(r => { if (!r.ok) throw new Error(`${r.status} loading ${ver}.json`); return r.json() })
       .then((d: ModelData) => { if (live) setData(d) })
@@ -156,7 +163,7 @@ export default function App() {
     <>
       <Canvas camera={{ fov: 35, near: 0.005, far: 50 }} dpr={[1, 2]} onPointerMissed={() => setHover(null)}>
         <color attach="background" args={[room ? '#e6dfd4' : '#eef1f5']} />
-        {room && !isolated && <Room wallGap={ver === 'v25' && !apart ? 0.125 : undefined} animOn={animOn} flat={apart && view === 'list'} />}
+        {room && !isolated && <Room wallGap={apart ? undefined : desk ? 0.34 : ver === 'v25' ? 0.125 : undefined} wall={desk ? '#7f8c84' : undefined} animOn={animOn} flat={apart && view === 'list'} />}
         <RoomEnv />
         <DebugHook />
         <hemisphereLight args={['#ffffff', '#8a8f99', 2.2]} />
@@ -174,16 +181,24 @@ export default function App() {
       </Canvas>
 
       <header className="bar">
-        <div className="field" role="tablist" aria-label="Stand style">
+        <div className="field" role="group" aria-label="Room">
+          <Icon name="home" />
+          <span className="label">Room</span>
+          <div className="seg">
+            <button type="button" aria-pressed={!desk} onClick={() => { if (desk) setVer(lastStand.current) }}>TV room</button>
+            <button type="button" aria-pressed={desk} onClick={() => { if (!desk) { setApart(false); setVer(DESK) } }}>Desk</button>
+          </div>
+        </div>
+        {!desk && <div className="field" role="tablist" aria-label="Stand style">
           <Icon name="box" />
           <span className="label">Style</span>
           <div className="seg">
-            {Object.entries(STYLES).map(([v, [short, full]]) => (
+            {Object.entries(STYLES).filter(([v]) => v !== DESK).map(([v, [short, full]]) => (
               <button key={v} type="button" role="tab" aria-selected={style === v} aria-pressed={style === v} title={full}
                 onClick={() => { if (style !== v) setVer(v) }}>{short}</button>
             ))}
           </div>
-        </div>
+        </div>}
         {style === 'v22' && (
           <div className="field">
             <Icon name="layers" />
@@ -286,14 +301,14 @@ export default function App() {
             </div>
           </div>
         )}
-        <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
+        {!desk && <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
           <Icon name="eye" /><span>Hide</span>
           <div className="seg">
             {([['tv', 'TV', 'the TV'], ['console', 'Console', 'the console tray'], ['pc', 'PC', 'the PC and its shelf'], ['brackets', 'Brackets', 'the device brackets']] as const).filter(([g]) => g === 'tv' || g === 'console' || rows.some(r => r.names?.some(n => HIDE_GROUPS[g].includes(n)))).map(([g, label, full]) => (
               <button key={g} type="button" aria-pressed={hidden.includes(g)} title={`Hide ${full}`} aria-label={`Hide ${full}`} onClick={() => toggleHide(g)}>{label}</button>
             ))}
           </div>
-        </div>
+        </div>}
         <button type="button" className="act" aria-pressed={room} onClick={() => setRoom(r => !r)}>
           <Icon name="home" /><span>Home background</span><span className="pill">{room ? 'On' : 'Off'}</span>
         </button>
@@ -328,7 +343,7 @@ export default function App() {
               aria-label={FINISHES[k].label} onClick={() => setFinish(k)} />
           ))}
           <b>{FINISHES[finish].label}</b>
-          {ver === 'v25' && <>
+          {WOODED.includes(ver) && <>
             <span>Boards</span>
             {(Object.keys(WOODS) as Wood[]).map(k => (
               <button key={k} type="button" className={`swatch wood-${k}`} aria-pressed={wood === k} title={`${WOODS[k].label} boards`}

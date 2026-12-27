@@ -356,6 +356,48 @@ V25 = {
     "bolts": ("Bolts", "12 M6 socket cap bolts into rivet nuts, plus the 4 M8 VESA bolts from the TV mount kit. A 5 mm and a 6 mm Allen key."),
 }
 
+D1 = {   # the desk room
+    "desk_top": ("Desk top", "The white board of a basic store desk, 190 × 60 cm, 2.5 cm thick. The surface is 70 cm high."),
+    "desk_frame": ("Desk leg frame", "Bare-metal look 40 × 40 mm steel end frame, comes with the desk."),
+    "desk_beam": ("Desk tie bar", "Comes with the desk. Joins the two leg frames under the top."),
+    "desk_tray": ("Cable tray", "Stock under-desk steel cable tray, 90 × 11 × 8 cm, screwed under the back of the top. The cables drop in from behind."),
+    "desk_strip": ("Power strip (under the desk)", "Stock 8-socket power strip, about 46 × 5 × 4 cm, lying in the cable tray. All eight sockets are used: two 27-inch monitors, the Dell, the soundbar, the dock, the PC, the HomePod mini and the PS4."),
+    "desk_dock": ("USB-C dock", "Runs both 27-inch monitors from the MacBook Air, and charges it, over one cable. Buy a Thunderbolt dock with two video outputs (M3 or M4 Air) or a DisplayLink dock (any Air, needs its app). On a plain USB-C dock a Mac usually shows the same picture on both screens."),
+    "desk_soundbar": ("Soundbar (mock)", "1 m wide, at the back of the desk in the gap between the two monitor arms, 1 cm clear at each end. Stands on four 1 cm stick-on rubber feet, so the touch monitor's cables pass underneath. Gets its sound from the MSI monitor over an AUX cable."),
+    "desk_dell": ('21.5" Dell monitor (mock)', "Turned upright, 28.8 × 48.8 cm, on its own stand. The stand must be the kind that rotates; if yours does not, use a VESA arm."),
+    "desk_touch": ('15.6" touch monitor (mock)', "36 × 22.5 cm, leaning back on a small folding stand between the keyboard and the soundbar."),
+    "desk_pc": ("ITX PC (mock)", "7 × 7 × 4 inches (17.8 × 17.8 × 10.2 cm), on the desk under the laptop, about 6 cm of air above it. Runs the Dell and the touch monitor, so it needs two video outputs."),
+    "desk_hdmi_dell": ("HDMI cable", "PC to the Dell, 3 m. Goes down the back of the Dell's stand together with its power cable (two Velcro straps), then through the cable tray. Use DisplayPort instead if that is what the two have."),
+    "desk_hdmi_touch": ("HDMI cable", "PC to the touch monitor, 2 m, with a right-angle plug. Goes behind the screen, under the soundbar and along the back of the cable tray."),
+    "desk_aux": ("AUX cable", "3.5 mm audio cable, 2 m, from the headphone jack of the MSI monitor to the AUX input of the soundbar. Check that the monitor has a headphone or audio-out jack."),
+    "desk_lan": ("Ethernet cable", "PC to a network socket on the wall, 2 m, Cat 6. Clipped down the back of the right leg. With no socket there, use one long cable to the router."),
+    "desk_usb_touch": ("USB cable (touch)", "PC to the touch monitor, 2 m, with a right-angle plug. Runs with its HDMI cable. Carries the touch, and the power on most portable models; some need their own charger."),
+    "desk_homepod": ("HomePod mini (mock)", "9.8 cm across, 8.4 cm high, just in front of the left monitor arm. Its cable is fixed and 1.5 m long, so it has to stay on the left, near the power strip."),
+    "desk_ps4": ("PS4 (mock)", "27.5 × 30.5 × 5.3 cm, hung under the right side of the desk, its front level with the desk edge. Keep the back clear for its warm air."),
+    "desk_ps4_mount": ("PS4 under-desk mount", "Stock steel under-desk console bracket, screwed into the desk top. Buy one made for your PS4 model: the first PS4, the Slim and the Pro differ in size."),
+    "desk_hdmi_ps4": ("HDMI cable", "PS4 to the wall TV, 3 m. Runs along the wall behind the desk and up the cable channel."),
+    "desk_hdmi_tv": ("HDMI cable", "PC to the wall TV, 3 m. Runs with the PS4's. The PC needs a third video output for it."),
+    "desk_power_tv": ("Power cable", "TV to its own wall socket, next to the one for the power strip, because the strip is full. About 2.5 m: most TVs come with 1.5 m, so check, or add an extension lead."),
+    "desk_tv": ('55" TV (mock)', "123 × 71 cm, about 15 kg, on the wall over the monitors. Bottom edge about 1.3 m from the floor, top about 2 m. The MacBook shows on it by AirPlay if the TV has it."),
+    "desk_tv_mount": ("Tilting TV wall mount", "Stock tilting mount for 55-inch TVs (VESA 300 × 300), leaning 8° down. Screw it into studs or solid wall, rated for at least twice the TV's weight."),
+    "desk_tv_channel": ("Cable channel (wall)", "Stock stick-on plastic channel, 44 × 18 mm, 59 cm long. Holds the TV's three cables; can be painted the colour of the wall."),
+    "desk_mat": ("Mouse pad (large)", "Stock grey desk-size mouse pad, 120 × 40 cm. The keyboard and mouse both sit on it."),
+    "desk_keyboard": ("Keyboard (mock)", "Wireless, 44 × 11 cm."),
+    "desk_mouse": ("Mouse (mock)", "Wireless."),
+    "desk_laptop": ("MacBook Air 15 (mock)", "Open on the arm's tray, 34 × 24 cm. An M4 Air can use its own screen together with the two 27-inch ones; an M3 Air must be closed to run both."),
+    "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge at the right end. Its foot must be 8 cm wide or less there, to miss the desk leg."),
+    "monitor_arm": ("Swing arm", "Stock gas-spring monitor arm for a 27-inch screen (VESA 100 × 100), clamped to the back edge just past the end of the soundbar. One spring link, about 26 cm. Needs about 4 cm behind the desk; an arm with two links needs more, for its elbow. Check it carries your monitor's weight."),
+    "monitor_r": ('MSI 27" monitor, white (mock)', "61.4 × 36.4 cm, turned 10° towards the chair. Connected to the MacBook Air through the dock; its headphone jack feeds the soundbar."),
+    "monitor_l": ('Redmi 27" monitor, black (mock)', "61.4 × 36.4 cm, turned 10° towards the chair. Connected to the MacBook Air through the dock."),
+    "chair": ("Office chair (mock)", "Seat 49 cm high. Leave about 1 m behind the desk to sit down and roll back."),
+    "desk_hdmi": ("HDMI cable", "Dock (MacBook Air) to the 27-inch monitor, 2 m. Runs down behind its monitor's arm post and into the tray. Leave a loose loop at the top so the arm can swing."),
+    "desk_power": ("Power cable", "The monitors, soundbar, dock, PC, HomePod mini and PS4 to the strip in the tray, and one lead from the strip to the wall, clipped down the back of the left leg."),
+    "desk_usb": ("USB-C cable (laptop)", "Dock to laptop, 2 m, Thunderbolt: the short cable that comes with most docks will not reach. Follows the laptop arm; leave a loose loop so it can swing."),
+}
+_exd1 = {"desk_top": (0, 0, 260), "desk_frame_l": (-300, 0, 0), "desk_frame_r": (300, 0, 0), "desk_beam": (0, 0, -200), "desk_tray": (0, 350, -120), "desk_strip": (0, 350, -40), "desk_dock": (0, 350, -40),
+         "monitor_arm_l": (-250, 250, 450), "monitor_arm_r": (250, 250, 450), "monitor_l": (-250, -150, 550), "monitor_r": (250, -150, 550), "desk_mat": (0, -250, 320), "desk_soundbar": (0, -200, 420), "desk_keyboard": (0, -300, 400), "desk_mouse": (0, -300, 400),
+         "desk_dell": (-450, -100, 480), "desk_homepod": (-400, -350, 380), "desk_ps4": (350, -350, -150), "desk_tv": (0, -300, 500), "desk_tv_mount": (0, -100, 500), "desk_tv_channel": (0, -50, 300), "desk_ps4_mount": (350, -350, -50), "desk_touch": (0, -350, 480), "desk_pc": (200, -100, 380), "desk_laptop": (300, 0, 480), "desk_laptop_arm": (300, 0, 380), "chair": (0, -500, 0),
+         **{f"desk_{k}": (0, 600, 0) for k in ("hdmi_l", "hdmi_r", "power_l", "power_r", "power_soundbar", "power_dock", "power_main", "usb_laptop", "hdmi_dell", "power_dell", "hdmi_touch", "usb_touch", "power_pc", "lan_pc", "aux_soundbar", "power_homepod", "hdmi_ps4", "power_ps4", "hdmi_tv", "power_tv")}}
 _ex22 = {**{k: v for k, v in _ex21.items() if not k.startswith(("leg_conduit", "cable_channel", "tv_arm"))},
          "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), "channel_screws": (0, 420, 240), "std_plate": (0, -300, 300), "std_bolts": (0, 300, 300), "std_arms": (0, -520, 420), "std_tv_bolts": (0, -440, 420), 
          "cable_straps": (200, 0, 700),
@@ -372,7 +414,7 @@ _ex25 = {"side_frame_l": (-300, 0, 0), "side_frame_r": (300, 0, 0), "caster": (0
          "acc_bracket_lower": (0, -250, 0), "acc_bracket_upper": (0, -250, 0), "acc_shelf_lower": (0, -250, 80), "acc_shelf_upper": (0, -250, 80), "acc_soundbar": (0, -250, 170), "acc_macbook": (120, -480, 100), "acc_phone_stand": (-120, -480, 60), "acc_iphone": (-120, -560, 120), "acc_tablet_stand": (0, -480, 60), "acc_magicpad": (0, -560, 120), "acc_phone_rack": (-60, -480, 60), "acc_note10": (-90, -480, 160), "acc_note20": (-60, -480, 200), "acc_pixel": (-30, -480, 240), "acc_charger": (0, 480, 0), "acc_usb_charge": (0, 640, 0),
          "acc_hook_pad": (-150, -200, 0), "acc_pad": (-150, -300, 0), "acc_hook_set": (150, -200, 0), "acc_headset": (150, -300, 0),
          "acc_led": (0, -500, 380), "acc_usb_led": (0, -500, 380), "acc_usb_shelf": (0, 640, 0), "acc_glow_lower": (0, -420, -40), "acc_glow_upper": (0, -420, 40), **{f"acc_lan_{k}": (0, 560, 0) for k in ("modem", "console", "pc", "tv")}, "acc_hdmi_console": (0, 640, 0), "acc_hdmi_pc": (0, 640, 0), "acc_hdmi_soundbar": (0, -300, 300), **{f"acc_power_{k}": (0, 740, 0) for k in ("modem", "console", "tv", "pc", "router", "soundbar", "charger", "main")}}
-EXPLODE = {"v25": _ex25, "v24": _ex24, "v23": _ex23, "v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
+EXPLODE = {"d1": _exd1, "v25": _ex25, "v24": _ex24, "v23": _ex23, "v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
 
 # Screw points for the React viewer's inspect mode (model mm, TV at its default 1150 mm / 0° tilt).
 # Positions follow tv_stand_v15.forma's parameters.
@@ -897,7 +939,7 @@ HEIGHTS = {"v22": _heights(SCREWS["v22"], [("TV centre 115 cm", 0), ("TV centre 
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ver = args[0] if args else "v22"
-SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25}[ver]}
+SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25, "d1": D1}[ver]}
 if ver in TILT:
     SPECS["tv"] = ('55" TV (mock)', "VESA 300 × 300, about 15 kg. Click it to adjust the angle.")
 if "--data" in sys.argv:
