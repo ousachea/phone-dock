@@ -314,6 +314,48 @@ V24 = {
     "bolts": ("Bolts", "M6 socket cap bolts into rivet nuts and threaded inserts (20), plus the 4 M8 VESA bolts from the TV mount kit. A 5 mm and a 6 mm Allen key."),
 }
 
+V25 = {
+    **_STD_MOUNT,
+    "side_frame": ("Side frame", "Shop-fitting slotted square upright, 40 × 40 × 2 mm steel, slots every 5 cm down the front, welded to a 55 cm foot of the same tube. Black powder coat. Shelves and hooks drop into the slots at any height. The post stands near the back of the foot, so the stand parks tight to a wall. The two sides stand 90 cm apart. An M10 nut is welded in under each end of the foot for a caster."),
+    "mount_rails": ("Mounting rail", "40 × 15 × 1.5 mm rectangular steel tube, 98 cm, black, 2 in total. Bolted across the front of both posts; the TV arms hook over the top one and rest on the lower one."),
+    "tv_arms": ("TV arm (store-bought)", "The two vertical arms and spacers from a universal flat TV wall-mount kit: they screw to the TV's VESA holes and hook over the top mounting rail. The kit's wall plate isn't used."),
+    "back_panel": ("Back panel", "Veneered board, 18 mm, 98 × 83.5 cm, bolted to the back of both posts. It rests on both feet, and its middle reaches down between them to the bottom of the frame. It hides the cables and network gear and stiffens the frame. Cables pass through two matching 10 cm notches, one in the top edge behind the TV and one in the bottom edge below the base shelf, and two slots of the same size, one behind the soundbar and one behind the lower slot-in shelf, all on the centre line. Six small screw holes in the back, for the modem, router and power strip, don't go through to the front."),
+    "shelf": ("Base shelf", "Veneered board, 18 mm, 98 × 37 cm, rounded front corners. It bolts down onto both feet, so it is also the stand's lower cross-brace. Holds a console."),
+    "caster": ("Locking caster", "2-inch (50 mm) swivel caster with a brake and an M10 threaded stem, rated at least 50 kg. Screws into the foot by hand: no screws."),
+    "acc_shelf": ("Slot-in shelf", "Add-on. Veneered board, 18 mm. The lower one is 98 × 25 cm and fits a 15-inch laptop, the upper one 100 × 18 cm for a 1 m soundbar. Rests on two brackets, up to 5 kg each."),
+    "acc_bracket": ("Shelf bracket", "Add-on. Stock slotted-upright shelf bracket, 4 mm steel. Hooks into the post slots without tools and moves in 5 cm steps."),
+    "console": ("Games console (mock)", "PS5 size, lying flat: 390 × 260 × 104 mm, on the base shelf."),
+    "acc_pc": ("Small ITX PC (mock)", "330 × 230 × 180 mm (about 13 litres), about 4.5 kg, on the base shelf beside the console."),
+    "acc_soundbar": ("Soundbar (mock)", "100 × 8.5 × 6 cm, on the upper shelf."),
+    "acc_hook": ("Slot-in hook", "Add-on. Stock slotted-upright display hook, 7 cm long. Drops into any post slot without tools."),
+    "acc_macbook": ("MacBook Air 15 (mock)", "Closed, 34 × 23.8 × 1.2 cm, on the lower slot-in shelf. There is 23 cm above the shelf: slide it out to open it."),
+    "acc_iphone": ("iPhone 16 Pro Max (mock)", "16.3 × 7.8 × 0.8 cm, on a phone stand on the lower slot-in shelf."),
+    "acc_phone_stand": ("Phone stand", "Add-on. Any stock desk phone stand up to about 20 cm tall with the phone on it."),
+    "acc_magicpad": ("Honor MagicPad 2 (mock)", "27.5 × 18.1 × 0.6 cm, on a tablet stand on the lower slot-in shelf."),
+    "acc_note10": ("Samsung Galaxy Note 10 (mock)", "15.1 × 7.2 × 0.8 cm, on its side in the phone rack."),
+    "acc_note20": ("Samsung Galaxy Note 20 (mock)", "16.2 × 7.5 × 0.8 cm, on its side in the phone rack."),
+    "acc_pixel": ("Google Pixel XL (mock)", "15.5 × 7.6 × 0.9 cm, on its side in the phone rack."),
+    "acc_tablet_stand": ("Tablet stand", "Add-on. Any stock desk tablet stand. The tablet on it must stay under 23 cm tall."),
+    "acc_phone_rack": ("Phone rack", "Add-on. Stock slotted desk rack for 3 phones, about 9 × 12 cm. The phones stand on their long side with the charging port at the back."),
+    "acc_charger": ("USB-C charger (6 ports)", "Add-on. Stock 6-port USB-C desktop charger, about 10 × 6 × 3 cm, 100 W or more. Held behind the back board with velcro or a strap; leave air round it. One charger and one socket for the laptop, tablet and four phones."),
+    "acc_pad": ("Game controller (mock)", "Hangs on the left post."),
+    "acc_headset": ("Headset (mock)", "Hangs on the right post."),
+    "acc_modem": ("Modem (mock)", "Hangs flat on the back of the panel by its own wall-mount keyholes: two screws, 10 cm apart here. Measure yours before drilling."),
+    "acc_router": ("Wi-Fi router (mock)", "Hangs flat on the back of the panel by its own wall-mount keyholes: two screws, 8 cm apart here. Measure yours before drilling."),
+    "acc_strip": ("Power strip (behind the panel)", "Add-on. Stock 8-socket power strip with a switch and a USB port (for the shelf lights), 45 × 5 × 3 cm, screwed to the back board through its two keyholes, 34 cm apart. Seven sockets are used, one is spare. About 5.5 cm is left to the wall for plugs, so use flat or angled ones."),
+    "acc_sockets": ("Power sockets (mock)", "Part of the power strip."),
+    "acc_screws": ("Wood screw 4 × 16 mm", "Add-on. Stock pan-head wood screw, 6 in total: two each for the modem, router and power strip. Leave the head about 3 mm proud and hang the device on it."),
+    "acc_lan": ("Ethernet cable", "Add-on. Stock Cat 6 patch lead. Modem to router (1 m), and router to console (1.5 m), PC (1.5 m) and TV (2 m). They run behind the back board and through its notches; hold them with stick-on cable clips."),
+    "acc_hdmi": ("HDMI cable", "Add-on. Stock HDMI cable to the TV: console (2 m), PC (2 m) and soundbar (1.5 m). Plug the soundbar into the TV's HDMI port marked ARC or eARC."),
+    "acc_power": ("Power cable", "Add-on. Each device's own power lead, one per socket: modem, console, TV, PC, router, soundbar and USB-C charger, plus the strip's lead to the wall. Use flat or angled plugs: about 5.5 cm is free behind the sockets."),
+    "acc_glow": ("Shelf LED strip", "Add-on. Self-adhesive 5 V USB RGB strip, cut to 88 cm, under the back edge of a slot-in shelf. Buy the two as one kit with a shared control box, so their colours match."),
+    "acc_usb_charge": ("USB-C charging cable", "Add-on. USB-C to USB-C, 1 m each: laptop, tablet and four phones. They run from the charger through the lower slot and along the gap behind the shelf."),
+    "acc_usb_shelf": ("USB cable (shelf lights)", "Comes with the shelf light kit. The two leads meet at the control box behind the back board, then one USB plug goes into the power strip. Each lead goes straight back through the slot behind its shelf, about 50 cm at most."),
+    "acc_usb": ("USB cable", "Comes with the LED strip: about 50 cm, with a small control box. It stays behind the TV and plugs into the TV's USB port. Check that the port gives as many amps as the strip needs."),
+    "acc_led": ("LED strip", "Add-on. Stock self-adhesive USB LED strip, about 3.3 m, stuck round the back of the TV. Powered from the TV's USB port."),
+    "bolts": ("Bolts", "12 M6 socket cap bolts into rivet nuts, plus the 4 M8 VESA bolts from the TV mount kit. A 5 mm and a 6 mm Allen key."),
+}
+
 _ex22 = {**{k: v for k, v in _ex21.items() if not k.startswith(("leg_conduit", "cable_channel", "tv_arm"))},
          "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), "channel_screws": (0, 420, 240), "std_plate": (0, -300, 300), "std_bolts": (0, 300, 300), "std_arms": (0, -520, 420), "std_tv_bolts": (0, -440, 420), 
          "cable_straps": (200, 0, 700),
@@ -323,7 +365,14 @@ _ex23 = {"front_frame_l": (-300, -120, 0), "front_frame_r": (300, -120, 0), "bac
          "cabinet": (0, -500, 0), "cabinet_glass": (0, -700, 0), "power_strip": (0, 0, 300), "console": (0, -400, 350)}
 _ex24 = {"front_frame_l": (-300, -120, 0), "front_frame_r": (300, -120, 0), "back_leg_l": (-300, 160, 0), "back_leg_r": (300, 160, 0), "caster": (0, 0, -150), "mount_rails": (0, -250, 250), "tv_arms": (0, -450, 400),
          "tv": (0, -650, 400), "pegboard": (0, -300, 100), "hang_bar": (0, -450, 0), "storage_bag": (0, -600, -100), "shelf": (0, -350, -100)}
-EXPLODE = {"v24": _ex24, "v23": _ex23, "v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
+_ex25 = {"side_frame_l": (-300, 0, 0), "side_frame_r": (300, 0, 0), "caster": (0, 0, -150), "shelf": (0, -350, 100), "mount_rails": (0, -200, 200),
+         "tv_arms": (0, -400, 350), "tv": (0, -650, 400), "console": (-120, -400, 150), "acc_pc": (120, -400, 150), "back_panel": (0, 250, 0),
+         "acc_screws": (0, 520, 0), "acc_strip": (0, 420, 60),
+         **{f"acc_{k}": (0, 420, 150) for k in ("modem", "router")},
+         "acc_bracket_lower": (0, -250, 0), "acc_bracket_upper": (0, -250, 0), "acc_shelf_lower": (0, -250, 80), "acc_shelf_upper": (0, -250, 80), "acc_soundbar": (0, -250, 170), "acc_macbook": (120, -480, 100), "acc_phone_stand": (-120, -480, 60), "acc_iphone": (-120, -560, 120), "acc_tablet_stand": (0, -480, 60), "acc_magicpad": (0, -560, 120), "acc_phone_rack": (-60, -480, 60), "acc_note10": (-90, -480, 160), "acc_note20": (-60, -480, 200), "acc_pixel": (-30, -480, 240), "acc_charger": (0, 480, 0), "acc_usb_charge": (0, 640, 0),
+         "acc_hook_pad": (-150, -200, 0), "acc_pad": (-150, -300, 0), "acc_hook_set": (150, -200, 0), "acc_headset": (150, -300, 0),
+         "acc_led": (0, -500, 380), "acc_usb_led": (0, -500, 380), "acc_usb_shelf": (0, 640, 0), "acc_glow_lower": (0, -420, -40), "acc_glow_upper": (0, -420, 40), **{f"acc_lan_{k}": (0, 560, 0) for k in ("modem", "console", "pc", "tv")}, "acc_hdmi_console": (0, 640, 0), "acc_hdmi_pc": (0, 640, 0), "acc_hdmi_soundbar": (0, -300, 300), **{f"acc_power_{k}": (0, 740, 0) for k in ("modem", "console", "tv", "pc", "router", "soundbar", "charger", "main")}}
+EXPLODE = {"v25": _ex25, "v24": _ex24, "v23": _ex23, "v22": _ex22, "v21": _ex21, "v20": _ex20, "v19": _ex19, "v18": _ex17, "v17": _ex17, "v16": _ex16, "v15": _ex14, "v14": _ex14, "v13": _ex11, "v12": _ex11, "v11": _ex11, "v10": _ex, "v9": _ex9}
 
 # Screw points for the React viewer's inspect mode (model mm, TV at its default 1150 mm / 0° tilt).
 # Positions follow tv_stand_v15.forma's parameters.
@@ -486,7 +535,40 @@ def _stress_v22():
     out["_screws"] = {k: {"util": round(v * dyn / lim, 2), "value": round(v * dyn, 1), "limit": lim, "unit": "MPa", "how": how}
                       for k, (v, lim, how) in scr.items()}
     return out
-STRESS = {"v22": _stress_v22()}
+def _stress_v25():
+    """Wall stand, mild steel (235 MPa yield). Same x 2 for bumps. Also checks the lean before tipping for every mix of add-ons."""
+    import itertools, math
+    g, dyn, fy = 9.81, 2.0, 235.0
+    Z = (40**4 - 36**4) / (6 * 40)                          # 40 x 40 x 2 square tube, mm^3 (the weld is below the slots)
+    # kg, y (front is -), z of the middle: TV + arms, rails, posts, feet, base shelf, casters, back panel
+    frame = [(17.0, -65, 1100), (2.4, -28, 1100), (5.8, 0, 702), (2.6, -155, 75), (4.2, -215, 104), (1.6, -152, 30), (9.5, 29, 475)]
+    addons = {"gear": [(0.8, 58, 560), (0.9, 57, 700)], "pc": [(4.5, -215, 205)],
+              "shelves": [(2.9, -146, 341), (2.1, -111, 591), (0.7, -90, 265), (0.6, -80, 565)],
+              "shelf load": [(5.0, -146, 410), (5.0, -111, 640)], "console": [(4.5, -215, 165)]}
+    yf, yb = -400, 95                                      # caster stems
+    def cg(ms):
+        W = sum(m for m, _, _ in ms); return W, sum(m * y for m, y, _ in ms) / W, sum(m * z for m, _, z in ms) / W
+    for n in range(len(addons) + 1):
+        for pick in itertools.combinations(addons, n):     # back wheels can swivel in to 8 mm nearer the front
+            _, y, z = cg(frame + [m for k in pick for m in addons[k]])
+            assert math.degrees(math.atan((yb - 8 - y) / z)) >= 10, f"leans back less than 10 degrees before tipping with {pick}"
+    W, y, z = cg(frame + [m for ms in addons.values() for m in ms])          # everything on
+    back, front = W * (y - yf) / (yb - yf) / 2, W * (yb - y) / (yb - yf) / 2     # kg per caster
+    # hardest pull forward on the TV before the front casters become the hinge, shared by two posts
+    post = W * g * (y - yf) / 2 + 17 * g * 65 / 2 + (5 * 146 + 5 * 111) * g / 2
+    def e(v, lim, unit, where, how):
+        return {"util": round(v * dyn / lim, 2), "value": round(v * dyn, 1), "limit": lim, "unit": unit, "where": where, "how": how}
+    shelf = lambda kg, d: kg * g * 940 / 4 / (d * 18**2 / 6)
+    return {
+        "side_frame": e(post * 1.5 / Z, fy, "MPa", "the weld between post and foot", "Every add-on fitted and loaded, plus the hardest forward pull on the TV before the stand would tip, x 1.5 for the weld."),
+        "mount_rails": e(17 * g / 2 * 320 / ((15 * 40**3 - 12 * 37**3) / 240) + 17 * g * 41 / 380 / 2 * 320 / ((40 * 15**3 - 37 * 12**3) / 90), fy, "MPa",
+                         "between the two TV arms", "The whole TV hangs on the top rail, 94 cm between the posts, and pulls it slightly forward."),
+        "shelf": e(shelf(20, 370), 10.0, "MPa", "mid-span", "20 kg in the middle of the board, 94 cm between the feet. Against a safe 10 MPa for the board."),
+        "acc_shelf": e(shelf(5, 180), 10.0, "MPa", "mid-span", "5 kg in the middle of the board, 94 cm between the brackets. Against a safe 10 MPa for the board."),
+        "acc_bracket": e((7.9 * g / 2) * 146 / 40 / (4 * 2), 1.5 * fy, "MPa", "the hooks in the slots", "5 kg on the shelf pulls the top hook forward: bearing of the 4 mm bracket on the 2 mm post wall, hooks 40 mm apart."),
+        "caster": e(max(back, front), 50, "kg", "wheel and stem", "Load per back caster (the heavier pair) with everything fitted, vs a 50 kg rating."),
+    }
+STRESS = {"v22": _stress_v22(), "v25": _stress_v25()}
 def _heights(base, sets):
     """One entry per TV height setting: the bar bolts and hanger lock screws move with the bars."""
     out = []
@@ -495,7 +577,7 @@ def _heights(base, sets):
         out.append({"label": label, "dz": dz, "file": base_file if k == 0 else f"{base_file}_h{k}", "screws": sc})
     return out
 base_file = "v22"
-TOOLS = {"v22": "1 Allen key + 13 mm spanner", "v23": "2 Allen keys (5 + 6 mm)", "v24": "2 Allen keys (5 + 6 mm)"}
+TOOLS = {"v22": "1 Allen key + 13 mm spanner", "v23": "2 Allen keys (5 + 6 mm)", "v24": "2 Allen keys (5 + 6 mm)", "v25": "2 Allen keys (5 + 6 mm)"}
 # Drilling sheets (v22): each drilled part's holes and the measurements to mark them out, in model mm at the
 # top TV height. The viewer draws them on the part in its detail view.
 def _v22_drill():
@@ -675,8 +757,33 @@ def _v22_drill():
             f"Flange: mark 4 holes {c(e - 300)} in from each end, {c(12)} and {c(38)} from the flange's front edge. Drill Ø4.4 mm (wood screws), countersink not needed (pan heads).",
             "Deburr everything."], "holes": t_holes, "dims": t_dims},
     }
-DRILL = {"v22": _v22_drill()}
-QTY = {"v23": {"caster": 4, "tv_arms": 2}, "v24": {"caster": 4, "tv_arms": 2, "mount_rails": 2}, "v22": {"tray_screws": 4, "channel_screws": 4, "std_bolts": 2, "std_tv_bolts": 4, "std_arms": 2, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
+def _v25_drill():
+    """Back panel of the wall stand, drawn from behind. Same positions as gen_styles.py's v25()."""
+    c = lambda mm: f"{mm / 10:g} cm"
+    y, back, top = 38.5, (0, 1, 0), 890
+    hole = lambda x, z, d, label: {"pos": (x, y, z), "axis": back, "d": d, "label": label}
+    dim = lambda a, b, text: {"a": (a[0], y, a[1]), "b": (b[0], y, b[1]), "text": text}
+    pairs = [("Modem", -320, -220, 600), ("Wi-Fi router", 230, 310, 590), ("Power strip", -95, 245, 760)]
+    holes = [hole(x, z, 3, f"{n}: screw, Ø3 mm, 1.2 cm deep") for n, x1, x2, z in pairs for x in (x1, x2)]
+    holes += [hole(x, z, 6.5, "Panel bolt (M6), Ø6.5 mm, right through") for x in (-470, 470) for z in (820, 200)]
+    dims = [dim((x1, z), (x2, z), c(x2 - x1)) for _, x1, x2, z in pairs]
+    dims += [dim((x, z), (x, top), c(top - z)) for x, z in ((-320, 600), (310, 590), (245, 760))]
+    dims += [{**dim((-50, 320), (-50, top), c(top - 320)), "at": (-50, y, 450)}, {**dim((-50, 285), (50, 285), c(100)), "at": (0, y, 260)}, {**dim((-50, 285), (-50, 320), c(35)), "at": (-105, y, 302)}]
+    dims += [{**dim((50, 620), (50, top), c(top - 620)), "at": (50, y, 690)}, {**dim((-50, 585), (50, 585), c(100)), "at": (0, y, 560)}, {**dim((-50, 585), (-50, 620), c(35)), "at": (-105, y, 602)}]
+    dims += [dim((-490, 600), (-320, 600), c(170)), dim((310, 590), (490, 590), c(180))]
+    dims += [{**dim((-50, 90), (50, 90), c(100)), "at": (0, y, 125)}, {**dim((-50, 55), (-50, 90), c(35)), "at": (-110, y, 75)}]
+    dims += [{**dim((-50, 855), (50, 855), c(100)), "at": (0, y, 830)}, {**dim((-50, 855), (-50, 890), c(35)), "at": (-110, y, 868)}]
+    dims += [{**dim((449, 95), (490, 95), c(41)), "at": (465, y, 130)}, {**dim((449, 55), (449, 95), c(40)), "at": (390, y, 75)}]
+    return {"back_panel": {"stock": f"18 mm veneered board, cut to {c(980)} × {c(835)}", "view": back, "steps": [
+        "Cut a 4.1 cm wide, 4 cm high corner out of both bottom corners, so the board sits on the feet.",
+        "Check the gap between the wall-mount keyholes on the back of your own modem and router. The gaps drawn here (10 cm and 8 cm) are examples: use yours.",
+        "Mark everything on the back of the board, measuring down from the top edge.",
+        "Drill the 6 small holes Ø3 mm and only 1.2 cm deep (put tape on the bit), so they don't come out at the front.",
+        "Drill the 4 panel bolt holes Ø6.5 mm right through, 2 cm in from the sides.",
+        "Cut a 10 cm wide, 3.5 cm high notch in the middle of the top edge and the same in the bottom edge. Cut two 10 × 3.5 cm slots in line with them, their tops 27 cm and 57 cm below the board's top edge: drill a hole in each corner, then join them with a jigsaw.",
+        "Drive the screws, leaving the modem, router and power strip ones about 3 mm proud. Hang each device on them."], "holes": holes, "dims": dims}}
+DRILL = {"v22": _v22_drill(), "v25": _v25_drill()}
+QTY = {"v25": {"caster": 4, "mount_rails": 2, "tv_arms": 2, "acc_bracket_lower": 2, "acc_bracket_upper": 2, "acc_screws": 6, "acc_usb_charge": 6}, "v23": {"caster": 4, "tv_arms": 2}, "v24": {"caster": 4, "tv_arms": 2, "mount_rails": 2}, "v22": {"tray_screws": 4, "channel_screws": 4, "std_bolts": 2, "std_tv_bolts": 4, "std_arms": 2, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
 def _v22_screws():
     out = []
     for sc in _v21_screws():
@@ -765,12 +872,32 @@ def _v24_screws():
     return out
 
 
-SCREWS = {"v23": _v23_screws(), "v24": _v24_screws(), "v15": _v15_screws(), "v16": _v16_screws(), "v17": _v17_screws(), "v18": _v17_screws(400), "v19": _v19_screws(), "v20": _v20_screws(), "v21": _v21_screws(), "v22": _v22_screws()}
+def _v25_screws():
+    out = []
+    for sd, x in (("left", -470.0), ("right", 470.0)):
+        f = f"side_frame_{sd[0]}"
+        for z in (1290.0, 910.0):
+            out.append(_sc(f"Rail bolt ({sd}, {'top' if z > 1000 else 'lower'})", (x, -38.0, z), (0, -1, 0), "M6 × 30", "A rivet nut in the post",
+                           ["mount_rails", f], "Through the mounting rail into the front of the post."))
+        for y in (-80.0, -350.0):
+            out.append(_sc(f"Base shelf bolt ({sd}, {'front' if y < -200 else 'back'})", (x, y, 116.0), (0, 0, 1), "M6 × 30", "A rivet nut in the top of the foot",
+                           ["shelf", f], "Down through the shelf into the foot: ties the two sides together at the bottom."))
+        for z in (820.0, 200.0):
+            out.append(_sc(f"Back panel bolt ({sd}, {'upper' if z > 500 else 'lower'})", (x, 41.0, z), (0, 1, 0), "M6 × 30", "A rivet nut in the back of the post",
+                           ["back_panel", f], "From behind, through the back panel into the post."))
+    for z in (1250.0, 950.0):
+        for x in (-150.0, 150.0):
+            out.append(_sc(f"TV arm bolt ({'left' if x < 0 else 'right'}, {'upper' if z > 1000 else 'lower'})", (x, -31.0, z), (0, 1, 0), "M8 × 30",
+                           "The TV's VESA insert", ["tv_arms", "tv"], "Through the arm and its spacer into the back of the TV (VESA 300).", "snug, about 5 N·m"))
+    return out
+
+
+SCREWS = {"v25": _v25_screws(), "v23": _v23_screws(), "v24": _v24_screws(), "v15": _v15_screws(), "v16": _v16_screws(), "v17": _v17_screws(), "v18": _v17_screws(400), "v19": _v19_screws(), "v20": _v20_screws(), "v21": _v21_screws(), "v22": _v22_screws()}
 HEIGHTS = {"v22": _heights(SCREWS["v22"], [("TV centre 115 cm", 0), ("TV centre 111 cm", -40), ("TV centre 107 cm", -80)])}
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ver = args[0] if args else "v22"
-SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24}[ver]}
+SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25}[ver]}
 if ver in TILT:
     SPECS["tv"] = ('55" TV (mock)', "VESA 300 × 300, about 15 kg. Click it to adjust the angle.")
 if "--data" in sys.argv:

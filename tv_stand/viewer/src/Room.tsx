@@ -58,25 +58,28 @@ function rugTexture() {
   return t
 }
 
-/** flat: the list view, parts laid out on the floor: walls and decor step aside */
-export function Room({ apart, flat = false }: { apart: boolean; flat?: boolean }) {
-  const group = useRef<THREE.Group>(null)
+/** flat: the list view, parts laid out on the floor: walls and decor step aside.
+ *  wallGap: park the stand this far (m) from the back wall; without it the stand is out in the room */
+export function Room({ flat = false, wallGap, animOn }: { flat?: boolean; wallGap?: number; animOn: boolean }) {
+  const room = useRef<THREE.Group>(null)
+  const roomZ = wallGap === undefined ? 0 : -BACK_Z - wallGap
   const back = useRef<THREE.Group>(null), backDecor = useRef<THREE.Group>(null), side = useRef<THREE.Group>(null)
   const floorTex = useMemo(planks, [])
   const rugTex = useMemo(rugTexture, [])
-  // while apart the casters drop below the floor, so the room sinks a little to keep them in view
   useFrame(({ camera }, dt) => {
-    const g = group.current
-    if (g) g.position.y = THREE.MathUtils.damp(g.position.y, apart ? -0.16 : 0, 6, dt)
+    const g = room.current!   // the room moves, not the stand, so the camera stays on the stand
+    g.position.z = animOn ? THREE.MathUtils.damp(g.position.z, roomZ, 4, dt) : roomZ
     // orbiting outside a wall: the wall already turns see-through, so hide everything on it too
-    const inFront = camera.position.z > BACK_Z
+    const inFront = camera.position.z > BACK_Z + g.position.z
     if (back.current) back.current.visible = inFront && !flat
     if (backDecor.current) backDecor.current.visible = inFront && camera.position.x > SIDE_X && !flat
     if (side.current) side.current.visible = camera.position.x > SIDE_X && !flat
   })
   const wall = '#ebe4d8'
   return (
-    <group ref={group}>
+    <>
+    <ContactShadows position={[0, 0.004, 0]} scale={4} blur={2.4} far={1.4} opacity={0.45} resolution={512} />
+    <group ref={room}>
       {/* floor */}
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.001, 0]} raycast={noPick}>
         <planeGeometry args={[9, 9]} />
@@ -87,7 +90,6 @@ export function Room({ apart, flat = false }: { apart: boolean; flat?: boolean }
         <planeGeometry args={[2.4, 1.8]} />
         <meshStandardMaterial map={rugTex} roughness={1} />
       </mesh>
-      <ContactShadows position={[0, 0.004, 0]} scale={4} blur={2.4} far={1.4} opacity={0.45} resolution={512} />
 
       <group ref={back}>
       {/* back wall with skirting and a picture */}
@@ -156,5 +158,6 @@ export function Room({ apart, flat = false }: { apart: boolean; flat?: boolean }
       </group>
       </group>
     </group>
+    </>
   )
 }

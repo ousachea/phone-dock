@@ -56,8 +56,9 @@ export interface Hover { info: PartInfo; x: number; y: number }
 /** the current stand styles, shown first in the menu */
 export const STYLES: Record<string, [short: string, full: string]> = {
   v22: ['Stainless', 'Stainless rolling stand'], v23: ['Cabinet', 'A-frame with cabinet'], v24: ['Pegboard', 'A-frame with pegboard'],
+  v25: ['Wall', 'Wall stand with add-ons'],
 }
-export const VERSIONS = ['v22', 'v23', 'v24', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const
+export const VERSIONS = ['v22', 'v23', 'v24', 'v25', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const
 
 /** the version a URL hash names: a style slug (#cabinet) or a version id (#v21); the newest style otherwise */
 export function verFromHash() {

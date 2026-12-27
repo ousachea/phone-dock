@@ -7,6 +7,8 @@ import type { Drill, Focus, Hover, ModelData, PartInfo, PartRow } from './types'
 import { heatColor, screwStress, stressFor } from './heat'
 import { lineup, screwLength, toViewer, capHead, screwDia } from './hardware'
 import { cm, toCm } from './units'
+import { RgbGlow } from './RgbGlow'
+import { addWood, setWood, type Wood } from './wood'
 
 interface Props {
   ver: string
@@ -21,6 +23,8 @@ interface Props {
   isolated: THREE.Mesh | null
   heat: boolean
   finish: Finish
+  /** board finish (Wall style) */
+  wood: Wood
   room: boolean
   /** groups to hide (see HIDE_GROUPS), to see the frame behind them */
   hidden: HideGroup[]
@@ -80,7 +84,21 @@ export const HIDE_GROUPS = {
   console: ['tray', 'tray_screws', 'cable_channel', 'channel_screws', 'console', 'console_cable'],   // the T-bar rail is structural: stays
   pc: ['pc_shelf', 'itx_pc', 'itx_pc_cable'],
   brackets: ['power_strip_bracket', 'modem_bracket', 'power_strip', 'modem', 'router', 'modem_cable', 'router_cable', 'power_cord'],
+  // add-ons of the Wall style, each with its own switch (ADDONS)
+  acc_shelves: ['acc_bracket_lower', 'acc_bracket_upper', 'acc_shelf_lower', 'acc_shelf_upper', 'acc_soundbar'],
+  acc_hooks: ['acc_hook_pad', 'acc_hook_set', 'acc_pad', 'acc_headset'],
+  acc_devices: ['acc_macbook', 'acc_iphone', 'acc_phone_stand', 'acc_magicpad', 'acc_tablet_stand', 'acc_note10', 'acc_note20', 'acc_pixel', 'acc_phone_rack', 'acc_charger'],
+  acc_gear: ['acc_screws', 'acc_modem', 'acc_router', 'acc_strip'],
+  acc_pc: ['acc_pc'],
+  acc_light: ['acc_led'], acc_usb_led: ['acc_usb_led'], acc_glow: ['acc_glow_lower', 'acc_glow_upper'], acc_usb_shelf: ['acc_usb_shelf'],
+  // one group per cable: App hides each one with the device it plugs into
+  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  acc_hdmi_console: ['acc_hdmi_console'], acc_hdmi_pc: ['acc_hdmi_pc'], acc_hdmi_soundbar: ['acc_hdmi_soundbar'],
+  acc_power_console: ['acc_power_console'], acc_power_pc: ['acc_power_pc'], acc_power_tv: ['acc_power_tv'], acc_power_soundbar: ['acc_power_soundbar'],
+  acc_power_charger: ['acc_power_charger'], acc_usb_charge: ['acc_usb_charge'],
 }
+export const ADDONS = [['acc_shelves', 'Shelves', 'two slot-in shelves'], ['acc_hooks', 'Hooks', 'controller and headset hooks'],
+  ['acc_pc', 'PC', 'the PC'], ['acc_devices', 'Devices', 'the laptop, tablet, phones and their charger'], ['acc_gear', 'Wi-Fi', 'the modem, router and power strip behind the panel'], ['acc_cables', 'Cables', 'the Ethernet, HDMI, power and USB cables'], ['acc_light', 'Light', 'the RGB lights on the TV and shelves']] as const
 export type HideGroup = keyof typeof HIDE_GROUPS
 
 const HEIGHT_SCREWS = /^(Crossbar|Lower rail|Hanger)/   // screws that move with the TV height
@@ -88,6 +106,8 @@ const HEIGHT_SCREWS = /^(Crossbar|Lower rail|Hanger)/   // screws that move with
 interface Part {
   o: THREE.Object3D; base: THREE.Vector3; offH: THREE.Vector3; offV: THREE.Vector3; rank: number
   q0: THREE.Quaternion; groundQ: THREE.Quaternion; groundPos: THREE.Vector3   // list view: lying flat on the floor
+  /** casters only: rolling order, swivel axis and outward direction */
+  caster?: { i: number; pivot: THREE.Vector3; sx: number; sz: number }
 }
 
 /** List view: every part laid flat on the floor (thinnest side down, longest side across), in build order,
@@ -133,7 +153,8 @@ function layoutGround(parts: Part[]) {
       const parent = it.q.o.parent!
       it.q.groundPos = parent.worldToLocal(world)
       it.q.groundQ = parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(it.g)
-      tags.push({ part: it.q, step: steps.indexOf(it.q.rank) + 1, at: [cell.x, 0.003, z + depth / 2 + it.sz.z / 2 + 0.05] })
+      if (!it.q.caster?.i)   // one tag for the set of casters: four would overlap
+        tags.push({ part: it.q, step: steps.indexOf(it.q.rank) + 1, at: [cell.x, 0.003, z + depth / 2 + it.sz.z / 2 + 0.05] })
       cx += w + GAP
     }
     z += depth + ROW_GAP
@@ -143,8 +164,8 @@ function layoutGround(parts: Part[]) {
 
 // assembly order (name prefix -> stage): parts arrive stage by stage, as you'd build it
 const STAGES: Record<string, number> = {
-  front_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
-  post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, channel_screws: 6.3, frame: 0, foot: 0.5, lower_bar: 2, back_panel: 3, cabinet: 3.5, cabinet_glass: 4.5, tv_plate: 6, mount_rails: 2.5, pegboard: 3, hang_bar: 3, shelf: 3.5, storage_bag: 4.5, tv_arms: 9, std_plate: 8, std_bolts: 8.2, std_arms: 9.5, std_tv_bolts: 9.7, console: 5, router: 5,
+  front_frame: 0, side_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
+  post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, channel_screws: 6.3, frame: 0, foot: 0.5, lower_bar: 2, back_panel: 3, cabinet: 3.5, cabinet_glass: 4.5, tv_plate: 6, mount_rails: 2.5, pegboard: 3, hang_bar: 3, shelf: 3.5, storage_bag: 4.5, acc_screws: 3.3, acc_bracket: 4.2, acc_shelf: 4.3, acc_hook: 4.6, acc_led: 9.5, acc_glow: 4.4, acc_lan: 12, acc_hdmi: 12, acc_power: 12, acc_usb: 12, tv_arms: 9, std_plate: 8, std_bolts: 8.2, std_arms: 9.5, std_tv_bolts: 9.7, console: 5, router: 5,
   power_strip_cradle: 5, power_strip: 6, cable_channel: 6, cable_channel_cover: 7, sleeve: 6,
   cable_spine: 2, cable_spine_cover: 7, power_strip_bracket: 2, modem_bracket: 2, leg_conduit: 6, power_cord: 7, cable_clips: 7, cable_ties: 7, cable_straps: 12, pc_bracket: 8, modem: 8, itx_pc: 9,
   pull_pin: 7, crossbar: 7, lower_rail: 7, hanger: 8, lock_knobs: 8.5, tv_arm: 9, tv: 10, vesa_knobs: 10.5,
@@ -154,10 +175,41 @@ const stageOf = (name: string) => {
   return k === undefined ? 5 : STAGES[k]
 }
 
+/** Some models carry all four casters as one mesh: split it by corner, so each one can roll on its own. */
+function splitCasters(root: THREE.Object3D) {
+  const all = root.getObjectByName('caster') as THREE.Mesh | undefined
+  if (!all?.isMesh) return
+  const geo = all.geometry.index ? all.geometry.toNonIndexed() : all.geometry, pos = geo.attributes.position
+  for (const [end, sz] of [['front', 1], ['back', -1]] as const) for (const [side, sx] of [['l', -1], ['r', 1]] as const) {
+    const m = all.clone(), g = new THREE.BufferGeometry(), tris: number[] = []
+    for (let i = 0; i < pos.count; i += 3) if (pos.getX(i) * sx > 0 && pos.getZ(i) * sz > 0) tris.push(i, i + 1, i + 2)
+    for (const [k, a] of Object.entries(geo.attributes)) {
+      g.setAttribute(k, new THREE.Float32BufferAttribute(tris.flatMap(i => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(i, c))), a.itemSize))
+    }
+    m.geometry = g
+    m.name = `caster_${end}_${side}`
+    all.parent!.add(m)
+  }
+  all.removeFromParent()
+}
+
+// Casters never leave the floor. Taking apart (u 0 -> 1): the stand lifts clear, then one after another each
+// caster swivels to face outward and rolls away. Putting together plays it backwards: roll in, then settle.
+const CASTER_LIFT = 0.08, CASTER_ROLL = 0.28, CASTER_MOVE = 4
+const casterLift = (u: number) => CASTER_LIFT * ease(clamp01(u / 0.3))
+function rollCaster(q: Part, c: NonNullable<Part['caster']>, u: number) {
+  const t = clamp01((u - 0.3 - 0.1 * c.i) / 0.4), out = CASTER_ROLL * ease(clamp01((t - 0.15) / 0.85))
+  const turn = new THREE.Quaternion().setFromAxisAngle(UP, c.sx * c.sz * Math.PI / 4 * ease(clamp01(t / 0.35)))   // wheels point along the diagonal
+  q.o.quaternion.copy(turn).multiply(q.q0)
+  q.o.position.copy(q.base).sub(c.pivot).applyQuaternion(turn).add(c.pivot)
+  q.o.position.x += c.sx * out; q.o.position.z += c.sz * out
+}
+
 /** Clone the loaded scene and prepare it: per-part info, a tilt group at the pivot, take-apart offsets,
  *  a video screen on the TV, and the parts list. */
-function prepare(src: THREE.Group, data: ModelData) {
+function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
   const root = src.clone(true)
+  splitCasters(root)
   root.updateMatrixWorld(true)
   const { specs } = data
   const keys = Object.keys(specs)
@@ -170,6 +222,7 @@ function prepare(src: THREE.Group, data: ModelData) {
     m.userData.name = name
     if (name === 'floor') { m.raycast = () => {}; return }   // not pickable
     m.material = (m.material as THREE.MeshStandardMaterial).clone()   // own material, so only the hovered part lights up
+    if (wood && (m.material as THREE.MeshStandardMaterial).name === 'walnut') addWood(m)
     const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).multiplyScalar(1000)
     const key = keys.filter(k => name.startsWith(k)).sort((a, b) => b.length - a.length)[0]   // most specific
     const [label, spec] = specs[key] ?? [name, '']
@@ -178,12 +231,22 @@ function prepare(src: THREE.Group, data: ModelData) {
     m.userData.info = { label: label + pos + side, spec: toCm(spec), size: { x: size.x, y: size.y, z: size.z },
       stress: stressFor(data.stress, name) } satisfies PartInfo
     if (name !== 'bolts' && !label.includes('(mock)')) {
-      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps', names: [] }
+      const row = counts.get(label) ?? { label, qty: 0, spec, extra: name === 'cable_ties' || name === 'cable_straps' || /^acc_(lan|hdmi|power|usb)/.test(name), names: [] }
       row.names!.push(name)
       row.qty += data.qty?.[name] ?? 1
       counts.set(label, row)
     }
   })
+
+  // details in another colour are part of their device: they move, hide and get picked with it
+  for (const [device, details] of Object.entries({ acc_strip: ['acc_sockets'], acc_macbook: ['acc_macbook_gap'], acc_iphone: ['acc_iphone_screen'], acc_magicpad: ['acc_magicpad_screen'],
+    acc_note10: ['acc_note10_screen'], acc_note20: ['acc_note20_screen'], acc_pixel: ['acc_pixel_screen'], console: ['console_core', 'console_glow'],
+    acc_pc: ['acc_pc_fans', 'acc_pc_rgb'], acc_soundbar: ['acc_soundbar_ends', 'acc_soundbar_led'] })) {
+    for (const n of details) {
+      const d = root.getObjectByName(n)
+      if (d) { root.getObjectByName(device)!.attach(d); d.raycast = () => {} }
+    }
+  }
 
   // a group at the pivot axis, so rotating it tilts the TV and its arms together
   let tiltGroup: THREE.Group | null = null
@@ -223,7 +286,7 @@ function prepare(src: THREE.Group, data: ModelData) {
     if (!(o as THREE.Mesh).isMesh || o.name === 'floor' || o.userData.screen) return
     let off: THREE.Vector3
     if (data.explode) {
-      const m = data.explode[o.name]
+      const m = data.explode[o.name] ?? (o.name.startsWith('caster_') ? data.explode.caster : undefined)
       if (!m && o.name !== 'bolts') return
       off = m ? new THREE.Vector3(...toViewer(m)) : new THREE.Vector3()
     } else {
@@ -237,11 +300,16 @@ function prepare(src: THREE.Group, data: ModelData) {
   const parts: Part[] = raw.map(r => ({ o: r.o, base: r.o.position.clone(), rank: ranks.indexOf(r.stage),
     offH: new THREE.Vector3(r.off.x, 0, r.off.z), offV: new THREE.Vector3(0, r.off.y, 0),
     q0: r.o.quaternion.clone(), groundQ: r.o.quaternion.clone(), groundPos: r.o.position.clone() }))
+  const casters = parts.filter(q => q.o.name.startsWith('caster'))
+  casters.forEach((q, i) => {
+    const pivot = new THREE.Box3().setFromObject(q.o).getCenter(new THREE.Vector3())
+    q.caster = { i, pivot, sx: Math.sign(pivot.x - mid.x), sz: Math.sign(pivot.z - mid.z) }
+  })
   const ground = layoutGround(parts)
 
   const center = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3())
   const rows = [...counts.values()].sort((a, b) => a.label.localeCompare(b.label))
-  return { root, tiltGroup, tvParts, parts, ground, stages: Math.max(1, ranks.length), center, screen, rows, tv,
+  return { root, tiltGroup, tvParts, parts, ground, stages: Math.max(1, ranks.length), center, screen, rows, tv, casterRank: casters[0]?.rank ?? -1, casters: casters.length,
     floor: root.getObjectByName('floor'), bolts: root.getObjectByName('bolts') }
 }
 
@@ -352,7 +420,7 @@ function Dimensions({ box }: { box: THREE.Box3 }) {
 export function Stand(p: Props) {
   const { ver, data, apart, animOn, tilt, selected, activeScrew, focus, showScrews, isolated } = p
   const gltf = useGLTF(`${import.meta.env.BASE_URL}models/${ver}.glb?v=${import.meta.env.VITE_BUILD}`)   // new build, fresh model (not the cached one)
-  const model = useMemo(() => prepare(gltf.scene, data), [gltf, data])
+  const model = useMemo(() => prepare(gltf.scene, data, ver === 'v23' || ver === 'v25'), [gltf, data, ver])
   const camera = useThree(s => s.camera)
   const controls = useThree(s => s.controls) as OrbitControlsImpl | null
   const hovered = useRef<THREE.Mesh | null>(null)
@@ -383,17 +451,18 @@ export function Stand(p: Props) {
       const r = Math.max(0, ...sc.clamps.map(c => rankOf.get(c) ?? 0))
       return sc.clamps.some(c => c.startsWith('tv_arm')) ? Math.max(r, tvRank) : r
     })
-    const MOVE = 1, SCREW = 1.6
+    const SCREW = 1.6
+    const move = Array.from({ length: model.stages }, (_, k) => k === model.casterRank ? CASTER_MOVE : 1)   // rolling needs longer
     const moveAt: number[] = [], screwAt: number[] = []
     let t = 0
     for (let k = 0; k < model.stages; k++) {
-      moveAt[k] = t; t += MOVE
+      moveAt[k] = t; t += move[k]
       screwAt[k] = t; if (screwRank.includes(k)) t += SCREW
     }
     // each screw's place in its stage's screwing turn, so they go in one after another
     const order = screwRank.map((r, i) => screwRank.slice(0, i).filter(x => x === r).length)
     const count = screwRank.map(r => screwRank.filter(x => x === r).length)
-    return { moveAt, screwAt, screwRank, order, count, total: t, MOVE, SCREW }
+    return { moveAt, screwAt, screwRank, order, count, total: t, move, SCREW }
   }, [model, screws])
 
   // stress heatmap: parts with a stress estimate take its colour, everything else goes plain grey
@@ -403,8 +472,11 @@ export function Stand(p: Props) {
       if (!m.isMesh || m.userData.name === 'floor') return
       if (m.userData.screen) { if (p.heat) m.visible = false; return }   // otherwise the hide animation sets it each frame
       const mat = m.material as THREE.MeshStandardMaterial
-      if (!m.userData.orig) m.userData.orig = { color: mat.color.clone(), metalness: mat.metalness, roughness: mat.roughness }
+      if (!m.userData.orig) m.userData.orig = { color: mat.color.clone(), metalness: mat.metalness, roughness: mat.roughness, map: mat.map }
       const orig = m.userData.orig, st = (m.userData.info as PartInfo | undefined)?.stress
+      const map = p.heat ? null : orig.map   // the grain would muddy the heat colours
+      if (mat.map !== map) { mat.map = map; mat.needsUpdate = true }
+      if (ver === 'v25' && !p.heat && mat.name === 'walnut') { setWood(mat, p.wood); return }
       if (p.heat) {
         mat.color.copy(st ? heatColor(st.util) : new THREE.Color('#c9cdd2'))
         mat.metalness = 0.05; mat.roughness = 0.65
@@ -414,7 +486,7 @@ export function Stand(p: Props) {
         else { mat.color.copy(orig.color); mat.metalness = orig.metalness; mat.roughness = orig.roughness }
       }
     })
-  }, [model, p.heat, p.finish, isolated])
+  }, [model, p.heat, p.finish, p.wood, isolated])
 
   useEffect(() => { p.onParts(model.rows) }, [model])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -432,10 +504,13 @@ export function Stand(p: Props) {
   // video on the TV screen; plays only while animations are on
   const video = useMemo(() => {
     const v = document.createElement('video')
-    v.src = `${import.meta.env.BASE_URL}media/screen.mp4`
     Object.assign(v, { muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous' })
     return v
   }, [])
+  useEffect(() => {   // set here, not above: React's dev mode runs the cleanup once and then this again
+    video.src = `${import.meta.env.BASE_URL}media/screen.mp4`
+    return () => { video.pause(); video.removeAttribute('src'); video.load() }
+  }, [video])
   useEffect(() => {
     if (!model.screen) return
     const tex = new THREE.VideoTexture(video)
@@ -449,7 +524,6 @@ export function Stand(p: Props) {
     if (animOn) video.play().catch(() => {})   // autoplay can be refused; the screen then shows the first frame
     else video.pause()
   }, [animOn, video])
-  useEffect(() => () => { video.pause(); video.removeAttribute('src'); video.load() }, [video])
 
   // taking apart or putting together cancels any close-up return trip (the explode moves the camera itself)
   useEffect(() => { home.current = null; fly.current = null }, [apart])
@@ -542,12 +616,16 @@ export function Stand(p: Props) {
       const m = o as THREE.Mesh
       if (!m.isMesh) return
       const name = m.userData.screen ? 'tv' : m.userData.name
-      if (isolated) m.visible = m === isolated || (!!m.userData.screen && isolated.userData.name === 'tv')
+      if (isolated) m.visible = m === isolated || m.parent === isolated && !m.userData.screen || (!!m.userData.screen && isolated.userData.name === 'tv')
       else if (hideMeshes.all.has(m)) return   // the hide animation sets these each frame
       else m.visible = name === 'bolts' ? !hasScrews && ex.current.v < 0.02 : name === 'floor' ? false : name === 'tv' && m.userData.screen ? !p.heat : true
     })
   }, [model, isolated, hasScrews, p.room, hideMeshes])   // eslint-disable-line react-hooks/exhaustive-deps
 
+
+  /** how far the frame is lifted off its casters at timeline position x */
+  const liftAt = (x: number) => model.casterRank < 0 ? 0
+    : casterLift(1 - clamp01((x - timeline.moveAt[model.casterRank]) / timeline.move[model.casterRank]))
 
   useFrame((_, dt) => {
     if (model.tiltGroup) model.tiltGroup.rotation.x = THREE.MathUtils.degToRad(tilt)
@@ -578,33 +656,39 @@ export function Stand(p: Props) {
       if (controls && g.v === 0) camera.position.sub(controls.target).multiplyScalar((1 + 0.45 * k) / (1 + 0.45 * e.k)).add(controls.target)
       e.k = k
       const x = (1 - e.v) * T.total
+      const up = liftAt(x)
       for (const q of model.parts) {
-        const u = 1 - clamp01((x - T.moveAt[q.rank]) / T.MOVE)   // this part: 1 apart .. 0 in place
-        q.o.quaternion.copy(q.q0)
-        q.o.position.copy(q.base)
-          .addScaledVector(q.offH, ease(clamp01((u - 0.5) / 0.5)))
-          .addScaledVector(q.offV, ease(clamp01(u / 0.5)))
+        const u = 1 - clamp01((x - T.moveAt[q.rank]) / T.move[q.rank])   // this part: 1 apart .. 0 in place
+        if (q.caster) rollCaster(q, q.caster, u)
+        else {
+          q.o.quaternion.copy(q.q0)
+          q.o.position.copy(q.base)
+            .addScaledVector(q.offH, ease(clamp01((u - 0.5) / 0.5)))
+            .addScaledVector(q.offV, ease(clamp01(u / 0.5)))
+          if (q.rank <= model.casterRank) q.o.position.y += up
+        }
         // then onto the floor, in build order, each lifting a little and settling flat
         const b = q.o.name === 'bolts' ? 0 : ease(clamp01(g.v * 1.6 - 0.6 * q.rank / Math.max(1, model.stages - 1)))
         if (b > 0) {
           tmpV.copy(q.o.position)
           q.o.position.lerpVectors(tmpV, q.groundPos, b)
           q.o.position.y += Math.sin(Math.PI * b) * 0.3
-          q.o.quaternion.slerpQuaternions(q.q0, q.groundQ, b)
+          q.o.quaternion.slerp(q.groundQ, b)
         }
         q.o.userData.u = b
         q.o.userData.lift = 0; q.o.userData.hz = 0   // the hide lift and height shift are re-added below
       }
-      model.ground.tags.forEach((t, i) => {
-        const el = tagRefs.current[i]
-        if (el) el.style.opacity = (t.part.o.userData.u ?? 0) > 0.97 ? '1' : '0'
-      })
       if (!isolated) {
         const together = e.v < 0.02   // the floor hides while apart, so the casters stay visible
         if (model.floor) model.floor.visible = false   // the room brings its own floor; without it the stand stands alone
         if (model.bolts) model.bolts.visible = together && !hasScrews
       }
     }
+
+    model.ground.tags.forEach((t, i) => {               // every frame: a part can be switched off while laid out
+      const el = tagRefs.current[i]
+      if (el) el.style.opacity = t.part.o.visible && (t.part.o.userData.u ?? 0) > 0.97 ? '1' : '0'
+    })
 
     // TV height: slide the parts that move with it
     const hz = heightNow.current, hzTarget = p.dz / 1000
@@ -646,6 +730,7 @@ export function Stand(p: Props) {
         const local = clamp01((x - T.screwAt[T.screwRank[i]]) / T.SCREW)
         const st = 1 - clamp01((local - (T.order[i] / T.count[i]) * 0.3) / 0.7)
         const head = g.head.clone()
+        if (T.screwRank[i] <= model.casterRank) head.y += liftAt(x)   // already in the lifted frame
         if (HEIGHT_SCREWS.test(screws[i].name)) head.y += heightNow.current.v
         if (screws[i].tilt && piv) head.sub(piv).applyAxisAngle(X, tiltRad).add(piv)
         const out = ease(clamp01(st / 0.5))
@@ -706,7 +791,7 @@ export function Stand(p: Props) {
     // aim a little left of and below the part, so it sits clear of the detail panel (left) and the action card (bottom right)
     if (drillSheet.view) {                          // a part read from the side or from above
       const v = new THREE.Vector3(...toViewer(drillSheet.view)).normalize(), r = Math.max(sz.x, sz.y, sz.z)
-      const t = c.clone().add(new THREE.Vector3(-0.2 * r * (1 - Math.abs(v.x)) * sidePanel(camera), 0, 0))   // clear of the detail panel, unless seen side-on
+      const t = c.clone().add(new THREE.Vector3((v.z < -0.5 ? 0.2 : -0.2) * r * (1 - Math.abs(v.x)) * sidePanel(camera), 0, 0))   // clear of the detail panel, unless seen side-on; mirrored from behind
       fly.current = { target: t, pos: t.clone().addScaledVector(v, Math.max(r * 2.3, 0.3) * fitK(camera)) }
       return
     }
@@ -784,10 +869,13 @@ export function Stand(p: Props) {
             heat={p.heat ? heatColor(screwStress(data.stress, s.name)?.util ?? 0) : undefined} />
         </group>
       ))}
+      {ver === 'v25' && <RgbGlow leds={['acc_led', 'acc_pc_rgb', 'acc_glow_lower', 'acc_glow_upper'].map(n => model.root.getObjectByName(n) as THREE.Mesh)} animOn={animOn}
+        on={p.room && !apart && !isolated && !p.heat && !p.hidden.includes('acc_light')}
+        shelfOn={!apart && !isolated && !p.heat && !p.hidden.includes('acc_glow')} tint={!p.heat} />}
       {listOn && !isolated && model.ground.tags.map((t, i) => (
         <Html key={t.part.o.uuid} position={t.at} center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
           <span ref={el => { tagRefs.current[i] = el }} className="groundtag" style={{ opacity: 0 }}>
-            <b>{t.step}</b>{(t.part.o.userData.info as PartInfo | undefined)?.label ?? t.part.o.name}
+            <b>{t.step}</b>{t.part.caster ? `Locking caster × ${model.casters}` : (t.part.o.userData.info as PartInfo | undefined)?.label ?? t.part.o.name}
           </span>
         </Html>
       ))}

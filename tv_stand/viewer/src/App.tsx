@@ -4,7 +4,8 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { HEAT_GRADIENT, heatColor, stressText } from './heat'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Stand, type HideGroup, FINISHES, type Finish, VIEWS, type CamCmd, HIDE_GROUPS } from './Stand'
+import { Stand, type HideGroup, FINISHES, type Finish, VIEWS, type CamCmd, ADDONS, HIDE_GROUPS } from './Stand'
+import { WOODS, type Wood } from './wood'
 import { TiltPanel } from './TiltPanel'
 import { InspectPanel } from './InspectPanel'
 import { PartsList } from './PartsList'
@@ -81,12 +82,30 @@ export default function App() {
   const [optsOpen, setOptsOpen] = useState(false)
   const [mount, setMount] = useState<'hangers' | 'standard'>('hangers')
   const offMount: HideGroup = mount === 'standard' ? 'mount_hangers' : 'mount_std'
-  const stageHidden = useMemo(() => [...hidden, offMount], [hidden, offMount])   // phones: the options fold away behind one button
+  const stageHidden = useMemo(() => {
+    // a cable goes when either of the things it joins does
+    const cables: Partial<Record<HideGroup, HideGroup[]>> = {
+      acc_cables: ['acc_gear'], acc_lan_console: ['acc_gear', 'console'], acc_lan_pc: ['acc_gear', 'acc_pc'], acc_lan_tv: ['acc_gear', 'tv'],
+      acc_hdmi_console: ['tv', 'console'], acc_hdmi_pc: ['tv', 'acc_pc'], acc_hdmi_soundbar: ['tv', 'acc_shelves'], acc_usb_led: ['tv', 'acc_light'], acc_usb_shelf: ['acc_gear', 'acc_light', 'acc_shelves'],
+      acc_power_console: ['acc_gear', 'console'], acc_power_pc: ['acc_gear', 'acc_pc'], acc_power_tv: ['acc_gear', 'tv'], acc_power_soundbar: ['acc_gear', 'acc_shelves'],
+      acc_power_charger: ['acc_gear', 'acc_devices', 'acc_shelves'], acc_usb_charge: ['acc_devices', 'acc_shelves'],
+    }
+    const off = (Object.keys(cables) as HideGroup[]).filter(g => ['acc_cables' as const, ...cables[g]!].some(x => hidden.includes(x)))
+    if (hidden.includes('acc_light') || hidden.includes('acc_shelves')) off.push('acc_glow')   // the shelf lights need both
+    if (hidden.includes('acc_shelves')) off.push('acc_devices')   // they sit on the lower one
+    return [...new Set<HideGroup>([...hidden, offMount, ...off])]
+  }, [hidden, offMount])   // phones: the options fold away behind one button
   const [finish, setFinish] = useState<Finish>('stainless')
+  const [wood, setWood] = useState<Wood>('walnut')
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
   const screws = useMemo(() => (data?.screws ?? []).filter(s => !(mount === 'standard' && s.clamps.some(c => c.startsWith('hanger_')))), [data, mount])
-  const shownRows = useMemo(() => rows.filter(r => !r.names?.every(n => HIDE_GROUPS[offMount].includes(n))), [rows, offMount])
+  // the parts that count: not the unused TV mount, nor add-ons switched off
+  const shownRows = useMemo(() => {
+    const off: string[] = [offMount, ...stageHidden.filter(g => g.startsWith('acc_'))].flatMap(g => HIDE_GROUPS[g as HideGroup])
+    return rows.filter(r => !r.names?.every(n => off.includes(n)))
+  }, [rows, offMount, stageHidden])
+  const addons = ADDONS.filter(([g]) => HIDE_GROUPS[g].some(n => data?.explode?.[n]))
 
   const closeInspect = useCallback(() => { setSelected(null); setActiveScrew(null); setFocus(null); setIsolated(null) }, [])
 
@@ -137,7 +156,7 @@ export default function App() {
     <>
       <Canvas camera={{ fov: 35, near: 0.005, far: 50 }} dpr={[1, 2]} onPointerMissed={() => setHover(null)}>
         <color attach="background" args={[room ? '#e6dfd4' : '#eef1f5']} />
-        {room && !isolated && <Room apart={apart && view === 'exploded'} flat={apart && view === 'list'} />}
+        {room && !isolated && <Room wallGap={ver === 'v25' && !apart ? 0.125 : undefined} animOn={animOn} flat={apart && view === 'list'} />}
         <RoomEnv />
         <DebugHook />
         <hemisphereLight args={['#ffffff', '#8a8f99', 2.2]} />
@@ -147,7 +166,7 @@ export default function App() {
           {data && (
             <Stand key={ver} ver={ver} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
-              isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress} finish={finish} cam={cam} mount={mount}
+              isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={isolatePart} heat={heat && !!data.stress} finish={finish} wood={wood} cam={cam} mount={mount}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
               onParts={setRows} />
           )}
@@ -257,6 +276,16 @@ export default function App() {
             <Icon name="heat" /><span>Stress heatmap</span><span className="pill">{heat ? 'On' : 'Off'}</span>
           </button>
         )}
+        {addons.length > 0 && (
+          <div className="act viewsw hiderow" role="group" aria-label="Add-ons">
+            <Icon name="layers" /><span>Add-ons</span>
+            <div className="seg">
+              {addons.map(([g, label, full]) => (
+                <button key={g} type="button" aria-pressed={!hidden.includes(g)} title={`Show or hide ${full}`} onClick={() => { closeInspect(); toggleHide(g) }}>{label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
           <Icon name="eye" /><span>Hide</span>
           <div className="seg">
@@ -299,6 +328,13 @@ export default function App() {
               aria-label={FINISHES[k].label} onClick={() => setFinish(k)} />
           ))}
           <b>{FINISHES[finish].label}</b>
+          {ver === 'v25' && <>
+            <span>Boards</span>
+            {(Object.keys(WOODS) as Wood[]).map(k => (
+              <button key={k} type="button" className={`swatch wood-${k}`} aria-pressed={wood === k} title={`${WOODS[k].label} boards`}
+                aria-label={`${WOODS[k].label} boards`} onClick={() => setWood(k)} />
+            ))}
+          </>}
         </div>
       )}
       <p className="hint">
@@ -333,7 +369,7 @@ function HeatLegend({ data }: { data: ModelData }) {
           </li>
         ))}
       </ol>
-      <p className="note">Hand calculation, not a simulation: real loads x 2 for bumps when rolling, against 304 stainless yield (205 MPa) or the caster rating (50 kg). Grey parts carry no real load. Hover a part for its numbers.</p>
+      <p className="note">Hand calculation, not a simulation: real loads x 2 for bumps when rolling, against the material's safe limit or the caster rating. Grey parts carry no real load. Hover a part for its numbers.</p>
     </section>
   )
 }
