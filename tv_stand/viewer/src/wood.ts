@@ -78,8 +78,20 @@ export function addWood(m: THREE.Mesh) {
 }
 
 /** materials that get a weave, and the size of 32 threads, metres */
-export const WOVEN: Record<string, number> = { speaker_cloth: 0.03, chair_fabric: 0.04, pad_grey: 0.02, homepod_grey: 0.04, pc_mesh: 0.05 }
-let weave: THREE.CanvasTexture | null = null
+export const WOVEN: Record<string, number> = { speaker_cloth: 0.03, chair_fabric: 0.04, pad_grey: 0.02, homepod_grey: 0.04, pc_mesh: 0.05, speaker_grille: 0.032 }
+let weave: THREE.CanvasTexture | null = null, holes: THREE.CanvasTexture | null = null
+/** perforated metal: rows of round holes, every other row shifted half a step */
+function perforated() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const g = c.getContext('2d')!
+  g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, 256, 256)
+  g.fillStyle = '#1c1c1c'
+  for (let y = 0; y < 16; y++) for (let x = 0; x <= 16; x++) { g.beginPath(); g.arc((x + (y % 2) / 2) * 16, y * 16 + 8, 5.2, 0, 7); g.fill() }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8
+  return t
+}
 export function addWeave(m: THREE.Mesh) {
   const mat = m.material as THREE.MeshStandardMaterial, size = WOVEN[mat.name]
   if (!weave) {
@@ -95,7 +107,7 @@ export function addWeave(m: THREE.Mesh) {
     weave.colorSpace = THREE.SRGBColorSpace; weave.wrapS = weave.wrapT = THREE.RepeatWrapping; weave.anisotropy = 8
   }
   mapFlat(m, size, size)
-  mat.map = weave; mat.color.multiplyScalar(1.5)   // the weave darkens it
+  mat.map = mat.name === 'speaker_grille' ? holes ??= perforated() : weave; mat.color.multiplyScalar(1.5)   // the weave darkens it
 }
 
 /** Show a board (already mapped by addWood) in one of the finishes. */

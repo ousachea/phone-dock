@@ -342,8 +342,10 @@ def d1(layout=""):
     turned = lambda cx, cy, deg: lambda u, v: (round(cx + u * math.cos(math.radians(deg)) - v * math.sin(math.radians(deg)), 1), round(cy + u * math.sin(math.radians(deg)) + v * math.cos(math.radians(deg)), 1))
     own = " | scale(-1, 1, 1)" if flip else ""             # things with a left and a right side are flipped twice, so they stay readable
     # where things stand: monitors (x, y, turn) and the head of each spring arm, then the smaller things
-    mon = {"l": (0, 130, 0), "r": (592, -31, -30)} if game else {"l": (-308, 130, 10), "r": (308, 130, -10)}
-    heads = {"l": (-70, 196), "r": (640, 60)} if game else {"l": (-350, 196), "r": (350, 196)}
+    mon = {"l": (0, 100, 0), "r": (592, -31, -30)} if game else {"l": (-308, 100, 10), "r": (308, 100, -10)}
+    heads = {"l": (-62, 166), "r": (640, 60)} if game else {"l": (-350, 166), "r": (350, 166)}
+    posts = {"l": -466 if game else -462, "r": 462}        # the F80 clamps, tight against the two ends of the soundbar (Tribit S1, 81 cm)
+    bar = 260                                              # middle of the soundbar, front to back
     mac_post, mac_head, mac = (-655, (-460, -25), (-450, -60, 20)) if game else (910, (828, 95), (815, 60, -20))
     dell = (-785, 50, 35) if game else (-780, 90, 20)      # turned further in, so the MacBook hides less of it from the chair
     pc = (-1388, -291, -133) if clean else (0, 0, 0)       # shift from its place on the desk; clean hangs it under the left side
@@ -353,7 +355,7 @@ def d1(layout=""):
     pad = (770, -190) if clean else (440, -150) if layout == "gaming" else (470, 34)
     mug = (560, -190) if clean else (-430, -190) if game else (480, -150)
     rem = (169, 50, -20) if clean else (0, 0, 0)
-    bar_y = -58 if game else 0
+    bar_y = -88 if game else -30
     top = 700                                              # the working surface: the mouse pad on the board; everything on and under the desk follows it
     up = lambda z: z if z < 100 else z + top - 740         # the cable paths below are written for a 74 cm desk
     # Lofree Flow Lite84: key widths per row (1 = 19.05 mm), back row first; the letters are drawn in the viewer (screens.ts)
@@ -365,34 +367,56 @@ def d1(layout=""):
     keys = " | add(".join(f"box({w * 19.05 - 1.6:.2f}, 17.45, 7, at={at}) | bevel(vertical, 2)" + (")" if k else "") for k, (w, at) in enumerate(spots.items()))
     caps = ", ".join(f"({-133 + 19.5 * c}, {-1 + 18.5 * r}, 7.9)" for r in range(6) for c in range(14) if not (r == 0 and 4 <= c <= 8))
     # x and y are 0 at the desk's middle; the wall is at y = 340
-    # down behind that monitor's arm post (hidden from the chair), over the clamp, then out to x beside it and under the top
-    down = lambda a, z, x, turn: [(a, 289, z), (a, 289, 780), (a, 317, 780), (a, 317, turn), (x, 317, turn), (x, 317, 700)]
-    # along a monitor's spring arm, strapped to it: k = -1, 0, 1, 2 is the low, middle, high and top lane
-    def on_arm(sd, k):
-        sx = -1 if sd == "l" else 1
-        hx, hy = heads[sd]
-        h, d = (hx * sx, hy, 1045), (560 - hx * sx, 250 - hy, -140)
-        n = math.hypot(*d); d = [c / n for c in d]
-        up_ = [-d[2] * d[0], -d[2] * d[1], 1 - d[2] ** 2]; m = math.hypot(*up_); up_ = [c / m for c in up_]
-        side = [up_[1] * d[2] - up_[2] * d[1], up_[2] * d[0] - up_[0] * d[2], up_[0] * d[1] - up_[1] * d[0]]   # behind the arm...
-        if d[0] < 0: side = [-c for c in side]                                                                 # ...or, where it points at the chair, on its outer side
-        a = math.radians(25 * k)
-        off = [27 * (math.cos(a) * u + math.sin(a) * v) for u, v in zip(side, up_)]
-        return [(round(sx * (h[0] + t * d[0] + off[0]), 1), round(h[1] + t * d[1] + off[1], 1), round(h[2] + t * d[2] + off[2], 1)) for t in (45, n - 70)]
+    # North Bayou F80: a lower link that slopes up at a fixed angle to the elbow, and a gas-spring link from there to the head.
+    # Reach 538 mm is from its manual; the two link lengths (200, 250) are estimates. The elbow goes to the side where it clears the wall
+    def elbow(sd):
+        (hx, hy), px, py = heads[sd], posts[sd], 256
+        a2, b2, n = 200 ** 2, 250 ** 2 - 30 ** 2, math.hypot(hx - px, hy - py)
+        ux, uy, a = (hx - px) / n, (hy - py) / n, (a2 - b2 + n * n) / (2 * n)
+        q = math.sqrt(a2 - a * a)
+        return max(((px + a * ux - k * q * uy, py + a * uy + k * q * ux) for k in (1, -1)), key=lambda e: e[1] if e[1] < 310 else -1e9)
+    # a cable strapped behind both links, k = -1, 0, 1, 2 from the inside of the bend to the outside; then down behind the post and,
+    # with x, over the clamp and along behind the desk's edge to x
+    def on_arm(sd, k, x=None):
+        sx, (hx, hy), (ex, ey), px = (-1 if sd == "l" else 1), heads[sd], elbow(sd), posts[sd]
+        def lane(p, q, t, k):
+            d = [c - b for b, c in zip(p, q)]; n = math.hypot(*d); d = [c / n for c in d]
+            m = math.hypot(d[0], d[1]); side = (-d[1] / m, d[0] / m, 0)
+            if side[1] < 0: side = tuple(-c for c in side)
+            v = [d[1] * side[2] - d[2] * side[1], d[2] * side[0] - d[0] * side[2], d[0] * side[1] - d[1] * side[0]]
+            if v[2] < 0: v = [-c for c in v]
+            a, t = math.radians(22 * (k - 0.5)), t if t > 0 else n + t
+            return tuple(round(b + t * c + 29 * (math.cos(a) * u + math.sin(a) * w), 1) for b, c, u, w in zip(p, d, side, v))
+        ahead = (ex - hx) * (px - ex) > 0   # stretched out; folded, the inside of the bend becomes the outside
+        h, e, low, post = (hx, hy, 1045), (ex, ey, 1075), (ex, ey, 1005), (px, 256, 815)
+        a = round(sx * (abs(px) - 4.5 + 9 * k), 1)
+        j = k if ahead else 1 - k
+        run = [lane(h, e, 45, k), lane(h, e, -60 if ahead else 11 * k - 75, k), *([(round(ex, 1), round(ey + 30, 1), 1034.5 + 11 * k)] if ahead else [(ex - sx * 55, 327, 1010)] if ey > 300 and k > 0 else []), lane(low, post, 70, j), lane(low, post, -70, j)]
+        drop = 830 + 8 * k * (1 if ahead else -1)
+        if ey < 200: run += [(round(sx * (abs(px) + 42 + 9 * k), 1), y, drop) for y in (250, 289)]   # the link comes in from the front: pass the post on its outer side
+        run += [(a, 289, drop)]
+        if x is None:   # the soundbar's lead: over the clamp, then along the back of the soundbar
+            z = 757 if clean else 743
+            return run + [(a, 289, 757), (px - 62, 296, 757)] + ([] if clean else [(px - 62, 296, z)]) + [(188, 296, z), (188, 302, 766), (180, 302, 766)]
+        y, turn = 326 if sd == "l" else 324, 712 + 12 * k if abs(a) < abs(x) else 732 - 16 * k   # so that they never cross
+        return run + [(a, 289, 780), (a, y, 780), (a, y, turn), *([(x, y, turn)] if turn > 700 else []), (x, y if sd == "l" else 312, 700)]
     MR, ML, WA = turned(*mon["r"]), turned(*mon["l"]), turned(*watch)
     cables = [  # name, colour, radius, plugs, path. Lanes in the tray differ in y or z so no two touch
-        ("hdmi_l", "hdmi_orange", 3.2, [((16, 12, 24), (-250, 166, 940)), ((22, 14, 10), (280, 205, 648))],
-         [(-250, 166, 940), (-250, 232, 940), (-316, 232, 940), *on_arm("l", 0), *down(-555.5, 911, -482, 732), (-482, 212, 700), (-482, 212, 686), (280, 212, 686), (280, 212, 648)]),
-        ("hdmi_r", "hdmi_orange", 3.2, [((16, 12, 24), (250, 166, 940)), ((22, 14, 10), (320, 205, 648))],
-         [(250, 166, 940), (250, 232, 940), *on_arm("r", 0), *down(555.5, 911, 482, 732), (482, 204, 700), (320, 204, 700), (320, 204, 648)]),
-        ("power_l", "power_grey", 3, [((22, 14, 16), (-360, 146, 960)), ((30, 30, 22), (-300, 165, 684))],
-         [(-360, 146, 960), (-360, 246, 960), (-352, 246, 1030), (-362, 242, 1058), *on_arm("l", 1), *down(-564.5, 922, -497, 716), (-497, 165, 700), (-300, 165, 700), (-300, 165, 688)]),
-        ("power_r", "power_grey", 3, [((22, 14, 16), (360, 146, 960)), ((30, 30, 22), (-25, 165, 684))],
-         [(360, 146, 960), (360, 246, 960), (352, 246, 1030), (362, 242, 1058), *on_arm("r", 1), *down(564.5, 922, 497, 716), (497, 165, 700), (-25, 165, 700), (-25, 165, 688)]),
-        ("power_soundbar", "power_grey", 3, [((20, 8, 12), (-135, 298, 775)), ((30, 30, 22), (-135, 165, 684))],
-         [(-135, 299, 775), (-135, 317, 775), (-135, 317, 700), (-135, 165, 700), (-135, 165, 688)]),
-        ("aux_soundbar", "aux_purple", 1.8, [((10, 12, 14), (215, 146, 920)), ((14, 8, 8), (175, 298, 766))],
-         [(215, 146, 920), (215, 232, 920), (330, 232, 962), *on_arm("r", -1), (546.5, 289, 900), (546.5, 289, 766), (546.5, 302, 766), (180, 302, 766)]),
+        ("hdmi_l", "hdmi_orange", 3.2, [((16, 12, 24), (-250, 136, 940)), ((22, 14, 10), (280, 205, 648))],
+         [(-250, 136, 940), (-250, 202, 940), (-316, 202, 940), *on_arm("l", 0, -388), (-388, 212, 700), (-388, 212, 686), (280, 212, 686), (280, 212, 648)]),
+        ("hdmi_r", "hdmi_orange", 3.2, [((16, 12, 24), (250, 136, 940)), ((22, 14, 10), (320, 205, 648))],
+         [(250, 136, 940), (250, 202, 940), (316, 202, 940), *on_arm("r", 0, 388), (388, 204, 700), (320, 204, 700), (320, 204, 648)]),
+        ("power_l", "power_grey", 3, [((22, 14, 16), (-360, 116, 960)), ((30, 30, 22), (-300, 165, 684))],
+         [(-360, 116, 960), (-360, 216, 960), (-352, 216, 1030), (-362, 212, 1058), *on_arm("l", 1, -397), (-397, 165, 700), (-300, 165, 700), (-300, 165, 688)]),
+        ("power_r", "power_grey", 3, [((22, 14, 16), (360, 116, 960)), ((30, 30, 22), (-25, 165, 684))],
+         [(360, 116, 960), (360, 216, 960), (352, 216, 1030), (362, 212, 1058), *on_arm("r", 1, 397), (397, 165, 700), (-25, 165, 700), (-25, 165, 688)]),
+        ("power_soundbar", "power_grey", 3, [((20, 8, 12), (-168, 298, 775)), ((30, 30, 22), (-150, 165, 684))],
+         [(-168, 299, 775), (-168, 317, 775), (-168, 317, 700), (-168, 178, 700), (-150, 165, 700), (-150, 165, 688)]),
+        ("aux_soundbar", "aux_purple", 1.8, [((10, 12, 14), (215, 116, 920)), ((14, 8, 8), (175, 298, 766))],
+         [(215, 116, 920), (215, 202, 920), (330, 202, 922), *on_arm("r", -1)]),
+        # subwoofer: along the raceway to its left end and down beside the leg
+        ("aux_sub", "aux_purple", 2, [((12, 12, 12), (-225, 298, 772)), ((14, 12, 14), (-640, 291, 240))],
+         [(-225, 299, 772), (-225, 309, 760), (-225, 309, 664), (-812, 309, 664), (-812, 309, 240), (-640, 309, 240), (-640, 294, 240)]),
         # iPhone: round its left side, back under the soundbar and into the tray to the charger
         ("usb_iphone", "power_grey", 1.8, [((10, 11, 7), (-250, -67, 744))],
          [(-250, -62, 744), (-250, -86, 744), (-304, -86, 744), (-304, 98, 744), (-304, 116, 743), (-304, 317, 743), (-304, 317, 708), (-304, 128, 708), (-365, 128, 708), (-365, 128, 684), (-365, 152, 684)]),
@@ -422,8 +446,8 @@ def d1(layout=""):
         ("power_main", "power_grey", 3, [((34, 26, 34), (-860, 326, 90))],
          [(-603, 165, 650), (-825, 165, 650), (-825, 268, 650), (-860, 268, 650), (-860, 268, 90), (-860, 322, 90)]),
         # light bar: along the tops of the monitor backs, then with the left monitor's leads down its arm and to the dock
-        ("usb_lightbar", "charge_green", 1.8, [((12, 10, 6), (300, 205, 645))],
-         [(0, 195, 1182), (0, 230, 1150), (-366, 230, 1150), *on_arm("l", 2), (-573.5, 289, 933), (-573.5, 289, 780), (-573.5, 317, 780), (-573.5, 317, 700), (-505.5, 317, 700), (-505.5, 204, 700), (-505.5, 204, 672), (300, 204, 672), (300, 204, 648)]),
+        ("usb_lightbar", "charge_green", 1.8, [((12, 10, 6), (300, 175, 645))],
+         [(0, 165, 1182), (0, 200, 1150), (-366, 200, 1150), *on_arm("l", 2, -404), (-404, 204, 700), (-404, 204, 672), (300, 204, 672), (300, 204, 648)]),
         ("usb_laptop", "charge_green", 2.4, [((12, 9, 6) , (683, 208, 931)), ((18, 12, 8), (388, 170, 645))],
          [(683, 208, 931), (670, 208, 931), (670, 289, 931), (900, 289, 931), (900, 289, 780), (900, 317, 780), (900, 317, 680), (800, 317, 680), (800, 170, 680), (410, 170, 680), (410, 170, 645), (380, 170, 645)]),
         # the ITX PC's own two screens; it stands on the desk between the right arm and the laptop
@@ -435,7 +459,7 @@ def d1(layout=""):
          [(-831.2, 99, 970), (-846.2, 140.4, 970), (-807.7, 154.4, 970), (-807.7, 154.4, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-245, 150, 700), (-245, 150, 688)]),
         # touch monitor's power (it passes on to the phone): behind the panel, back under the soundbar (it stands on 10 mm feet), then along the front of the tray to the charger
         ("power_touch", "power_grey", 1.8, [((14, 12, 8), (187 + tx, 124, 850))],
-         [(188 + tx, 124, 847), (188 + tx, 124, 815), (24 + tx, 124, 815), (24 + tx, 124, 744), (24 + tx, 317, 744), (24 + tx, 317, 710), (24 + tx, 119, 710), (-345, 119, 710), (-345, 119, 684), (-345, 152, 684)]),
+         [(188 + tx, 124, 847), (188 + tx, 124, 815), (24 + tx, 106, 815), (24 + tx, 106, 744), (24 + tx, 317, 744), (24 + tx, 317, 710), (24 + tx, 119, 710), (-345, 119, 710), (-345, 119, 684), (-345, 152, 684)]),
         ("power_pc", "power_grey", 3, [((12, 14, 10), (712, 285, 758)), ((30, 30, 22), (-80, 165, 684))],
          [(712, 288, 758), (712, 312, 758), (712, 312, 688), (712, 195, 688), (-80, 195, 688), (-80, 175, 688)]),
         # network: one lead from the wall to the switch in the right tray, then one each to the PC, TV, PS4 and dock
@@ -469,23 +493,24 @@ def d1(layout=""):
         new["power_pc"] = ([((12, 14, 10), port(-608)), ((30, 30, 22), (-520, 165, 684))],
                            [(-608, -3, 625), (-608, 91, 625), (-608, 91, 700), (-608, 126, 700), (-520, 126, 700), (-520, 126, 684), (-520, 152, 684)])
         new["usb_iphone"] = ([((10, 11, 7), (ipx, -67, 744))],
-                             [(ipx, -62, 744), (ipx, -86, 744), (-350, -86, 744), (-350, 98, 744), (-350, 116, 743), (-350, 317, 743), (-350, 317, 708), (-350, 128, 708), (-355, 128, 700), (-355, 128, 684), (-355, 152, 684)])
+                             [(ipx, -62, 744), (ipx, -86, 744), (-350, -86, 744), (-350, 98, 744), (-330, 116, 743), (-330, 317, 743), (-330, 317, 708), (-330, 128, 708), (-355, 128, 708), (-355, 128, 684), (-355, 152, 684)])
         new["power_homepod"] = ([], [(-612, 157, 743), (-632, 157, 743), (-632, 317, 743), (-632, 317, 708), (-632, 135, 708), (-367, 135, 708), (-367, 135, 684), (-367, 152, 684)])
         new["usb_pad"] = ([((9, 14, 7), (352, 205, 645))],   # the PC is at the other end, so it charges from the dock
                           [(770, -158, 746), (770, -140, 743), (770, 317, 743), (770, 317, 690), (770, 208, 690), (352, 208, 690), (352, 208, 648)])
     if game:    # the left arm reaches in to the middle, the right one forward; the laptop's arm stands at the left
-        new["hdmi_l"] = ([((16, 12, 24), (-20, 156, 940)), ((22, 14, 10), (280, 205, 648))],
-                         [(-20, 156, 940), (-20, 234, 940), (-84, 238, 962), *on_arm("l", 0), *down(-555.5, 911, -482, 732), (-482, 212, 700), (-482, 212, 686), (280, 212, 686), (280, 212, 648)])
-        new["power_l"] = ([((22, 14, 16), (50, 146, 960)), ((30, 30, 22), (-300, 165, 684))],
-                          [(50, 146, 960), (50, 246, 960), (50, 246, 1066), (-60, 242, 1066), *on_arm("l", 1), *down(-564.5, 922, -497, 716), (-497, 165, 700), (-300, 165, 700), (-300, 165, 688)])
-        new["usb_lightbar"] = ([((12, 10, 6), (300, 205, 645))],
-                               [(0, 137, 1182), (0, 205, 1150), (-40, 226, 1100), *on_arm("l", 2), (-573.5, 289, 933), (-573.5, 289, 780), (-573.5, 317, 780), (-573.5, 317, 700), (-505.5, 317, 700), (-505.5, 204, 700), (-505.5, 204, 672), (300, 204, 672), (300, 204, 648)])
+        new["hdmi_l"] = ([((16, 12, 24), (-20, 126, 940)), ((22, 14, 10), (280, 205, 648))],
+                         [(-20, 126, 940), (-20, 204, 940), (-84, 208, 962), *on_arm("l", 0, -388), (-388, 212, 700), (-388, 212, 686), (280, 212, 686), (280, 212, 648)])
+        new["power_l"] = ([((22, 14, 16), (50, 116, 960)), ((30, 30, 22), (-300, 165, 684))],
+                          [(50, 116, 960), (50, 216, 960), (50, 216, 1066), (-60, 212, 1066), *on_arm("l", 1, -397), (-397, 165, 700), (-300, 165, 700), (-300, 165, 688)])
+        new["usb_lightbar"] = ([((12, 10, 6), (300, 175, 645))],
+                               [(0, 107, 1182), (0, 175, 1150), (-40, 196, 1100), *on_arm("l", 2, -404), (-404, 204, 700), (-404, 204, 672), (300, 204, 672), (300, 204, 648)])
         new["hdmi_r"] = ([((16, 12, 24), (*MR(60, 24), 940)), ((22, 14, 10), (320, 205, 648))],
-                         [(*MR(60, 24), 940), (*MR(60, 90), 940), *on_arm("r", 0), *down(596, 911, 482, 732), (482, 204, 700), (320, 204, 700), (320, 204, 648)])
+                         [(*MR(60, 24), 940), (*MR(60, 50), 940), (*MR(-28, 50), 940), *on_arm("r", 0, 388), (388, 204, 700), (320, 204, 700), (320, 204, 648)])
         new["power_r"] = ([((22, 14, 16), (*MR(110, 16), 960)), ((30, 30, 22), (-25, 165, 684))],
-                          [(*MR(110, 16), 960), (*MR(110, 100), 960), (*MR(50, 150), 1040), *on_arm("r", 1), *down(606, 922, 497, 716), (497, 165, 700), (-25, 165, 700), (-25, 165, 688)])
+                          [(*MR(110, 16), 960), (*MR(110, 64), 960), (*MR(0, 64), 960), (596, 60, 1000), *on_arm("r", 1, 397), (397, 165, 700), (-25, 165, 700), (-25, 165, 688)])
         new["aux_soundbar"] = ([((10, 12, 14), (*MR(25, 24), 920)), ((14, 8, 8), (175, 298, 766))],
-                               [(*MR(25, 24), 920), (*MR(25, 70), 920), *on_arm("r", -1), (586, 292, 900), (586, 292, 766), (586, 302, 766), (180, 302, 766)])
+                               [(*MR(25, 24), 920), (*MR(25, 40), 920), (*MR(-20, 40), 920), *on_arm("r", -1)])
+
         DE = turned(*dell)
         new["hdmi_dell"] = ([((16, 12, 24), (*DE(45, 26), 970)), ((16, 14, 9), (690, 285, 760))],
                             [(*DE(45, 26), 970), (*DE(45, 70), 970), (*DE(8, 70), 970), (*DE(8, 70), 770), (DE(8, 70)[0], 317, 770), (-796.4, 317, 770), (-796.4, 317, 690), (-796.4, 120, 690), (-796.4, 120, 672),
@@ -495,8 +520,8 @@ def d1(layout=""):
         MC, ry = turned(*mac), 272 if flip else 300
         new["usb_laptop"] = ([((12, 9, 6), (*MC(-175, 94), 931)), ((18, 12, 8), (388, 173.5, 645))],
                              [(*MC(-175, 94), 931), (*MC(-188, 94), 931), (*MC(-188, 94), 909), (-494, 24, 909), (-617, 201, 909), (-617, 289, 909), (-655, 289, 909), (-655, 289, 780), (-655, 317, 780), (-655, 317, 680), (-655, ry, 680), (-655, ry, 660),
-                              (410, ry, 660), (410, ry, 709), (410, 173.5, 709), (410, 173.5, 645), (380, 173.5, 645)])
-        new["power_homepod"] = ([], [(-520, 157, 743), (-460, 157, 743), (-460, 317, 743), (-460, 317, 708), (-460, 135, 708), (-355, 135, 708), (-355, 135, 684), (-355, 152, 684)])
+                              (405, ry, 660), (405, ry, 709), (405, 173.5, 709), (405, 173.5, 645), (380, 173.5, 645)])
+        new["power_homepod"] = ([], [(-578, 195, 743), (-578, 317, 743), (-578, 317, 708), (-578, 135, 708), (-355, 135, 708), (-355, 135, 684), (-355, 152, 684)])
     if layout == "gaming":
         new["usb_pad"] = ([((9, 14, 7), (673, 285, 760))],
                           [(440, -118, 746), (440, -100, 743), (598, -100, 743), (598, 180, 743), (628, 198, 743), (628, 306, 743), (628, 306, 760), (673, 306, 760), (673, 288, 760)])
@@ -512,22 +537,23 @@ def d1(layout=""):
     leads = "".join(f"desk_{n} = tube({wire([(x, y, up(z)) for x, y, z in path], 10)}, r={r})" + "".join(f" | add(box({w}, {d}, {h}, at={(x, y, up(z))}))" for (w, d, h), (x, y, z) in plugs)
                     + f' | mat("{m}", color={rgb[m]}, roughness=0.5)\n' for n, m, r, plugs, path in cables)
     screens = ""
-    # 27" monitors (61.4 x 36.4 cm), turned towards the chair: a black Redmi on the left, a white MSI on the right
+    # 27" monitors (61.3 x 36.2 cm), turned towards the chair: a black Redmi 27 NQS on the left, a white MSI Modern MD272UPHW on the right
     for sd, sx, shell in (("l", -1, '"monitor_black", color=(0.07, 0.07, 0.08)'), ("r", 1, '"monitor_white", color=(0.86, 0.86, 0.87)')):
         put = f"rot(0, 0, {mon[sd][2]}) | move({mon[sd][0]}, {mon[sd][1]}, {top + 312})"
-        screens += f"""monitor_{sd} = box(614, 364, 14) | bevel(vertical, 7, segs=4) | rot(90, 0, 0) | move(0, -13, 0) | add(box(300, 26, 220, at=(0, 5, 0))) | {put} | mat({shell}, roughness=0.5)
-monitor_{sd}_screen = box(598, 0.8, 337, at=(0, -20.3, 5)) | {put} | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
+        screens += f"""monitor_{sd} = box(613.4, 362.3, 14) | bevel(vertical, 7, segs=4) | rot(90, 0, 0) | move(0, -13, 0) | add(box(300, 26, 220, at=(0, 5, 0))) | {put} | mat({shell}, roughness=0.5)
+monitor_{sd}_screen = box(597, 0.8, 336, at=(0, -20.3, 5)) | {put} | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 """
     arms = straps = ""
-    for sd, sx in (("l", -1), ("r", 1)):
-        (hx, hy), M, (mx, my, ma) = heads[sd], turned(*mon[sd]), mon[sd]
-        d = (560 * sx - hx, 250 - hy, -140); n = math.hypot(*d)
-        at = lambda t, z=0: tuple(round(a + c * t / n, 1) for a, c in zip((hx, hy, top + 305 + z), d))
-        mid = f" | add(tube([{at(n / 2 - 30)}, {at(n / 2 + 30)}], r=22.5))" if n > 300 else ""   # stretched out: two links in line
-        arms += f"""monitor_arm_{sd} = black(post({sx}) | add(tube([{at(n)}, {at(0)}], r=21)){mid} | add(cyl(25, 50, axis="y", segs=40, at=({hx}, {hy}, {top + 305})))
-  | add(tube([({hx}, {hy - 2}, {top + 312}), ({M(0, 40)[0]}, {M(0, 40)[1]}, {top + 312})], r=13)) | add(cyl(17, 54, segs=32, at=({M(0, 42)[0]}, {M(0, 42)[1]}, {top + 312}))) | add(box(100, 5, 100) | rot(0, 0, {ma}) | move({M(0, 20)[0]}, {M(0, 20)[1]}, {top + 312})))
+    for sd, paint in (("l", '"arm_black", color=(0.07, 0.07, 0.08)'), ("r", '"arm_white", color=(0.84, 0.84, 0.85)')):   # each matches its monitor
+        (hx, hy), M, ma, px, (ex, ey) = heads[sd], turned(*mon[sd]), mon[sd][2], posts[sd], (round(c, 1) for c in elbow(sd))
+        along = lambda p, q, t: tuple(round(a + (b - a) * t, 1) for a, b in zip(p, q))
+        low, high = ((px, 256, top + 75), (ex, ey, top + 265)), ((ex, ey, top + 335), (hx, hy, top + 305))
+        arms += f"""monitor_arm_{sd} = post({px}) | add(tube([{low[0]}, {low[1]}], r=18)) | add(cyl(22, 112, segs=40, at=({ex}, {ey}, {top + 303}))) | add(tube([{high[0]}, {high[1]}], r=17)) | add(tube([{along(*high, 0.1)}, {along(*high, 0.8)}], r=22))
+  | add(cyl(24, 50, segs=40, at=({hx}, {hy}, {top + 305}))) | add(tube([({hx}, {hy - 2}, {top + 312}), ({M(0, 40)[0]}, {M(0, 40)[1]}, {top + 312})], r=13)) | add(cyl(17, 54, segs=32, at=({M(0, 42)[0]}, {M(0, 42)[1]}, {top + 312}))) | add(box(100, 5, 100) | rot(0, 0, {ma}) | move({M(0, 20)[0]}, {M(0, 20)[1]}, {top + 312}))
+  | mat({paint}, metallic=0.2, roughness=0.5)
 """
-        straps += "".join(f"{' | add(' if straps or k else ''}tube([{at(t)}, {at(t + 14)}], r=31){')' if straps or k else ''}" for k, t in enumerate((75, n - 98)))
+        for link in (high, low):
+            straps += f"{' | add(' if straps else ''}tube([{along(*link, 0.48)}, {along(*link, 0.54)}], r=33){')' if straps else ''}"
     pc_mount = "" if not clean else f"""desk_pc_mount = black(at_pc(box(186, 25, 2, at=[(734, 131, {top - 1.2}), (734, 251, {top - 1.2})]) | add(box(2, 25, 106.2, at=[(642, 131, {top + 50.9}), (826, 131, {top + 50.9}), (642, 251, {top + 50.9}), (826, 251, {top + 50.9})])) | add(box(30, 25, 2, at=[(628, 131, {top + 103}), (840, 131, {top + 103}), (628, 251, {top + 103}), (840, 251, {top + 103})]))))
 """
     src = COMMON + f"""
@@ -553,13 +579,18 @@ desk_raceway = box(799, 2, 80, at=[(-400, 336.5, {top - 52}), (400, 336.5, {top 
 desk_switch = box(110, 72, 25, at=(500, 166, {top - 95.5})) | bevel(vertical, 5, segs=3) | mat("dock_grey", color=(0.35, 0.36, 0.39), metallic=0.5, roughness=0.4)
 desk_strip = box(680, 50, 40, at=(-265, 165, {top - 88})) | bevel(vertical, 6, segs=3) | mat("strip_white", color=(0.88, 0.88, 0.89), roughness=0.5)
 desk_dock = box(130, 62, 26, at=(315, 169, {top - 95})) | bevel(vertical, 8, segs=4) | mat("dock_grey", color=(0.35, 0.36, 0.39), metallic=0.5, roughness=0.4)
-# each monitor has its own gas-spring swing arm. The posts stand just outside the ends of the 1 m soundbar, which sits in the
-# gap between them; one spring link reaches in to the tilting head. (A second link would need its elbow 6 cm inside the wall.)
-def post(sx) = box(100, 92, 10, at=(560 * sx, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(100, 8, 60, at=(560 * sx, 304, {top - 20}))) | add(box(60, 60, 6, at=(560 * sx, 272, {top - 47}))) | add(cyl(20, 130, segs=32, at=(560 * sx, 256, {top + 70})))
-  | add(cyl(27, 60, segs=40, at=(560 * sx, 256, {top + 128}))) | add(cyl(27, 50, axis="y", segs=40, at=(560 * sx, 250, {top + 165})))
-{arms}{screens}desk_soundbar = box(964, 85, 58, at=(0, 250, {top + 41})) | bevel(top_rim, 8) | add(cyl(9, 12, segs=24, at=[(-440, 222, {top + 6}), (440, 222, {top + 6}), (-440, 278, {top + 6}), (440, 278, {top + 6})])) | mat("speaker_cloth", color=(0.17, 0.17, 0.18), roughness=1.0)
-desk_soundbar_ends = box(18, 87, 60, at=[(-491, 250, {top + 40}), (491, 250, {top + 40})]) | add(box(300, 30, 1.5, at=(0, 257, {top + 70.7}))) | mat("gloss_black", color=(0.05, 0.05, 0.06), roughness=0.18)
-desk_soundbar_led = box(5, 1.5, 5, at=[(-16, 207, {top + 38}), (0, 207, {top + 38}), (16, 207, {top + 38})]) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(0.9, 0.95, 1.0))
+# each 27" monitor hangs on its own North Bayou F80, clamped to the back edge against each end of the soundbar and folded out behind its screen
+def post(x) = box(100, 92, 10, at=(x, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(100, 8, 60, at=(x, 304, {top - 20}))) | add(box(60, 60, 6, at=(x, 272, {top - 47}))) | add(cyl(20, 90, segs=32, at=(x, 256, {top + 50}))) | add(cyl(26, 44, segs=40, at=(x, 256, {top + 75})))
+{arms}{screens}desk_soundbar = box(813, 65, 58, at=(0, {bar}, {top + 41})) | bevel(vertical, 9, segs=5) | bevel(top_rim, 4, segs=3) | cut(box(795, 6, 45, at=(0, {bar - 32.5}, {top + 38.5}))) | cut(box(780, 1.2, 2, at=(0, {bar + 6}, {top + 70})))
+  | add(cyl(9, 13, segs=24, at=[(-365, {bar - 20}, {top + 6}), (365, {bar - 20}, {top + 6}), (-365, {bar + 20}, {top + 6}), (365, {bar + 20}, {top + 6})])) | mat("speaker_metal", color=(0.13, 0.135, 0.145), metallic=0.45, roughness=0.42)
+desk_soundbar_grille = box(794, 3, 44, at=(0, {bar - 30.8}, {top + 38.5})) | mat("speaker_grille", color=(0.15, 0.155, 0.165), metallic=0.3, roughness=0.6)
+# its display: "AU", the AUX input
+desk_soundbar_led = box(4, 1, 1, at=[(-5, {bar - 32.6}, {top + 60}), (-5, {bar - 32.6}, {top + 55}), (5, {bar - 32.6}, {top + 50})]) | add(box(1, 1, 4, at=[(-2.4, {bar - 32.6}, {top + 57.5}), (-2.4, {bar - 32.6}, {top + 52.5}), (-7.6, {bar - 32.6}, {top + 52.5}), (-7.6, {bar - 32.6}, {top + 57.5}), (7.6, {bar - 32.6}, {top + 57.5}), (7.6, {bar - 32.6}, {top + 52.5}), (2.4, {bar - 32.6}, {top + 52.5}), (2.4, {bar - 32.6}, {top + 57.5})])) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(0.9, 0.95, 1.0))
+# its wired subwoofer, on the floor under the left end of the desk: an open port above a 6.5" driver
+desk_sub = box(205, 280, 320, at=(-640, 145, 170)) | bevel(vertical, 3) | cut(box(189, 10, 304, at=(-640, 5, 170))) | cut(cyl(33, 90, segs=48, axis="y", at=(-640, 50, 263))) | cut(cyl(72, 60, segs=64, axis="y", at=(-640, 30, 120)))
+  | add(cyl(14, 11, segs=24, at=[(-720, 30, 5), (-560, 30, 5), (-720, 260, 5), (-560, 260, 5)])) | mat("speaker_black", color=(0.07, 0.07, 0.08), roughness=0.7)
+desk_sub_front = cyl(84, 5, segs=64, axis="y", at=(-640, 8, 120)) | cut(cyl(72, 9, segs=64, axis="y", at=(-640, 8, 120))) | add(cyl(40, 5, segs=48, axis="y", at=(-640, 8, 263)) | cut(cyl(33, 9, segs=48, axis="y", at=(-640, 8, 263)))) | mat("gloss_black", color=(0.05, 0.05, 0.06), roughness=0.18)
+desk_sub_cone = revolve([(0, -4), (71.5, -4), (71.5, 33), (68, 36), (62, 32), (25, 6), (22, 11), (12, 15), (0, 16)], segs=64) | rot(90, 0, 0) | move(-640, 48, 120) | mat("speaker_cone", color=(0.16, 0.16, 0.17), roughness=0.55)
 # 21.5" Dell turned upright on its own rotating stand, angled in to carry on the curve of the 27" pair
 def at_dell(m) = m | rot(0, 0, {dell[2]}) | move({dell[0]}, {dell[1]}, {top})
 # one light bar over the seam of the two 27" monitors: its clip sits on both inner edges, the weight hangs behind

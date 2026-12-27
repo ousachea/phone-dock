@@ -187,6 +187,7 @@ export default function App() {
   }
   const inspecting = !!selected || activeScrew !== null
 
+  const ports = hover?.part ? data?.ports?.[hover.part] : undefined
   return (
     <>
       <Canvas camera={{ fov: 35, near: 0.02, far: 50 }} dpr={sharp} onPointerMissed={() => setHover(null)}>
@@ -292,6 +293,12 @@ export default function App() {
         <div ref={tipRef} className="tip" role="status" aria-live="polite">
           <b>{hover.info.label}</b>{hover.info.spec}
           <div className="size">Size: {cm(hover.info.size.x)} W × {cm(hover.info.size.z)} D × {cm(hover.info.size.y)} H</div>
+          {hover.angle !== undefined && <div className="size">Angle: {hover.angle ? `tilted ${Math.abs(hover.angle)}° ${hover.angle > 0 ? 'down' : 'up'}` : 'straight, not tilted (0°)'}</div>}
+          {ports && (
+            <ul className="ports">
+              {ports.map(([port, cable]) => <li key={port}><b>{port}:</b> {cable === '?' ? 'exact model not known' : cable ? `used by ${(data?.links?.[cable] ?? []).filter(n => n !== hover.part).map(n => (n.includes(' ') ? n : partLabel(n)).replace(/ \(.*/, '')).join(', ')}` : <em>free</em>}</li>)}
+            </ul>
+          )}
           {heat && hover.info.stress && (
             <div className="size"><b>Stress:</b> {stressText(hover.info.stress)}{hover.info.stress.where && hover.info.stress.where !== '-' ? `, at ${hover.info.stress.where}` : ''}. {hover.info.stress.how}</div>
           )}

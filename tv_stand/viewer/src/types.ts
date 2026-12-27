@@ -13,6 +13,8 @@ export interface ModelData {
   qty?: Record<string, number> | null
   /** cable part -> what it joins: part names, or plain words for something outside the model (the wall socket) */
   links?: Record<string, string[]> | null
+  /** a screen's sockets: [name, the cable part in it, null = free, '?' = not known] */
+  ports?: Record<string, [port: string, cable: string | null][]> | null
   tools?: string | null
   /** TV height settings (v22 on): each has its own model file and screw positions */
   heights?: { label: string; dz: number; file: string; screws: Screw[] }[] | null
@@ -53,7 +55,7 @@ export interface PartRow {
 
 export interface Stress { util: number; value: number; limit: number; unit: string; where?: string; how: string }
 export interface PartInfo { label: string; spec: string; size: { x: number; y: number; z: number }; stress?: Stress }
-export interface Hover { info: PartInfo; x: number; y: number }
+export interface Hover { info: PartInfo; x: number; y: number; angle?: number; part?: string }
 
 /** the desk room's model; every other one belongs to the TV room */
 export const DESK = 'd1'

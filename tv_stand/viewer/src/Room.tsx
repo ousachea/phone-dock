@@ -13,7 +13,8 @@ const noPick = () => null
 const W = 4.2, H = 3, BATH = [3.2, 2]      // width and height; the bathroom behind the desk's wall, across x along the room
 const D = 8.4 - BATH[1]                  // from the desk's wall to the window
 const PASS = BATH[0] - W / 2             // x where the bathroom ends and the passage beside it starts
-const DESK_X = (PASS - W / 2) / 2, TV_AT = 1.3   // the desk's middle, centred on its wall; the stand's place along the right wall
+const BATH_X = (PASS - W / 2) / 2         // the middle of the bathroom, and of the desk's wall
+const DESK_X = BATH_X + 0.2, TV_AT = 1.3   // the desk's middle, a little right of its wall's; the stand's place along the right wall
 export type Spot = 'desk' | 'stand'
 const BED_AT = 2.945   // the bed's middle: one 60 cm tile between the chair's back (1.415) and the bed's side
 /** where a model stands in the room, its origin `gap` off the wall behind it */
@@ -256,7 +257,7 @@ export function Room({ flat = false, spot, gap, other, animOn, onBed, children }
       </mesh>
 
       <group ref={back}>
-        <group position={[DESK_X, 0, 0]}><Wall w={BATH[0]} color="#f0e2c2" bump={wallTex} /></group>
+        <group position={[BATH_X, 0, 0]}><Wall w={BATH[0]} color="#f0e2c2" bump={wallTex} /></group>
       </group>
       <group ref={left} position={[-W / 2, 0, D / 2]} rotation-y={Math.PI / 2}><Wall w={D} color="#f0e2c2" bump={wallTex} />
         <group position={[D / 2 - BED_AT, 1.45, 0.02]}>
@@ -282,7 +283,7 @@ export function Room({ flat = false, spot, gap, other, animOn, onBed, children }
         </group>
       </group>
       {/* the bathroom: its walls, seen from above, and its door in the passage; the front door is at the passage's end */}
-      <group ref={bath} position={[DESK_X, 0, -BATH[1] / 2]}>
+      <group ref={bath} position={[BATH_X, 0, -BATH[1] / 2]}>
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.003, 0]} raycast={noPick}><planeGeometry args={BATH as [number, number]} /><meshStandardMaterial map={label} transparent roughness={0.5} /></mesh>
         <group position={[0, 0, -BATH[1] / 2]}><Wall w={BATH[0]} color="#f0e2c2" bump={wallTex} /></group>
         {[-1, 1].map(k => <group key={k} position={[k * BATH[0] / 2, 0, 0]} rotation-y={-k * Math.PI / 2}><Wall w={BATH[1]} color="#f0e2c2" bump={wallTex} /></group>)}

@@ -45,9 +45,12 @@ button.link:hover, button.close:hover { background: none; }
 .act.primary:hover { border-color: #234f97; background: #234f97; }
 .hint { position: fixed; left: 12px; bottom: 12px; margin: 0; max-width: calc(100% - 200px); color: #4a5361; }
 
-.tip { position: fixed; pointer-events: none; max-width: 300px; padding: 10px 12px; background: #fff;
+.tip { position: fixed; z-index: 40; pointer-events: none; max-width: 300px; padding: 10px 12px; background: #fff;
   border: 1px solid #c9cfd8; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
 .tip b { display: block; font-size: 15px; margin-bottom: 2px; }
+.tip .ports { margin: 6px 0 0; padding: 0; list-style: none; color: #3a4350; }
+.tip .ports b { display: inline; font-size: inherit; }
+.tip .ports em { color: #1b7a3d; font-style: normal; font-weight: 600; }
 .tip .size { font-variant-numeric: tabular-nums; margin-top: 6px; color: #3a4350; }
 
 .tilt { position: fixed; top: 12px; right: 12px; width: 300px; padding: 14px 16px; background: #fff;

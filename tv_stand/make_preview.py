@@ -384,15 +384,17 @@ D1 = {   # the desk room
     "desk_footrest": ("Footrest", "Stock sloped footrest, about 45 × 32 cm, 4 to 12 cm high."),
     "desk_floor_mat": ("Chair mat", "Stock mat, 120 × 90 cm, 2 mm thick, under the chair. For a hard floor buy the smooth-backed kind; it lies flatter without the rug under it."),
     "desk_dock": ("USB-C dock", "Runs both 27-inch monitors from the MacBook Air, and charges it, over one cable. Buy a Thunderbolt dock with two video outputs (M3 or M4 Air) or a DisplayLink dock (any Air, needs its app). On a plain USB-C dock a Mac usually shows the same picture on both screens."),
-    "desk_soundbar": ("Soundbar (mock)", "1 m wide, at the back of the desk in the gap between the two monitor arms, 1 cm clear at each end. Stands on four 1 cm stick-on rubber feet, so the touch monitor's cables pass underneath. Two inputs: HDMI from the wall TV (TV apps, PS4, PC) and AUX from the MSI monitor (MacBook). Choose with its remote."),
+    "desk_soundbar": ("Tribit S1 soundbar (mock)", "81 cm wide, tight between the clamps of the two monitor arms. Stands on four 1 cm stick-on rubber feet, so the touch monitor's cables pass underneath. Two inputs in use: HDMI ARC from the wall TV (TV apps, PS4, PC) and AUX from the MSI monitor (MacBook). Choose with its remote."),
+    "desk_sub": ("Tribit S1 subwoofer (mock)", "20.5 × 28 × 33 cm, wired to the soundbar. On the floor under the left end of the desk. Measure its own cable: this route needs about 1.8 m."),
+    "desk_aux_sub": ("Subwoofer cable", "The one that comes fixed to or packed with the subwoofer. Through the raceway and down beside the leg."),
     "desk_dell": ('21.5" Dell monitor (mock)', "Turned upright, 28.8 × 48.8 cm, on its own stand. The stand must be the kind that rotates; if yours does not, use a VESA arm."),
     "desk_touch": ('15.6" touch monitor (mock)', "36 × 22.5 cm, leaning back on a small folding stand between the keyboard and the soundbar."),
     "desk_pc": ("ITX PC (mock)", "7 × 7 × 4 inches (17.8 × 17.8 × 10.2 cm), on the desk under the laptop, about 6 cm of air above it. Runs the Dell and the touch monitor, so it needs two video outputs."),
     "desk_hdmi_dell": ("HDMI cable", "PC to the Dell, 3 m. Goes down the back of the Dell's stand together with its power cable (two Velcro straps), then through the cable tray. Use DisplayPort instead if that is what the two have."),
-    "desk_aux": ("AUX cable", "3.5 mm audio cable, 2 m, from the headphone jack of the MSI monitor to the AUX input of the soundbar. Check that the monitor has a headphone or audio-out jack."),
+    "desk_aux": ("AUX cable", "3.5 mm audio cable, 2 m, from the headphone jack of the MSI monitor to the AUX input of the soundbar."),
     "desk_usb_touch": ("USB-C video cable (Note 10)", "The only lead between the Note 10 and the touch monitor: picture, touch and charging. 0.5 m USB-C to USB-C that carries video (USB 3.1 or better); a charge-only cable shows no picture."),
     "desk_power_touch": ("USB-C charging cable", "USB-C to USB-C, 1.5 m: one to the iPhone, one to the touch monitor's second USB-C port. Most portable monitors pass this power on to the phone; check yours says power pass-through."),
-    "desk_homepod": ("HomePod mini (mock)", "9.8 cm across, 8.4 cm high, just in front of the left monitor arm. Its cable is fixed and 1.5 m long, so it has to stay on the left, near the power strip."),
+    "desk_homepod": ("HomePod mini (mock)", "9.8 cm across, 8.4 cm high, beside the left end of the soundbar. Its cable is fixed and 1.5 m long, so it has to stay on the left, near the power strip."),
     "desk_ps4": ("PS4 (mock)", "27.5 × 30.5 × 5.3 cm, hung under the right side of the desk, its front level with the desk edge. Keep the back clear for its warm air."),
     "desk_ps4_mount": ("PS4 under-desk mount", "Stock steel under-desk console bracket, screwed into the desk top. Buy one made for your PS4 model: the first PS4, the Slim and the Pro differ in size."),
     "desk_hdmi_ps4": ("HDMI cable", "PS4 to the wall TV, 3 m. Runs along the wall behind the desk and up the cable channel."),
@@ -419,18 +421,19 @@ D1 = {   # the desk room
     "desk_mouse": ("Logitech MX Master 3 mouse (mock)", "Wireless, graphite, 12.5 × 8.4 × 5.1 cm. Pairs with up to three computers, so one mouse can serve both the MacBook and the PC."),
     "desk_laptop": ("MacBook Air 15 (mock)", "Open on the arm's tray, 34 × 24 cm. An M4 Air can use its own screen together with the two 27-inch ones; an M3 Air must be closed to run both."),
     "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge at the right end. Its foot must be 8 cm wide or less there, to miss the desk leg."),
-    "monitor_arm": ("Swing arm", "Stock gas-spring monitor arm for a 27-inch screen (VESA 100 × 100), clamped to the back edge just past the end of the soundbar. One spring link, about 26 cm. Needs about 4 cm behind the desk; an arm with two links needs more, for its elbow. Check it carries your monitor's weight."),
-    "monitor_r": ('MSI 27" monitor, white (mock)', "61.4 × 36.4 cm, turned 10° towards the chair. Connected to the MacBook Air through the dock; its headphone jack feeds the soundbar."),
-    "monitor_l": ('Redmi 27" monitor, black (mock)', "61.4 × 36.4 cm, turned 10° towards the chair. Connected to the MacBook Air through the dock."),
+    "monitor_arm_l": ("North Bayou F80 arm, black", "North Bayou F80 gas-spring arm, clamped to the back edge right at the end of the soundbar and folded out behind its screen. Carries 2 to 9 kg, screens of 17 to 30 inches, VESA 75 or 100. Reaches 54 cm and moves 26 cm up and down. The clamp takes a top 1 to 9 cm thick and needs 4 cm of clear edge. Holds the Redmi."),
+    "monitor_arm_r": ("North Bayou F80 arm, white", "North Bayou F80 gas-spring arm, clamped to the back edge right at the end of the soundbar and folded out behind its screen. Carries 2 to 9 kg, screens of 17 to 30 inches, VESA 75 or 100. Reaches 54 cm and moves 26 cm up and down. The clamp takes a top 1 to 9 cm thick and needs 4 cm of clear edge. Holds the MSI."),
+    "monitor_r": ("MSI MD272UPH, white (mock)", "27-inch, 4K, 61.3 × 36.2 cm, turned 10° towards the chair. 6.6 kg by its data sheet, inside the arm's 9 kg. VESA 75 × 75. Connected to the MacBook Air through the dock; its headphone jack feeds the soundbar."),
+    "monitor_l": ("Redmi 27 NQS, black (mock)", "27-inch, 2560 × 1440, 61.3 × 36.2 cm, turned 10° towards the chair. About 5.2 kg. Connected to the MacBook Air through the dock."),
     "chair": ("Office chair (mock)", "Seat 49 cm high. Leave about 1 m behind the desk to sit down and roll back."),
     "desk_hdmi": ("HDMI cable", "Dock (MacBook Air) to the 27-inch monitor, 2 m. Strapped along its monitor's arm, then down behind the post and into the tray. Leave a loose loop at the joints so the arm can swing."),
     "desk_power": ("Power cable", "The monitors, soundbar, dock, PC, HomePod mini and PS4 to the strip in the tray, and one lead from the strip to the wall, in the sleeve on the left leg."),
     "desk_usb": ("USB-C cable (laptop)", "Dock to laptop, 2 m, Thunderbolt: the short cable that comes with most docks will not reach. Follows the laptop arm; leave a loose loop so it can swing."),
 }
 _exd1 = {"desk_top": (0, 0, 260), "desk_frame_l": (-300, 0, 0), "desk_frame_r": (300, 0, 0), "desk_beam": (0, 0, -200), "desk_tray_l": (-150, 350, -120), "desk_tray_r": (150, 350, -120), "desk_sleeve_l": (-300, 300, 0), "desk_sleeve_r": (300, 300, 0), "desk_straps_arms": (0, 600, 100), "desk_straps_laptop": (0, 600, 100), "desk_straps_dell": (0, 600, 100), "desk_raceway": (0, 480, -60), "desk_lightbar": (0, -200, 620), "desk_strip": (0, 350, -40), "desk_dock": (0, 350, -40),
-         "monitor_arm_l": (-250, 250, 450), "monitor_arm_r": (250, 250, 450), "monitor_l": (-250, -150, 550), "monitor_r": (250, -150, 550), "desk_mat": (0, -250, 320), "desk_soundbar": (0, -200, 420), "desk_keyboard": (0, -300, 400), "desk_mouse": (0, -300, 400),
+         "monitor_arm_l": (-250, 250, 450), "monitor_arm_r": (250, 250, 450), "monitor_l": (-250, -150, 550), "monitor_r": (250, -150, 550), "desk_mat": (0, -250, 320), "desk_soundbar": (0, -200, 420), "desk_sub": (-500, -200, 0), "desk_keyboard": (0, -300, 400), "desk_mouse": (0, -300, 400),
          "desk_dell": (-450, -100, 480), "desk_homepod": (-400, -350, 380), "desk_ps4": (350, -350, -150), "desk_tv": (0, -300, 500), "desk_charger": (0, 350, 20), "desk_switch": (0, 350, 20), "desk_pad": (200, -420, 420), "desk_pad_dock": (200, -350, 300), "desk_remotes": (300, -300, 420), "desk_mug": (200, -420, 420), "desk_coaster": (200, -350, 300), "desk_footrest": (0, -300, 0), "desk_floor_mat": (0, -300, 0), "desk_iphone": (-120, -400, 420), "desk_note10": (120, -400, 420), "desk_watch_stand": (300, -350, 300), "desk_watch_charger": (300, -420, 400), "desk_watch": (300, -480, 420), "desk_watch_2": (200, -480, 420), "desk_watch_3": (400, -480, 420), "desk_tv_mount": (0, -100, 500), "desk_tv_led": (0, -200, 500), "desk_tv_channel": (0, -50, 300), "desk_ps4_mount": (350, -350, -50), "desk_touch": (0, -350, 480), "desk_pc": (200, -100, 380), "desk_laptop": (300, 0, 480), "desk_laptop_arm": (300, 0, 380), "chair": (0, -500, 0),
-         **{f"desk_{k}": (0, 600, 0) for k in ("hdmi_l", "hdmi_r", "power_l", "power_r", "power_soundbar", "power_dock", "power_main", "usb_laptop", "hdmi_dell", "power_dell", "power_touch", "usb_touch", "power_pc", "lan_pc", "aux_soundbar", "power_homepod", "hdmi_ps4", "power_ps4", "hdmi_tv", "power_tv", "usb_led", "hdmi_soundbar", "usb_iphone", "usb_watch", "usb_lightbar", "lan_wall", "lan_dock", "lan_tv", "lan_ps4", "power_switch", "usb_pad")}}
+         **{f"desk_{k}": (0, 600, 0) for k in ("hdmi_l", "hdmi_r", "power_l", "power_r", "power_soundbar", "power_dock", "power_main", "usb_laptop", "hdmi_dell", "power_dell", "power_touch", "usb_touch", "power_pc", "lan_pc", "aux_soundbar", "aux_sub", "power_homepod", "hdmi_ps4", "power_ps4", "hdmi_tv", "power_tv", "usb_led", "hdmi_soundbar", "usb_iphone", "usb_watch", "usb_lightbar", "lan_wall", "lan_dock", "lan_tv", "lan_ps4", "power_switch", "usb_pad")}}
 _ex22 = {**{k: v for k, v in _ex21.items() if not k.startswith(("leg_conduit", "cable_channel", "tv_arm"))},
          "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), "channel_screws": (0, 420, 240), "std_plate": (0, -300, 300), "std_bolts": (0, 300, 300), "std_arms": (0, -520, 420), "std_tv_bolts": (0, -440, 420), 
          "cable_straps": (200, 0, 700),
@@ -861,7 +864,7 @@ DRILL = {"v22": _v22_drill(), "v25": _v25_drill()}
 # what each cable joins: part names, or plain words (with a space) for something outside the model
 WALL, LAN = "the wall socket", "the wall network socket"
 LINKS = {"d1": {f"desk_{k}": v for k, v in {
-    "hdmi_l": ["monitor_l", "desk_dock"], "hdmi_r": ["monitor_r", "desk_dock"], "usb_laptop": ["desk_laptop", "desk_dock"], "usb_lightbar": ["desk_lightbar", "desk_dock"], "aux_soundbar": ["monitor_r", "desk_soundbar"],
+    "hdmi_l": ["monitor_l", "desk_dock"], "hdmi_r": ["monitor_r", "desk_dock"], "usb_laptop": ["desk_laptop", "desk_dock"], "usb_lightbar": ["desk_lightbar", "desk_dock"], "aux_soundbar": ["monitor_r", "desk_soundbar"], "aux_sub": ["desk_soundbar", "desk_sub"],
     "hdmi_dell": ["desk_pc", "desk_dell"], "hdmi_tv": ["desk_pc", "desk_tv"], "hdmi_ps4": ["desk_ps4", "desk_tv"], "hdmi_soundbar": ["desk_tv", "desk_soundbar"],
     "usb_touch": ["desk_note10", "desk_touch"], "usb_led": ["desk_tv", "desk_tv_led"], "usb_iphone": ["desk_iphone", "desk_charger"], "power_touch": ["desk_touch", "desk_charger"],
     "power_homepod": ["desk_homepod", "desk_charger"], "usb_watch": ["desk_watch_charger", "desk_pc"], "lan_wall": ["desk_switch", LAN], "lan_pc": ["desk_switch", "desk_pc"], "lan_dock": ["desk_switch", "desk_dock"], "lan_tv": ["desk_switch", "desk_tv"], "lan_ps4": ["desk_switch", "desk_ps4"], "power_switch": ["desk_switch", "desk_strip"], "usb_pad": ["desk_pad_dock", "desk_pc"], "power_tv": ["desk_tv", WALL], "power_main": ["desk_strip", WALL],
@@ -1002,13 +1005,18 @@ _CLEAN = {
     "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge at the right end. Its foot must be 8 cm wide or less there, to miss the desk leg."),
 }
 _GAME = {
-    "monitor_l": ('Redmi 27" monitor, black (mock)', "61.4 × 36.4 cm, straight in front of the chair. Connected to the MacBook Air through the dock."),
-    "monitor_r": ('MSI 27" monitor, white (mock)', "61.4 × 36.4 cm, turned 30° towards the chair beside the main one. Connected to the MacBook Air through the dock; its headphone jack feeds the soundbar."),
-    "monitor_arm": ("Swing arm", "Stock gas-spring monitor arm for a 27-inch screen (VESA 100 × 100), clamped to the back edge just past the end of the soundbar. The one for the middle screen is stretched out sideways and must reach 55 cm. Check that yours does, and that it carries your monitor's weight that far out."),
+    "monitor_l": ("Redmi 27 NQS, black (mock)", "27-inch, 2560 × 1440, 61.3 × 36.2 cm, straight in front of the chair. About 5.2 kg. Connected to the MacBook Air through the dock."),
+    "monitor_r": ("MSI MD272UPH, white (mock)", "27-inch, 4K, 61.3 × 36.2 cm, turned 30° towards the chair beside the main one. 6.6 kg by its data sheet, inside the arm's 9 kg. VESA 75 × 75. Connected to the MacBook Air through the dock; its headphone jack feeds the soundbar."),
     "desk_lightbar": ("Monitor light bar (mock)", "46 cm, on top of the middle monitor. The clip rests on its top edge and a weight behind holds it."),
     "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge between the Dell and the monitor arm. Its foot must be 8 cm wide or less."),
     "desk_pc": ("ITX PC (mock)", "7 × 7 × 4 inches (17.8 × 17.8 × 10.2 cm), on the desk behind the turned monitor. Runs the Dell and the wall TV, so it needs two video outputs."),
 }
+# the sockets on each screen, and the cable in each (None = free)
+PORTS = {"d1": {
+    "monitor_l": [["HDMI 1.4", "desk_hdmi_l"], ["DisplayPort 1.2", None], ["Headphone out", None], ["Power", "desk_power_l"]],
+    "monitor_r": [["HDMI 2.0b (1)", "desk_hdmi_r"], ["HDMI 2.0b (2)", None], ["DisplayPort", None], ["USB-C (98 W)", None], ["Headphone out", "desk_aux_soundbar"], ["Power", "desk_power_r"]],
+    "desk_dell": [["HDMI", "desk_hdmi_dell"], ["Power", "desk_power_dell"], ["Others", "?"]],
+    "desk_touch": [["USB-C (picture)", "desk_usb_touch"], ["USB-C (power)", "desk_power_touch"], ["Others", "?"]]}}
 _KEEP = ("desk_sleeve", "desk_power", "desk_lan_wall", "desk_keyboard", "desk_mouse")   # these stay on their side when the rest is mirrored
 D1S = {}
 for _k, _over, _flip in (("mirror", {}, True), ("clean", _CLEAN, False), ("gaming", _GAME, False), ("work", _GAME, True)):
@@ -1019,7 +1027,7 @@ for _k, _over, _flip in (("mirror", {}, True), ("clean", _CLEAN, False), ("gamin
         _s = {_swap(n): (a if n in _KEEP else _swap_text(a), b if n in _KEEP else _swap_text(b)) for n, (a, b) in _s.items()}
         _l = {_swap(n): [_swap(x) for x in v] for n, v in _l.items()}
         _e = {_swap(n): v if n in ("desk_keyboard", "desk_mouse") else (-v[0], *v[1:]) for n, v in _e.items()}
-    D1S[_v] = _s; LINKS[_v] = _l; EXPLODE[_v] = _e; QTY[_v] = QTY["d1"]
+    D1S[_v] = _s; LINKS[_v] = _l; PORTS[_v] = {_swap(n): [[p, c and _swap(c)] for p, c in v] for n, v in PORTS["d1"].items()} if _flip else PORTS["d1"]; EXPLODE[_v] = _e; QTY[_v] = QTY["d1"]
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ver = args[0] if args else "v22"
@@ -1030,7 +1038,7 @@ if "--data" in sys.argv:
     d = here / "viewer" / "public" / "models"
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{ver}.glb").write_bytes((here / f"tv_stand_{ver}_preview.glb").read_bytes())
-    (d / f"{ver}.json").write_text(json.dumps({"specs": SPECS, "tilt": TILT.get(ver), "explode": EXPLODE.get(ver), "screws": SCREWS.get(ver), "stress": STRESS.get(ver), "qty": QTY.get(ver), "links": LINKS.get(ver), "tools": TOOLS.get(ver), "heights": HEIGHTS.get(ver), "drill": DRILL.get(ver)}, ensure_ascii=False))
+    (d / f"{ver}.json").write_text(json.dumps({"specs": SPECS, "tilt": TILT.get(ver), "explode": EXPLODE.get(ver), "screws": SCREWS.get(ver), "stress": STRESS.get(ver), "qty": QTY.get(ver), "links": LINKS.get(ver), "ports": PORTS.get(ver), "tools": TOOLS.get(ver), "heights": HEIGHTS.get(ver), "drill": DRILL.get(ver)}, ensure_ascii=False))
     print("wrote", d / f"{ver}.json")
     sys.exit()
 glb = base64.b64encode((here / f"tv_stand_{ver}_preview.glb").read_bytes()).decode()
