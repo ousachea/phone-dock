@@ -4,7 +4,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { HEAT_GRADIENT, heatColor, stressText } from './heat'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Stand, type HideGroup, FINISHES, type Finish, VIEWS, type CamCmd, ADDONS, HIDE_GROUPS } from './Stand'
+import { Stand, Backdrop, type HideGroup, FINISHES, type Finish, VIEWS, type CamCmd, type StandCam, ADDONS, HIDE_GROUPS } from './Stand'
 import { WOODS, type Wood } from './wood'
 import { TiltPanel } from './TiltPanel'
 import { InspectPanel } from './InspectPanel'
@@ -12,9 +12,9 @@ import { PartsList } from './PartsList'
 import { lineup, toViewer } from './hardware'
 import { cm, toCm } from './units'
 import { Icon } from './Icon'
-import { Room } from './Room'
+import { Room, bedView } from './Room'
 import { Painter, useSharpness } from './Painter'
-import { VERSIONS, STYLES, DESK, WOODED, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
+import { VERSIONS, STYLES, DESK, LAYOUTS, type Layout, WOODED, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
 
 /** Metal needs something to reflect, or it renders near-black. Built locally, so no HDR download. */
 function RoomEnv({ level }: { level: number }) {
@@ -44,6 +44,9 @@ function initialAnim() {
 }
 
 
+/** how far (m) a model's middle stands off its wall */
+const gapOf = (ver: string) => ver === DESK ? 0.34 : ver === 'v25' ? 0.125 : 0.5
+
 export default function App() {
   const [ver, setVer] = useState<string>(verFromHash)
   // each style has its own URL (#cabinet); older stainless versions use their id (#v21)
@@ -60,8 +63,13 @@ export default function App() {
   const desk = ver === DESK
   const lastStand = useRef('v25')   // the stand to come back to from the desk room
   if (!desk) lastStand.current = ver
+  const [layout, setLayout] = useState<Layout>(() => LAYOUTS.find(([l]) => l === localStorage.getItem('tvstand-layout'))?.[0] ?? '')
+  useEffect(() => { localStorage.setItem('tvstand-layout', layout) }, [layout])
+  const deskFile = layout ? `${DESK}-${layout}` : DESK, file = desk ? deskFile : ver   // the model to load
+  const otherVer = desk ? lastStand.current : DESK, otherFile = desk ? otherVer : deskFile   // the one at the other end of the room
   const style = STYLES[ver] ? ver : 'v22'   // earlier versions all belong to the stainless style
-  const [raw, setData] = useState<ModelData | null>(null)
+  const [loaded, setData] = useState<{ file: string; data: ModelData } | null>(null)
+  const raw = loaded?.file === file ? loaded.data : null   // never the last model's data with this one's shape
   const [hIdx, setHIdx] = useState(0)
   const [room, setRoom] = useState(true)
   const [hidden, setHidden] = useState<HideGroup[]>([])
@@ -83,15 +91,16 @@ export default function App() {
   const [showScrews, setShowScrews] = useState(false)
   const [rows, setRows] = useState<PartRow[]>([])
   const [heat, setHeat] = useState(false)
-  const [cam, setCam] = useState<{ cmd: CamCmd; n: number } | null>(null)
-  const camGo = (cmd: CamCmd) => setCam(c => ({ cmd, n: (c?.n ?? 0) + 1 }))
+  const [cam, setCam] = useState<StandCam | null>(null)
+  const camGo = (cmd: CamCmd, at?: StandCam['at']) => setCam(c => ({ cmd, at, n: (c?.n ?? 0) + 1 }))
+  const lieDown = () => { closeInspect(); camGo('bed', bedView(desk ? 'desk' : 'stand', gapOf(ver))) }
   const [optsOpen, setOptsOpen] = useState(false)
   const [mount, setMount] = useState<'hangers' | 'standard'>('hangers')
   const offMount: HideGroup = mount === 'standard' ? 'mount_hangers' : 'mount_std'
   const stageHidden = useMemo(() => {
     // a cable goes when either of the things it joins does
     const cables: Partial<Record<HideGroup, HideGroup[]>> = {
-      acc_screen_cables: ['acc_screens'], acc_laptop_cable: ['acc_laptop'], acc_bar_cable: ['acc_bar'], acc_aux: ['acc_bar', 'acc_screens'], acc_homepod_power: ['acc_homepod'], acc_ps4_hdmi: ['acc_ps4', 'acc_walltv'], acc_walltv_power: ['acc_walltv'], acc_raceway: [], acc_straps_arms: ['acc_screens'], acc_straps_laptop: ['acc_laptop'], acc_straps_dell: ['acc_dell'], acc_lightbar_usb: ['acc_lightbar', 'acc_screens'], acc_phones_usb: ['acc_phones'], acc_watch_usb: ['acc_watch', 'acc_tower'], acc_walllight_usb: ['acc_walltv', 'acc_walllight'], acc_walltv_pc: ['acc_walltv', 'acc_tower'], acc_walltv_bar: ['acc_walltv', 'acc_bar'], acc_ps4_power: ['acc_ps4'],
+      acc_screen_cables: ['acc_screens'], acc_laptop_cable: ['acc_laptop'], acc_bar_cable: ['acc_bar'], acc_aux: ['acc_bar', 'acc_screens'], acc_homepod_power: ['acc_homepod'], acc_ps4_hdmi: ['acc_ps4', 'acc_walltv'], acc_walltv_power: ['acc_walltv'], acc_raceway: [], acc_gamepad_usb: layout === 'clean' ? ['acc_gamepad'] : ['acc_gamepad', 'acc_tower'], acc_lan_walltv: ['acc_walltv'], acc_lan_ps4: ['acc_ps4'], acc_straps_arms: ['acc_screens'], acc_straps_laptop: ['acc_laptop'], acc_straps_dell: ['acc_dell'], acc_lightbar_usb: ['acc_lightbar', 'acc_screens'], acc_phones_usb: ['acc_phones'], acc_watch_usb: ['acc_watch', 'acc_tower'], acc_walllight_usb: ['acc_walltv', 'acc_walllight'], acc_walltv_pc: ['acc_walltv', 'acc_tower'], acc_walltv_bar: ['acc_walltv', 'acc_bar'], acc_ps4_power: ['acc_ps4'],
       acc_dell_hdmi: ['acc_dell', 'acc_tower'], acc_dell_power: ['acc_dell'], acc_touch_cables: ['acc_touch', 'acc_phones'], acc_touch_power: ['acc_touch'], acc_tower_power: ['acc_tower'],
       acc_cables: ['acc_gear'], acc_lan_console: ['acc_gear', 'console'], acc_lan_pc: ['acc_gear', 'acc_pc'], acc_lan_tv: ['acc_gear', 'tv'],
       acc_hdmi_console: ['tv', 'console'], acc_hdmi_pc: ['tv', 'acc_pc'], acc_hdmi_soundbar: ['tv', 'acc_shelves'], acc_usb_led: ['tv', 'acc_light'], acc_usb_shelf: ['acc_gear', 'acc_light', 'acc_shelves'],
@@ -104,7 +113,7 @@ export default function App() {
     if (hidden.includes('acc_light') || hidden.includes('acc_shelves')) off.push('acc_glow')   // the shelf lights need both
     if (hidden.includes('acc_shelves')) off.push('acc_devices')   // they sit on the lower one
     return [...new Set<HideGroup>([...hidden, offMount, ...off])]
-  }, [hidden, offMount])   // phones: the options fold away behind one button
+  }, [hidden, offMount, layout])   // phones: the options fold away behind one button
   const [finish, setFinish] = useState<Finish>('stainless')
   const [woods, setWoods] = useState<{ tv: Wood; desk: Wood }>({ tv: 'walnut', desk: 'white' })   // each room keeps its own
   const wood = woods[desk ? 'desk' : 'tv'], setWood = (w: Wood) => setWoods(o => ({ ...o, [desk ? 'desk' : 'tv']: w }))
@@ -123,12 +132,12 @@ export default function App() {
   useEffect(() => {
     let live = true
     setData(null); setHIdx(0); setError(null); setTilt(0); setTiltOpen(false); setHover(null); setCam(null); closeInspect()   // a new model starts from its own view
-    fetch(`${import.meta.env.BASE_URL}models/${ver}.json?v=${import.meta.env.VITE_BUILD}`)
-      .then(r => { if (!r.ok) throw new Error(`${r.status} loading ${ver}.json`); return r.json() })
-      .then((d: ModelData) => { if (live) setData(d) })
+    fetch(`${import.meta.env.BASE_URL}models/${file}.json?v=${import.meta.env.VITE_BUILD}`)
+      .then(r => { if (!r.ok) throw new Error(`${r.status} loading ${file}.json`); return r.json() })
+      .then((d: ModelData) => { if (live) setData({ file, data: d }) })
       .catch((e: Error) => { if (live) setError(e.message) })
     return () => { live = false }
-  }, [ver, closeInspect])
+  }, [file, closeInspect])
 
   useEffect(() => { localStorage.setItem('tvstand-anim', animOn ? 'on' : 'off') }, [animOn])
 
@@ -141,7 +150,7 @@ export default function App() {
   }, [hover])
 
   const sharp = useSharpness()
-  const lit = room && !isolated   // in the room: sun and lamp light
+  const lit = room && !isolated   // in the room: daylight
   const selectPart = (m: THREE.Mesh) => {
     const b = new THREE.Box3().setFromObject(m)
     setSelected(m); setActiveScrew(null)
@@ -182,17 +191,19 @@ export default function App() {
     <>
       <Canvas camera={{ fov: 35, near: 0.02, far: 50 }} dpr={sharp} onPointerMissed={() => setHover(null)}>
         <color attach="background" args={[room ? '#e6dfd4' : '#eef1f5']} />
-        {room && !isolated && <Room wallGap={apart ? undefined : desk ? 0.34 : ver === 'v25' ? 0.125 : undefined} wall={desk ? '#7f8c84' : undefined} animOn={animOn} flat={apart && view === 'list'} />}
+        {room && !isolated && <Room spot={desk ? 'desk' : 'stand'} gap={apart ? 1.5 : gapOf(ver)} other={gapOf(otherVer)} animOn={animOn} onBed={lieDown} flat={apart && view === 'list'}>
+          <Suspense fallback={null}><Backdrop key={otherFile} ver={otherVer} file={otherFile} finish={finish} wood={woods[desk ? 'tv' : 'desk']} /></Suspense>
+        </Room>}
         <RoomEnv level={lit ? 0.42 : 1} />
         <Painter />
         <DebugHook />
-        {/* in the room the sun and lamp do most of the work (Room.tsx); a part on its own gets flat, even light */}
+        {/* in the room the daylight does most of the work (Room.tsx); a part on its own gets flat, even light */}
         <hemisphereLight args={['#ffffff', '#8a8f99', lit ? 0.45 : 2.2]} />
         <directionalLight position={[2, 4, 3]} intensity={lit ? 1.1 : 2.5} />
         <OrbitControls makeDefault enableDamping={animOn} />
         <Suspense fallback={null}>
           {data && (
-            <Stand key={ver} ver={ver} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
+            <Stand key={file} ver={ver} file={file} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
               isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={inspect} onRemove={g => { closeInspect(); setHidden(h => [...new Set([...h, g])]) }} heat={heat && !!data.stress} finish={finish} wood={wood} cam={cam} mount={mount}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
@@ -206,10 +217,19 @@ export default function App() {
           <Icon name="home" />
           <span className="label">Room</span>
           <div className="seg">
-            <button type="button" aria-pressed={!desk} onClick={() => { if (desk) setVer(lastStand.current) }}>TV room</button>
+            <button type="button" aria-pressed={!desk} onClick={() => { if (desk) setVer(lastStand.current) }}>TV stand</button>
             <button type="button" aria-pressed={desk} onClick={() => { if (!desk) { setApart(false); setVer(DESK) } }}>Desk</button>
           </div>
         </div>
+        {desk && <div className="field" role="group" aria-label="Desk layout">
+          <Icon name="layers" />
+          <span className="label">Layout</span>
+          <div className="seg">
+            {LAYOUTS.map(([l, short, full]) => (
+              <button key={l} type="button" aria-pressed={layout === l} title={full} onClick={() => { if (layout !== l) setLayout(l) }}>{short}</button>
+            ))}
+          </div>
+        </div>}
         {!desk && <div className="field" role="tablist" aria-label="Stand style">
           <Icon name="box" />
           <span className="label">Style</span>
@@ -265,7 +285,7 @@ export default function App() {
           </div>
         )}
         {!data && !error && <span className="status">Loading…</span>}
-        {error && <span className="status error" role="alert">Couldn't load {ver}: {error}</span>}
+        {error && <span className="status error" role="alert">Couldn't load {file}: {error}</span>}
       </header>
 
       {hover && (
@@ -350,6 +370,8 @@ export default function App() {
       </div>
 
       <div className="camtools" role="toolbar" aria-label="Camera">
+        {desk && !apart && <button type="button" title="See the desk from the chair" onClick={() => { closeInspect(); camGo('sit') }}>Sit</button>}
+        {room && !apart && <button type="button" title="See the room from the bed" onClick={lieDown}>Bed</button>}
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map(k => (
           <button key={k} type="button" onClick={() => camGo(k)}>{VIEWS[k].label}</button>
         ))}
@@ -376,6 +398,7 @@ export default function App() {
       )}
       <p className="hint">
         Click a part or cable to inspect it. Right-click an add-on to remove it. Drag to rotate, scroll to zoom.
+        {room && !apart && ' Click the bed to lie down.'}
         {data?.tilt && ' Click the TV to adjust its angle.'}
       </p>
     </>

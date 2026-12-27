@@ -232,13 +232,13 @@ acc_macbook = leaf(6.4, 354.2) | add(leaf(3.6, 359.7)) | mat("aluminium", color=
 acc_macbook_gap = box(334, 231, 0.8, at=(305, -144, 357.6)) | add(cyl(5, 1.4, segs=20, at=[(160, -50, 350.7), (450, -50, 350.7), (160, -238, 350.7), (450, -238, 350.7)])) | mat("gloss_black", color=(0.05, 0.05, 0.06), roughness=0.18)
 def lean(m) = m | rot(-15, 0, 0) | move(-400, -180, 381)
 acc_phone_stand = lean(box(56, 4, 136, at=(0, 6.4, 38)) | add(box(56, 21, 4, at=(0, -2.1, -2.2))) | add(box(56, 3, 12, at=(0, -11, 1.8))) | cut(box(14, 40, 40, at=(0, 0, -12)))) | add(box(78, 96, 5, at=(-400, -180, 352.5)) | bevel(vertical, 10, segs=4))
-  | mat("stand_silver", color=(0.66, 0.67, 0.70), metallic=0.6, roughness=0.35)
+  | mat("stand_grey", color=(0.45, 0.46, 0.48), metallic=0.5, roughness=0.4)
 def plate(w, h, t, r, y) = box(w, h, t) | bevel(vertical, r, segs=8) | rot(90, 0, 0) | move(0, y, h / 2)
 acc_iphone = lean(plate(77.6, 163, 8.25, 13, 0)) | mat("titanium", color=(0.62, 0.58, 0.53), metallic=0.6, roughness=0.35)
 acc_iphone_screen = lean(plate(74.4, 159.8, 0.6, 11.5, -4.3) | move(0, 0, 1.6)) | mat("phone_screen", color=(0.03, 0.05, 0.12), emissive=(0.05, 0.10, 0.30), roughness=0.75)
 def prop(m) = m | rot(-20, 0, 0) | move(-60, -150, 366)
 acc_tablet_stand = prop(box(110, 4, 118, at=(0, 5.2, 43)) | add(box(110, 19, 4, at=(0, -2.3, -2.2))) | add(box(110, 3, 10, at=(0, -10.3, 0.8)))) | add(box(130, 110, 5, at=(-60, -145, 352.5)) | bevel(vertical, 10, segs=4))
-  | mat("stand_silver", color=(0.66, 0.67, 0.70), metallic=0.6, roughness=0.35)
+  | mat("stand_grey", color=(0.45, 0.46, 0.48), metallic=0.5, roughness=0.4)
 acc_magicpad = prop(plate(274.5, 180.5, 5.8, 14, 0)) | mat("pad_grey", color=(0.30, 0.32, 0.35), metallic=0.5, roughness=0.45)
 acc_magicpad_screen = prop(plate(268, 174, 0.6, 10, -3.1) | move(0, 0, 3.2)) | mat("pad_screen", color=(0.03, 0.08, 0.10), emissive=(0.03, 0.17, 0.22), roughness=0.75)
 acc_phone_rack = box(90, 116, 8, at=(-275, -140, 354)) | bevel(vertical, 8, segs=4) | add(box(4, 104, 46, at=[(-314, -140, 380), (-288, -140, 380), (-262, -140, 380), (-236, -140, 380)]))
@@ -333,66 +333,97 @@ def watch_stand():
     return re.sub(r"\b_?(" + "|".join(sorted(names, key=len, reverse=True)) + r")\b(?!=)", r"_wh_\1", src)
 
 
-def d1():
-    """The desk room: a basic 190 x 60 cm store desk, two 27" monitors on an arm each, an upright 21.5" Dell, a 15.6" touch monitor, ITX PC, soundbar, laptop, chair, cables in a tray under the top."""
-    top = 700                                              # desk surface; everything on and under the desk follows it
+def d1(layout=""):
+    """The desk room, in one of five layouts: "" as it stands, "mirror", "clean", "gaming" or "work" (gaming's screens, mirrored).
+    Mirrored layouts are written unmirrored and flipped at the end; only the wall sockets keep their real sides.
+
+     a basic 190 x 60 cm store desk, two 27" monitors on an arm each, an upright 21.5" Dell, a 15.6" touch monitor, ITX PC, soundbar, laptop, chair, cables in a tray under the top."""
+    clean, game, flip = layout == "clean", layout in ("gaming", "work"), layout in ("mirror", "work")
+    turned = lambda cx, cy, deg: lambda u, v: (round(cx + u * math.cos(math.radians(deg)) - v * math.sin(math.radians(deg)), 1), round(cy + u * math.sin(math.radians(deg)) + v * math.cos(math.radians(deg)), 1))
+    own = " | scale(-1, 1, 1)" if flip else ""             # things with a left and a right side are flipped twice, so they stay readable
+    # where things stand: monitors (x, y, turn) and the head of each spring arm, then the smaller things
+    mon = {"l": (0, 130, 0), "r": (592, -31, -30)} if game else {"l": (-308, 130, 10), "r": (308, 130, -10)}
+    heads = {"l": (-70, 196), "r": (640, 60)} if game else {"l": (-350, 196), "r": (350, 196)}
+    mac_post, mac_head, mac = (-655, (-460, -25), (-450, -60, 20)) if game else (910, (828, 95), (815, 60, -20))
+    dell = (-785, 50, 35) if game else (-780, 90, 20)      # turned further in, so the MacBook hides less of it from the chair
+    pc = (-1388, -291, -133) if clean else (0, 0, 0)       # shift from its place on the desk; clean hangs it under the left side
+    tx = 590 if clean else 0                               # touch monitor and the Note 10 beside it
+    ipx = -404 if clean else -250
+    watch = (-760, -170, 20) if clean else (770, -130, -20)
+    pad = (770, -190) if clean else (440, -150) if layout == "gaming" else (470, 34)
+    mug = (560, -190) if clean else (-430, -190) if game else (480, -150)
+    rem = (169, 50, -20) if clean else (0, 0, 0)
+    bar_y = -58 if game else 0
+    top = 700                                              # the working surface: the mouse pad on the board; everything on and under the desk follows it
     up = lambda z: z if z < 100 else z + top - 740         # the cable paths below are written for a 74 cm desk
-    keys = ", ".join(f"({-262 + 19 * c}, {-218 + 19 * r}, {top + 19})" for r in range(5) for c in range(22) if c != 15 and not (r == 0 and 3 <= c <= 9))   # a gap before the number pad, and room for the space bar
+    # Lofree Flow Lite84: key widths per row (1 = 19.05 mm), back row first; the letters are drawn in the viewer (screens.ts)
+    rows = [[1] * 16, [1] * 13 + [2, 1], [1.5] + [1] * 12 + [1.5, 1], [1.75] + [1] * 11 + [2.25, 1], [2.25] + [1] * 10 + [1.75, 1, 1], [1.25] * 3 + [6.25] + [1] * 6]
+    spots = {}   # key width -> its places
+    for r, row in enumerate(rows):
+        for i, w in enumerate(row):
+            spots.setdefault(w, []).append((round((sum(row[:i]) + w / 2 - 8) * 19.05, 2), round(-150 - 19.05 * r, 2), top + 17.5))
+    keys = " | add(".join(f"box({w * 19.05 - 1.6:.2f}, 17.45, 7, at={at}) | bevel(vertical, 2)" + (")" if k else "") for k, (w, at) in enumerate(spots.items()))
     caps = ", ".join(f"({-133 + 19.5 * c}, {-1 + 18.5 * r}, 7.9)" for r in range(6) for c in range(14) if not (r == 0 and 4 <= c <= 8))
     # x and y are 0 at the desk's middle; the wall is at y = 340
     # down behind that monitor's arm post (hidden from the chair), over the clamp, then out to x beside it and under the top
     down = lambda a, z, x, turn: [(a, 289, z), (a, 289, 780), (a, 317, 780), (a, 317, turn), (x, 317, turn), (x, 317, 700)]
-    # along the back of a monitor's spring arm, strapped to it: k = -1, 0, 1 is the low, middle and high lane; sx the side
-    def on_arm(sx, k):
-        a, d = math.radians(25 * k), (0.814, 0.209, -0.543)
-        off = [27 * (math.cos(a) * n + math.sin(a) * m) for n, m in zip((-0.174, 0.978, 0.116), (0.555, 0, 0.832))]
-        return [(round(sx * (h[0] + t * d[0] + off[0]), 1), round(h[1] + t * d[1] + off[1], 1), round(h[2] + t * d[2] + off[2], 1)) for h in [(350, 196, 1045)] for t in (45, 188)]
-    # y mm behind a phone's charging port, in the phone's own direction; sx: -1 iPhone, 1 Note 10
-    at_phone = lambda sx, y: (round(250 * sx + math.sin(math.radians(12 * sx)) * y, 1), round(20 + math.cos(math.radians(12)) * y, 1))
+    # along a monitor's spring arm, strapped to it: k = -1, 0, 1, 2 is the low, middle, high and top lane
+    def on_arm(sd, k):
+        sx = -1 if sd == "l" else 1
+        hx, hy = heads[sd]
+        h, d = (hx * sx, hy, 1045), (560 - hx * sx, 250 - hy, -140)
+        n = math.hypot(*d); d = [c / n for c in d]
+        up_ = [-d[2] * d[0], -d[2] * d[1], 1 - d[2] ** 2]; m = math.hypot(*up_); up_ = [c / m for c in up_]
+        side = [up_[1] * d[2] - up_[2] * d[1], up_[2] * d[0] - up_[0] * d[2], up_[0] * d[1] - up_[1] * d[0]]   # behind the arm...
+        if d[0] < 0: side = [-c for c in side]                                                                 # ...or, where it points at the chair, on its outer side
+        a = math.radians(25 * k)
+        off = [27 * (math.cos(a) * u + math.sin(a) * v) for u, v in zip(side, up_)]
+        return [(round(sx * (h[0] + t * d[0] + off[0]), 1), round(h[1] + t * d[1] + off[1], 1), round(h[2] + t * d[2] + off[2], 1)) for t in (45, n - 70)]
+    MR, ML, WA = turned(*mon["r"]), turned(*mon["l"]), turned(*watch)
     cables = [  # name, colour, radius, plugs, path. Lanes in the tray differ in y or z so no two touch
         ("hdmi_l", "hdmi_orange", 3.2, [((16, 12, 24), (-250, 166, 940)), ((22, 14, 10), (280, 205, 648))],
-         [(-250, 166, 940), (-250, 232, 940), (-316, 232, 940), *on_arm(-1, 0), *down(-555.5, 911, -482, 732), (-482, 212, 700), (-482, 212, 686), (280, 212, 686), (280, 212, 648)]),
+         [(-250, 166, 940), (-250, 232, 940), (-316, 232, 940), *on_arm("l", 0), *down(-555.5, 911, -482, 732), (-482, 212, 700), (-482, 212, 686), (280, 212, 686), (280, 212, 648)]),
         ("hdmi_r", "hdmi_orange", 3.2, [((16, 12, 24), (250, 166, 940)), ((22, 14, 10), (320, 205, 648))],
-         [(250, 166, 940), (250, 232, 940), *on_arm(1, 0), *down(555.5, 911, 482, 732), (482, 204, 700), (320, 204, 700), (320, 204, 648)]),
+         [(250, 166, 940), (250, 232, 940), *on_arm("r", 0), *down(555.5, 911, 482, 732), (482, 204, 700), (320, 204, 700), (320, 204, 648)]),
         ("power_l", "power_grey", 3, [((22, 14, 16), (-360, 146, 960)), ((30, 30, 22), (-300, 165, 684))],
-         [(-360, 146, 960), (-360, 246, 960), (-352, 246, 1030), (-362, 242, 1058), *on_arm(-1, 1), *down(-564.5, 922, -497, 716), (-497, 165, 700), (-300, 165, 700), (-300, 165, 688)]),
+         [(-360, 146, 960), (-360, 246, 960), (-352, 246, 1030), (-362, 242, 1058), *on_arm("l", 1), *down(-564.5, 922, -497, 716), (-497, 165, 700), (-300, 165, 700), (-300, 165, 688)]),
         ("power_r", "power_grey", 3, [((22, 14, 16), (360, 146, 960)), ((30, 30, 22), (-25, 165, 684))],
-         [(360, 146, 960), (360, 246, 960), (352, 246, 1030), (362, 242, 1058), *on_arm(1, 1), *down(564.5, 922, 497, 716), (497, 165, 700), (-25, 165, 700), (-25, 165, 688)]),
+         [(360, 146, 960), (360, 246, 960), (352, 246, 1030), (362, 242, 1058), *on_arm("r", 1), *down(564.5, 922, 497, 716), (497, 165, 700), (-25, 165, 700), (-25, 165, 688)]),
         ("power_soundbar", "power_grey", 3, [((20, 8, 12), (-135, 298, 775)), ((30, 30, 22), (-135, 165, 684))],
          [(-135, 299, 775), (-135, 317, 775), (-135, 317, 700), (-135, 165, 700), (-135, 165, 688)]),
         ("aux_soundbar", "aux_purple", 1.8, [((10, 12, 14), (215, 146, 920)), ((14, 8, 8), (175, 298, 766))],
-         [(215, 146, 920), (215, 232, 920), (330, 232, 962), *on_arm(1, -1), (546.5, 289, 900), (546.5, 289, 766), (546.5, 302, 766), (180, 302, 766)]),
-        # iPhone: out through the slot of its stand, back under the soundbar and into the tray to the charger
-        ("usb_iphone", "power_grey", 1.8, [((10, 8, 11), (*at_phone(-1, 0), 791))],
-         [(*at_phone(-1, 0), 789), (*at_phone(-1, -4), 754), (*at_phone(-1, 62), 754), (-265, 116, 743), (-265, 317, 743), (-265, 317, 708), (-265, 128, 708), (-365, 128, 708), (-365, 128, 684), (-365, 152, 684)]),
+         [(215, 146, 920), (215, 232, 920), (330, 232, 962), *on_arm("r", -1), (546.5, 289, 900), (546.5, 289, 766), (546.5, 302, 766), (180, 302, 766)]),
+        # iPhone: round its left side, back under the soundbar and into the tray to the charger
+        ("usb_iphone", "power_grey", 1.8, [((10, 11, 7), (-250, -67, 744))],
+         [(-250, -62, 744), (-250, -86, 744), (-304, -86, 744), (-304, 98, 744), (-304, 116, 743), (-304, 317, 743), (-304, 317, 708), (-304, 128, 708), (-365, 128, 708), (-365, 128, 684), (-365, 152, 684)]),
         # Note 10: one short USB-C lead into the touch monitor's right side
-        ("usb_touch", "charge_green", 1.8, [((10, 8, 11), (*at_phone(1, 0), 791)), ((14, 12, 8), (187, 84.6, 828))],
-         [(*at_phone(1, 0), 789), (*at_phone(1, -4), 754), (*at_phone(1, 62), 754), (212, 90, 748), (212, 84.6, 828), (188, 84.6, 828)]),
+        ("usb_touch", "charge_green", 1.8, [((10, 11, 7), (250 + tx, -61, 744)), ((14, 12, 8), (187 + tx, 84.6, 828))],
+         [(250 + tx, -56, 744), (250 + tx, -80, 744), (205 + tx, -80, 744), (205 + tx, 84.6, 744), (205 + tx, 84.6, 828), (188 + tx, 84.6, 828)]),
         ("usb_watch", "power_grey", 1.8, [((9, 14, 7), (780, 285, 770))],
          [(786.4, -131.7, 800), (789.8, -122.3, 790), (789.8, -122.3, 743), (800.4, -93.2, 743), (834, -60, 743), (834, 306, 743), (780, 306, 743), (780, 306, 770), (780, 288, 770)]),
         ("power_homepod", "power_grey", 1.8, [],
          [(-612, 157, 743), (-632, 157, 743), (-632, 317, 743), (-632, 317, 708), (-632, 135, 708), (-355, 135, 708), (-355, 135, 684), (-355, 152, 684)]),
         # wall TV: its four leads share one stick-on channel down the wall, then run along the wall behind the desk (y 331, behind all the rest)
-        ("power_tv", "power_grey", 3, [((22, 14, 16), (-40, 307, 1470)), ((34, 26, 34), (-822, 326, 90))],
-         [(-40, 312, 1470), (-40, 331, 1470), (-40, 331, 1350), (-11, 331, 1350), (-11, 331, 655), (-848, 331, 655), (-848, 278, 655), (-848, 278, 125), (-822, 278, 125), (-822, 331, 125), (-822, 331, 106)]),
-        ("hdmi_soundbar", "hdmi_orange", 3.2, [((20, 8, 10), (-60, 298, 775)), ((22, 14, 10), (-80, 307, 1470))],
-         [(-60, 299, 775), (-60, 312, 775), (-60, 312, 713), (-60, 331, 713), (-22, 331, 713), (-22, 331, 1334), (-80, 331, 1334), (-80, 331, 1470), (-80, 312, 1470)]),
-        ("usb_led", "charge_green", 1.8, [((14, 14, 7), (90, 307, 1470))],
-         [(90, 312, 1470), (90, 327, 1470), (90, 327, 1412), (90, 313, 1412)]),
-        ("hdmi_tv", "hdmi_orange", 3.2, [((22, 14, 10), (0, 307, 1470)), ((14, 14, 9), (757, 285, 760))],
-         [(0, 312, 1470), (0, 331, 1470), (0, 331, 676), (757, 331, 676), (757, 331, 760), (757, 288, 760)]),
+        ("power_tv", "power_grey", 3, [((22, 14, 16), (-40, 277.5, 1427)), ((34, 26, 34), (-822, 326, 90))],
+         [(-40, 282.5, 1427), (-40, 331, 1427), (-40, 331, 1350), (-11, 331, 1350), (-11, 331, 655), (-848, 331, 655), (-848, 278, 655), (-848, 278, 125), (-822, 278, 125), (-822, 331, 125), (-822, 331, 106)]),
+        ("hdmi_soundbar", "hdmi_orange", 3.2, [((20, 8, 10), (-60, 298, 775)), ((22, 14, 10), (-80, 277.5, 1427))],
+         [(-60, 299, 775), (-60, 312, 775), (-60, 312, 713), (-60, 331, 713), (-22, 331, 713), (-22, 331, 1334), (-80, 331, 1334), (-80, 331, 1427), (-80, 282.5, 1427)]),
+        ("usb_led", "charge_green", 1.8, [((14, 14, 7), (90, 277.5, 1427))],
+         [(90, 282.5, 1427), (90, 304.5, 1427), (90, 304.5, 1368), (90, 290.6, 1368)]),
+        ("hdmi_tv", "hdmi_orange", 3.2, [((22, 14, 10), (0, 277.5, 1427)), ((14, 14, 9), (757, 285, 760))],
+         [(0, 282.5, 1427), (0, 331, 1427), (0, 331, 676), (757, 331, 676), (757, 331, 760), (757, 288, 760)]),
         # PS4 hung under the right side: both leads dip under the tie bar; HDMI on to the TV, power along the tray
-        ("hdmi_ps4", "hdmi_orange", 3.2, [((22, 14, 10), (40, 307, 1470)), ((22, 14, 10), (700, 19, 680))],
-         [(40, 312, 1470), (40, 331, 1470), (40, 331, 1350), (11, 331, 1350), (11, 331, 690), (700, 331, 690), (700, 331, 704), (700, 91, 704), (700, 91, 665), (700, 35, 665), (700, 35, 680), (700, 24, 680)]),
+        ("hdmi_ps4", "hdmi_orange", 3.2, [((22, 14, 10), (40, 277.5, 1427)), ((22, 14, 10), (700, 19, 680))],
+         [(40, 282.5, 1427), (40, 331, 1427), (40, 331, 1350), (11, 331, 1350), (11, 331, 690), (700, 331, 690), (700, 331, 704), (700, 91, 704), (700, 91, 665), (700, 35, 665), (700, 35, 680), (700, 24, 680)]),
         ("power_ps4", "power_grey", 3, [((20, 14, 10), (640, 19, 680)), ((30, 30, 22), (30, 165, 684))],
          [(640, 24, 680), (640, 35, 680), (640, 35, 664), (640, 91, 664), (640, 91, 700), (640, 182, 700), (640, 182, 664), (110, 182, 664), (110, 182, 686), (110, 168, 686), (45, 168, 686)]),
         ("power_dock", "power_grey", 3, [((30, 30, 22), (-190, 165, 684))],
          [(-190, 165, 690), (-190, 165, 702), (-190, 128, 702), (230, 128, 702), (230, 128, 645), (230, 170, 645), (251, 170, 645)]),
         ("power_main", "power_grey", 3, [((34, 26, 34), (-860, 326, 90))],
-         [(-383, 165, 650), (-825, 165, 650), (-825, 268, 650), (-860, 268, 650), (-860, 268, 90), (-860, 322, 90)]),
+         [(-603, 165, 650), (-825, 165, 650), (-825, 268, 650), (-860, 268, 650), (-860, 268, 90), (-860, 322, 90)]),
         # light bar: along the tops of the monitor backs, then with the left monitor's leads down its arm and to the dock
         ("usb_lightbar", "charge_green", 1.8, [((12, 10, 6), (300, 205, 645))],
-         [(0, 195, 1182), (0, 230, 1150), (-366, 230, 1150), *on_arm(-1, 2), (-573.5, 289, 933), (-573.5, 289, 780), (-573.5, 317, 780), (-573.5, 317, 700), (-505.5, 317, 700), (-505.5, 204, 700), (-505.5, 204, 672), (300, 204, 672), (300, 204, 648)]),
+         [(0, 195, 1182), (0, 230, 1150), (-366, 230, 1150), *on_arm("l", 2), (-573.5, 289, 933), (-573.5, 289, 780), (-573.5, 317, 780), (-573.5, 317, 700), (-505.5, 317, 700), (-505.5, 204, 700), (-505.5, 204, 672), (300, 204, 672), (300, 204, 648)]),
         ("usb_laptop", "charge_green", 2.4, [((12, 9, 6) , (683, 208, 931)), ((18, 12, 8), (388, 170, 645))],
          [(683, 208, 931), (670, 208, 931), (670, 289, 931), (900, 289, 931), (900, 289, 780), (900, 317, 780), (900, 317, 680), (800, 317, 680), (800, 170, 680), (410, 170, 680), (410, 170, 645), (380, 170, 645)]),
         # the ITX PC's own two screens; it stands on the desk between the right arm and the laptop
@@ -403,26 +434,105 @@ def d1():
         ("power_dell", "power_grey", 3, [((22, 14, 16), (-831.2, 99, 970)), ((30, 30, 22), (-245, 165, 684))],
          [(-831.2, 99, 970), (-846.2, 140.4, 970), (-807.7, 154.4, 970), (-807.7, 154.4, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-245, 150, 700), (-245, 150, 688)]),
         # touch monitor's power (it passes on to the phone): behind the panel, back under the soundbar (it stands on 10 mm feet), then along the front of the tray to the charger
-        ("power_touch", "power_grey", 1.8, [((14, 12, 8), (187, 124, 850))],
-         [(188, 124, 847), (188, 124, 815), (24, 124, 815), (24, 124, 744), (24, 317, 744), (24, 317, 710), (24, 119, 710), (-345, 119, 710), (-345, 119, 684), (-345, 152, 684)]),
+        ("power_touch", "power_grey", 1.8, [((14, 12, 8), (187 + tx, 124, 850))],
+         [(188 + tx, 124, 847), (188 + tx, 124, 815), (24 + tx, 124, 815), (24 + tx, 124, 744), (24 + tx, 317, 744), (24 + tx, 317, 710), (24 + tx, 119, 710), (-345, 119, 710), (-345, 119, 684), (-345, 152, 684)]),
         ("power_pc", "power_grey", 3, [((12, 14, 10), (712, 285, 758)), ((30, 30, 22), (-80, 165, 684))],
          [(712, 288, 758), (712, 312, 758), (712, 312, 688), (712, 195, 688), (-80, 195, 688), (-80, 175, 688)]),
-        ("lan_pc", "lan_blue", 2.8, [((14, 14, 13), (740, 285, 758)), ((14, 16, 12), (860, 326, 90)), ((70, 6, 70), (860, 337, 90))],
-         [(740, 288, 758), (740, 312, 758), (740, 312, 698), (740, 268, 698), (860, 268, 698), (860, 268, 90), (860, 322, 90)]),
+        # network: one lead from the wall to the switch in the right tray, then one each to the PC, TV, PS4 and dock
+        ("lan_wall", "lan_blue", 2.8, [((14, 12, 10), (562, 192, 644)), ((14, 16, 12), (860, 326, 90)), ((70, 6, 70), (860, 337, 90))],
+         [(566, 192, 644), (815, 192, 644), (815, 268, 644), (860, 268, 644), (860, 268, 90), (860, 322, 90)]),
+        ("lan_pc", "lan_blue", 2.8, [((14, 14, 13), (740, 285, 758)), ((14, 12, 10), (562, 179, 644))],
+         [(740, 288, 758), (740, 312, 758), (740, 312, 698), (740, 179, 698), (740, 179, 644), (566, 179, 644)]),
+        ("lan_dock", "lan_blue", 2.8, [((14, 12, 10), (562, 166, 644)), ((16, 12, 10), (387, 150, 645))],
+         [(566, 166, 644), (584, 166, 644), (584, 166, 668), (584, 150, 668), (404, 150, 668), (404, 150, 645), (390, 150, 645)]),
+        ("lan_tv", "lan_blue", 2.8, [((14, 12, 10), (562, 153, 644)), ((14, 14, 10), (130, 277.5, 1427))],
+         [(130, 282.5, 1427), (130, 331, 1427), (130, 331, 1338), (22, 331, 1338), (22, 331, 704), (625, 331, 704), (625, 153, 704), (625, 153, 644), (566, 153, 644)]),
+        ("lan_ps4", "lan_blue", 2.8, [((14, 12, 10), (562, 140, 644)), ((14, 14, 10), (670, 19, 680))],
+         [(670, 24, 680), (670, 35, 680), (670, 35, 664), (670, 91, 664), (670, 91, 700), (670, 140, 700), (670, 140, 644), (566, 140, 644)]),
+        ("power_switch", "power_grey", 1.8, [((30, 30, 22), (-410, 165, 684)), ((8, 8, 8), (442, 165, 645))],
+         [(-410, 152, 684), (-410, 135, 684), (-410, 135, 655), (-410, 118, 655), (432, 118, 655), (432, 165, 655), (432, 165, 645), (440, 165, 645)]),
+        ("usb_pad", "power_grey", 1.8, [((9, 14, 7), (673, 285, 760))],
+         [(470, 66, 746), (470, 84, 743), (598, 84, 743), (598, 180, 743), (628, 198, 743), (628, 306, 743), (628, 306, 760), (673, 306, 760), (673, 288, 760)]),
     ]
+    new = {}   # name -> (plugs, path) where a layout runs a cable differently
+    if clean:   # the PC hangs under the left side: its leads pass under the tie bar and over the tray's front wall
+        rear = lambda x: [(x, 91, 704), (x, 91, 625), (x, -3, 625)]
+        port = lambda x: (x, -6, 625)
+        new["hdmi_dell"] = ([((16, 12, 24), (-746.6, 129.8, 970)), ((16, 14, 9), port(-698))],
+                            [(-746.6, 129.8, 970), (-761.7, 171.2, 970), (-796.4, 158.5, 970), (-796.4, 158.5, 757), (-796.4, 317, 757), (-796.4, 317, 690), (-796.4, 128, 690), (-698, 128, 690), (-698, 128, 704), *rear(-698)])
+        new["hdmi_tv"] = ([((22, 14, 10), (0, 277.5, 1427)), ((14, 14, 9), port(-676))],
+                          [(0, 282.5, 1427), (0, 331, 1427), (0, 331, 676), (0, 318, 676), (-676, 318, 676), (-676, 318, 686), (-676, 126, 686), (-676, 126, 704), *rear(-676)])
+        new["usb_watch"] = ([((9, 14, 7), port(-648))],
+                            [(*WA(16, 4), 800), (*WA(16, 14), 790), (*WA(16, 14), 743), (*WA(16, 62), 743), (-648, WA(16, 62)[1] + 20, 743), (-648, 317, 743), (-648, 317, 690), (-648, 126, 690), (-648, 126, 704), *rear(-648)])
+        new["lan_pc"] = ([((14, 14, 13), port(-631)), ((14, 12, 10), (562, 179, 644))],
+                         [*rear(-631)[::-1], (-631, 120, 704), (-631, 120, 672), (655, 120, 672), (655, 179, 672), (655, 179, 644), (566, 179, 644)])
+        new["power_pc"] = ([((12, 14, 10), port(-608)), ((30, 30, 22), (-520, 165, 684))],
+                           [(-608, -3, 625), (-608, 91, 625), (-608, 91, 700), (-608, 126, 700), (-520, 126, 700), (-520, 126, 684), (-520, 152, 684)])
+        new["usb_iphone"] = ([((10, 11, 7), (ipx, -67, 744))],
+                             [(ipx, -62, 744), (ipx, -86, 744), (-350, -86, 744), (-350, 98, 744), (-350, 116, 743), (-350, 317, 743), (-350, 317, 708), (-350, 128, 708), (-355, 128, 700), (-355, 128, 684), (-355, 152, 684)])
+        new["power_homepod"] = ([], [(-612, 157, 743), (-632, 157, 743), (-632, 317, 743), (-632, 317, 708), (-632, 135, 708), (-367, 135, 708), (-367, 135, 684), (-367, 152, 684)])
+        new["usb_pad"] = ([((9, 14, 7), (352, 205, 645))],   # the PC is at the other end, so it charges from the dock
+                          [(770, -158, 746), (770, -140, 743), (770, 317, 743), (770, 317, 690), (770, 208, 690), (352, 208, 690), (352, 208, 648)])
+    if game:    # the left arm reaches in to the middle, the right one forward; the laptop's arm stands at the left
+        new["hdmi_l"] = ([((16, 12, 24), (-20, 156, 940)), ((22, 14, 10), (280, 205, 648))],
+                         [(-20, 156, 940), (-20, 234, 940), (-84, 238, 962), *on_arm("l", 0), *down(-555.5, 911, -482, 732), (-482, 212, 700), (-482, 212, 686), (280, 212, 686), (280, 212, 648)])
+        new["power_l"] = ([((22, 14, 16), (50, 146, 960)), ((30, 30, 22), (-300, 165, 684))],
+                          [(50, 146, 960), (50, 246, 960), (50, 246, 1066), (-60, 242, 1066), *on_arm("l", 1), *down(-564.5, 922, -497, 716), (-497, 165, 700), (-300, 165, 700), (-300, 165, 688)])
+        new["usb_lightbar"] = ([((12, 10, 6), (300, 205, 645))],
+                               [(0, 137, 1182), (0, 205, 1150), (-40, 226, 1100), *on_arm("l", 2), (-573.5, 289, 933), (-573.5, 289, 780), (-573.5, 317, 780), (-573.5, 317, 700), (-505.5, 317, 700), (-505.5, 204, 700), (-505.5, 204, 672), (300, 204, 672), (300, 204, 648)])
+        new["hdmi_r"] = ([((16, 12, 24), (*MR(60, 24), 940)), ((22, 14, 10), (320, 205, 648))],
+                         [(*MR(60, 24), 940), (*MR(60, 90), 940), *on_arm("r", 0), *down(596, 911, 482, 732), (482, 204, 700), (320, 204, 700), (320, 204, 648)])
+        new["power_r"] = ([((22, 14, 16), (*MR(110, 16), 960)), ((30, 30, 22), (-25, 165, 684))],
+                          [(*MR(110, 16), 960), (*MR(110, 100), 960), (*MR(50, 150), 1040), *on_arm("r", 1), *down(606, 922, 497, 716), (497, 165, 700), (-25, 165, 700), (-25, 165, 688)])
+        new["aux_soundbar"] = ([((10, 12, 14), (*MR(25, 24), 920)), ((14, 8, 8), (175, 298, 766))],
+                               [(*MR(25, 24), 920), (*MR(25, 70), 920), *on_arm("r", -1), (586, 292, 900), (586, 292, 766), (586, 302, 766), (180, 302, 766)])
+        DE = turned(*dell)
+        new["hdmi_dell"] = ([((16, 12, 24), (*DE(45, 26), 970)), ((16, 14, 9), (690, 285, 760))],
+                            [(*DE(45, 26), 970), (*DE(45, 70), 970), (*DE(8, 70), 970), (*DE(8, 70), 770), (DE(8, 70)[0], 317, 770), (-796.4, 317, 770), (-796.4, 317, 690), (-796.4, 120, 690), (-796.4, 120, 672),
+                             (690, 120, 672), (690, 120, 704), (690, 306, 704), (690, 306, 760), (690, 288, 760)])
+        new["power_dell"] = ([((22, 14, 16), (*DE(-45, 26), 970)), ((30, 30, 22), (-245, 165, 684))],
+                             [(*DE(-45, 26), 970), (*DE(-45, 70), 970), (*DE(-4, 70), 970), (*DE(-4, 70), 757), (DE(-4, 70)[0], 317, 757), (-807.7, 317, 757), (-807.7, 317, 700), (-807.7, 150, 700), (-245, 150, 700), (-245, 150, 688)])
+        MC, ry = turned(*mac), 272 if flip else 300
+        new["usb_laptop"] = ([((12, 9, 6), (*MC(-175, 94), 931)), ((18, 12, 8), (388, 173.5, 645))],
+                             [(*MC(-175, 94), 931), (*MC(-188, 94), 931), (*MC(-188, 94), 909), (-494, 24, 909), (-617, 201, 909), (-617, 289, 909), (-655, 289, 909), (-655, 289, 780), (-655, 317, 780), (-655, 317, 680), (-655, ry, 680), (-655, ry, 660),
+                              (410, ry, 660), (410, ry, 709), (410, 173.5, 709), (410, 173.5, 645), (380, 173.5, 645)])
+        new["power_homepod"] = ([], [(-520, 157, 743), (-460, 157, 743), (-460, 317, 743), (-460, 317, 708), (-460, 135, 708), (-355, 135, 708), (-355, 135, 684), (-355, 152, 684)])
+    if layout == "gaming":
+        new["usb_pad"] = ([((9, 14, 7), (673, 285, 760))],
+                          [(440, -118, 746), (440, -100, 743), (598, -100, 743), (598, 180, 743), (628, 198, 743), (628, 306, 743), (628, 306, 760), (673, 306, 760), (673, 288, 760)])
+    if flip:    # swap the legs these go down, so after the flip the power still ends at the left socket and the network at the right one
+        new["power_tv"] = ([((22, 14, 16), (-40, 277.5, 1427)), ((34, 26, 34), (822, 326, 90))],
+                           [(-40, 282.5, 1427), (-40, 331, 1427), (-40, 331, 1350), (-11, 331, 1350), (-11, 331, 655), (852, 331, 655), (852, 331, 646), (852, 278, 646), (852, 278, 125), (822, 278, 125), (822, 331, 125), (822, 331, 106)])
+        new["power_main"] = ([((34, 26, 34), (860, 326, 90))],
+                             [(60, 150, 650), (80, 150, 650), (80, 150, 709), (80, 300, 709), (80, 300, 660), (866, 300, 660), (866, 268, 660), (866, 268, 90), (866, 322, 90)])
+        new["lan_wall"] = ([((14, 12, 10), (562, 192, 644)), ((14, 16, 12), (-860, 326, 90)), ((70, 6, 70), (-860, 337, 90))],
+                           [(566, 192, 644), (612, 192, 644), (612, 212, 644), (612, 212, 706), (612, 286, 706), (612, 286, 660), (-855, 286, 660), (-855, 274, 660), (-855, 274, 90), (-860, 322, 90)])
+    cables = [(n, m, r, *new.get(n, (plugs, path))) for n, m, r, plugs, path in cables]
     rgb = {"hdmi_orange": (0.90, 0.42, 0.10), "power_grey": (0.74, 0.75, 0.77), "charge_green": (0.13, 0.62, 0.36), "lan_blue": (0.10, 0.35, 0.80), "aux_purple": (0.50, 0.22, 0.72)}
     leads = "".join(f"desk_{n} = tube({wire([(x, y, up(z)) for x, y, z in path], 10)}, r={r})" + "".join(f" | add(box({w}, {d}, {h}, at={(x, y, up(z))}))" for (w, d, h), (x, y, z) in plugs)
                     + f' | mat("{m}", color={rgb[m]}, roughness=0.5)\n' for n, m, r, plugs, path in cables)
     screens = ""
-    # 27" monitors (61.4 x 36.4 cm), each turned 10 degrees towards the chair: a black Redmi on the left, a white MSI on the right
+    # 27" monitors (61.4 x 36.4 cm), turned towards the chair: a black Redmi on the left, a white MSI on the right
     for sd, sx, shell in (("l", -1, '"monitor_black", color=(0.07, 0.07, 0.08)'), ("r", 1, '"monitor_white", color=(0.86, 0.86, 0.87)')):
-        put = f"rot(0, 0, {-10 * sx}) | move({308 * sx}, 130, {top + 312})"
+        put = f"rot(0, 0, {mon[sd][2]}) | move({mon[sd][0]}, {mon[sd][1]}, {top + 312})"
         screens += f"""monitor_{sd} = box(614, 364, 14) | bevel(vertical, 7, segs=4) | rot(90, 0, 0) | move(0, -13, 0) | add(box(300, 26, 220, at=(0, 5, 0))) | {put} | mat({shell}, roughness=0.5)
 monitor_{sd}_screen = box(598, 0.8, 337, at=(0, -20.3, 5)) | {put} | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 """
-    return COMMON + f"""
+    arms = straps = ""
+    for sd, sx in (("l", -1), ("r", 1)):
+        (hx, hy), M, (mx, my, ma) = heads[sd], turned(*mon[sd]), mon[sd]
+        d = (560 * sx - hx, 250 - hy, -140); n = math.hypot(*d)
+        at = lambda t, z=0: tuple(round(a + c * t / n, 1) for a, c in zip((hx, hy, top + 305 + z), d))
+        mid = f" | add(tube([{at(n / 2 - 30)}, {at(n / 2 + 30)}], r=22.5))" if n > 300 else ""   # stretched out: two links in line
+        arms += f"""monitor_arm_{sd} = black(post({sx}) | add(tube([{at(n)}, {at(0)}], r=21)){mid} | add(cyl(25, 50, axis="y", segs=40, at=({hx}, {hy}, {top + 305})))
+  | add(tube([({hx}, {hy - 2}, {top + 312}), ({M(0, 40)[0]}, {M(0, 40)[1]}, {top + 312})], r=13)) | add(cyl(17, 54, segs=32, at=({M(0, 42)[0]}, {M(0, 42)[1]}, {top + 312}))) | add(box(100, 5, 100) | rot(0, 0, {ma}) | move({M(0, 20)[0]}, {M(0, 20)[1]}, {top + 312})))
+"""
+        straps += "".join(f"{' | add(' if straps or k else ''}tube([{at(t)}, {at(t + 14)}], r=31){')' if straps or k else ''}" for k, t in enumerate((75, n - 98)))
+    pc_mount = "" if not clean else f"""desk_pc_mount = black(at_pc(box(186, 25, 2, at=[(734, 131, {top - 1.2}), (734, 251, {top - 1.2})]) | add(box(2, 25, 106.2, at=[(642, 131, {top + 50.9}), (826, 131, {top + 50.9}), (642, 251, {top + 50.9}), (826, 251, {top + 50.9})])) | add(box(30, 25, 2, at=[(628, 131, {top + 103}), (840, 131, {top + 103}), (628, 251, {top + 103}), (840, 251, {top + 103})]))))
+"""
+    src = COMMON + f"""
 # ---- d1: the desk room ----
-desk_top = walnut(box(1900, 600, 25, at=(0, 0, {top - 12.5})) | bevel(vertical, 8, segs=4))
+desk_top = walnut(box(1900, 600, 25, at=(0, 0, {top - 15.5})) | bevel(vertical, 8, segs=4))
 def metal(m) = m | mat("frame_paint", color=(0.56, 0.57, 0.59), metallic=0.85, roughness=0.35)
 # two closed 40 x 40 mm steel end frames and one tie bar, as sold with a basic long desk
 def end(x) = box(40, 520, 40, at=(x, 0, {top - 45})) | add(box(40, 520, 40, at=(x, 0, 28))) | add(box(40, 40, {top - 40}, at=[(x, -240, {top / 2 - 5}), (x, 240, {top / 2 - 5})])) | add(cyl(18, 9, segs=24, at=[(x, -225, 4.5), (x, 225, 4.5)]))
@@ -440,38 +550,35 @@ desk_sleeve_l = sleeve(-855)
 desk_sleeve_r = sleeve(860)
 # stock J-shaped raceway along the back edge: every run between the desk and the wall lies in it, out of sight
 desk_raceway = box(799, 2, 80, at=[(-400, 336.5, {top - 52}), (400, 336.5, {top - 52})]) | add(box(799, 111, 2, at=[(-400, 282, {top - 92}), (400, 282, {top - 92})])) | mat("tray_white", color=(0.86, 0.86, 0.85), roughness=0.55)
-desk_strip = box(460, 50, 40, at=(-155, 165, {top - 88})) | bevel(vertical, 6, segs=3) | mat("strip_white", color=(0.88, 0.88, 0.89), roughness=0.5)
+desk_switch = box(110, 72, 25, at=(500, 166, {top - 95.5})) | bevel(vertical, 5, segs=3) | mat("dock_grey", color=(0.35, 0.36, 0.39), metallic=0.5, roughness=0.4)
+desk_strip = box(680, 50, 40, at=(-265, 165, {top - 88})) | bevel(vertical, 6, segs=3) | mat("strip_white", color=(0.88, 0.88, 0.89), roughness=0.5)
 desk_dock = box(130, 62, 26, at=(315, 169, {top - 95})) | bevel(vertical, 8, segs=4) | mat("dock_grey", color=(0.35, 0.36, 0.39), metallic=0.5, roughness=0.4)
 # each monitor has its own gas-spring swing arm. The posts stand just outside the ends of the 1 m soundbar, which sits in the
 # gap between them; one spring link reaches in to the tilting head. (A second link would need its elbow 6 cm inside the wall.)
-def arm1(sx) = box(100, 92, 10, at=(560 * sx, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(100, 8, 60, at=(560 * sx, 304, {top - 20}))) | add(box(60, 60, 6, at=(560 * sx, 272, {top - 47}))) | add(cyl(20, 130, segs=32, at=(560 * sx, 256, {top + 70})))
+def post(sx) = box(100, 92, 10, at=(560 * sx, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(100, 8, 60, at=(560 * sx, 304, {top - 20}))) | add(box(60, 60, 6, at=(560 * sx, 272, {top - 47}))) | add(cyl(20, 130, segs=32, at=(560 * sx, 256, {top + 70})))
   | add(cyl(27, 60, segs=40, at=(560 * sx, 256, {top + 128}))) | add(cyl(27, 50, axis="y", segs=40, at=(560 * sx, 250, {top + 165})))
-  | add(tube([(560 * sx, 250, {top + 165}), (350 * sx, 196, {top + 305})], r=21)) | add(cyl(25, 50, axis="y", segs=40, at=(350 * sx, 196, {top + 305})))
-  | add(tube([(350 * sx, 194, {top + 312}), (306 * sx, 168, {top + 312})], r=13)) | add(cyl(17, 54, segs=32, at=(308 * sx, 172, {top + 312}))) | add(box(100, 5, 100) | rot(0, 0, -10 * sx) | move(304.5 * sx, 150.2, {top + 312}))
-monitor_arm_l = black(arm1(-1))
-monitor_arm_r = black(arm1(1))
-{screens}desk_soundbar = box(964, 85, 58, at=(0, 250, {top + 41})) | bevel(top_rim, 8) | add(cyl(9, 12, segs=24, at=[(-440, 222, {top + 6}), (440, 222, {top + 6}), (-440, 278, {top + 6}), (440, 278, {top + 6})])) | mat("speaker_cloth", color=(0.17, 0.17, 0.18), roughness=1.0)
+{arms}{screens}desk_soundbar = box(964, 85, 58, at=(0, 250, {top + 41})) | bevel(top_rim, 8) | add(cyl(9, 12, segs=24, at=[(-440, 222, {top + 6}), (440, 222, {top + 6}), (-440, 278, {top + 6}), (440, 278, {top + 6})])) | mat("speaker_cloth", color=(0.17, 0.17, 0.18), roughness=1.0)
 desk_soundbar_ends = box(18, 87, 60, at=[(-491, 250, {top + 40}), (491, 250, {top + 40})]) | add(box(300, 30, 1.5, at=(0, 257, {top + 70.7}))) | mat("gloss_black", color=(0.05, 0.05, 0.06), roughness=0.18)
 desk_soundbar_led = box(5, 1.5, 5, at=[(-16, 207, {top + 38}), (0, 207, {top + 38}), (16, 207, {top + 38})]) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(0.9, 0.95, 1.0))
 # 21.5" Dell turned upright on its own rotating stand, angled in to carry on the curve of the 27" pair
-def at_dell(m) = m | rot(0, 0, 20) | move(-780, 90, {top})
+def at_dell(m) = m | rot(0, 0, {dell[2]}) | move({dell[0]}, {dell[1]}, {top})
 # one light bar over the seam of the two 27" monitors: its clip sits on both inner edges, the weight hangs behind
-desk_lightbar = cyl(11, 460, segs=32, axis="x", at=(0, 98, {top + 512})) | add(box(54, 96, 8, at=(0, 152, {top + 501}))) | add(box(54, 20, 58, at=(0, 195, {top + 473})) | bevel(vertical, 5, segs=4)) | mat("bar_black", color=(0.09, 0.09, 0.10), roughness=0.45)
-desk_lightbar_led = box(430, 9, 1.5, at=(0, 98, {top + 501})) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(1.0, 0.9, 0.74), roughness=0.5)
+desk_lightbar = cyl(11, 460, segs=32, axis="x", at=(0, {98 + bar_y}, {top + 512})) | add(box(54, 96, 8, at=(0, {152 + bar_y}, {top + 501}))) | add(box(54, 20, 58, at=(0, {195 + bar_y}, {top + 473})) | bevel(vertical, 5, segs=4)) | mat("bar_black", color=(0.09, 0.09, 0.10), roughness=0.45)
+desk_lightbar_led = box(430, 9, 1.5, at=(0, {98 + bar_y}, {top + 501})) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(1.0, 0.9, 0.74), roughness=0.5)
 desk_dell = at_dell(box(288, 14, 488, at=(0, -13, 290)) | add(box(180, 24, 260, at=(0, 6, 290))) | add(box(56, 36, 330, at=(0, 45, 175))) | add(box(90, 16, 90, at=(0, 23, 290))) | add(box(220, 180, 10, at=(0, 40, 5)) | bevel(vertical, 12, segs=4)))
   | mat("monitor_black", color=(0.07, 0.07, 0.08), roughness=0.5)
 desk_dell_screen = at_dell(box(268, 0.8, 476, at=(0, -20.3, 292))) | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 # 15.6" touch monitor lying back 30 degrees off the desk, so its top edge stays just under the 27" screens
-def at_touch(m) = m | rot(30, 0, 0) | move(0, 50, {top + 68})
-desk_touch = at_touch(box(360, 225, 10) | bevel(vertical, 8, segs=4)) | add(box(240, 100, 5, at=(0, 50, {top + 5.5}))) | add(box(160, 8, 80, at=(0, 90, {top + 46}))) | add(box(160, 8, 40, at=(0, 20, {top + 27})))
+def at_touch(m) = m | rot(30, 0, 0) | move({tx}, 50, {top + 68})
+desk_touch = at_touch(box(360, 225, 10) | bevel(vertical, 8, segs=4)) | add(box(240, 100, 8, at=({tx}, 50, {top + 4}))) | add(box(160, 8, 80, at=({tx}, 90, {top + 46}))) | add(box(160, 8, 40, at=({tx}, 20, {top + 27})))
   | mat("touch_grey", color=(0.16, 0.16, 0.18), metallic=0.4, roughness=0.45)
 desk_touch_screen = at_touch(box(345, 195, 0.8, at=(0, 5, 5.3))) | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 # the 7 x 7 x 4 inch ITX PC
-desk_pc = box(178, 178, 99, at=(734, 191, {top + 52.5})) | bevel(vertical, 10, segs=5) | add(box(150, 150, 3, at=(734, 191, {top + 1.5}))) | mat("pc_black", color=(0.08, 0.08, 0.09), roughness=0.5)
-desk_pc_front = box(150, 1, 74, at=(734, 101.8, {top + 48})) | mat("pc_mesh", color=(0.20, 0.21, 0.23), roughness=0.9)
-desk_pc_led = box(5, 1, 5, at=(806, 101.8, {top + 93})) | add(box(13, 1, 5, at=[(672, 101.8, {top + 93}), (692, 101.8, {top + 93})])) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(0.9, 0.95, 1.0))
-desk_mouse_wheel = cyl(9, 7, axis="x", segs=32, at=(262, -212, {top + 26})) | add(box(0.8, 40, 1, at=(262, -200, {top + 35}))) | mat("wheel_grey", color=(0.30, 0.31, 0.33), roughness=0.6)
-desk_homepod = sphere(49) | scale(1, 1, 0.98) | move(-565, 157, {top + 41}) | cut(box(200, 200, 40, at=[(-565, 157, {top - 20}), (-565, 157, {top + 104})])) | mat("homepod_grey", color=(0.22, 0.22, 0.24), roughness=1.0)
+def at_pc(m) = m | move({pc[0]}, {pc[1]}, {pc[2]})
+desk_pc = at_pc(box(178, 178, 99, at=(734, 191, {top + 52.5})) | bevel(vertical, 10, segs=5) | add(box(150, 150, 3, at=(734, 191, {top + 1.5})))) | mat("pc_black", color=(0.08, 0.08, 0.09), roughness=0.5)
+desk_pc_front = at_pc(box(150, 1, 74, at=(734, 101.8, {top + 48}))) | mat("pc_mesh", color=(0.20, 0.21, 0.23), roughness=0.9)
+desk_pc_led = at_pc(box(5, 1, 5, at=(806, 101.8, {top + 93})) | add(box(13, 1, 5, at=[(672, 101.8, {top + 93}), (692, 101.8, {top + 93})]))) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(0.9, 0.95, 1.0))
+{pc_mount}desk_homepod = sphere(49) | scale(1, 1, 0.98) | move(-565, 157, {top + 41}) | cut(box(200, 200, 40, at=[(-565, 157, {top - 20}), (-565, 157, {top + 104})])) | mat("homepod_grey", color=(0.22, 0.22, 0.24), roughness=1.0)
 desk_homepod_top = cyl(22, 1, segs=40, at=(-565, 157, {top + 84.4})) | mat("glow_white", color=(1.0, 1.0, 1.0), emissive=(0.5, 0.6, 0.9))
 # the PS4 hangs in two steel straps under the top, its front level with the desk's front edge
 def at_ps4(m) = m | move(655, -140.5, {top - 86})
@@ -479,21 +586,16 @@ desk_ps4 = at_ps4(box(275, 290, 20, at=(0, 0, 10)) | add(box(255, 280, 6, at=(0,
 desk_ps4_led = at_ps4(box(120, 0.8, 2, at=(-50, -152.7, 28.5))) | mat("ps4_blue", color=(0.3, 0.55, 1.0), emissive=(0.2, 0.45, 1.0))
 desk_ps4_mount = black(at_ps4(box(284, 25, 2, at=[(0, -80, -1.2), (0, 90, -1.2)]) | add(box(2, 25, 62.2, at=[(-141, -80, 28.9), (141, -80, 28.9), (-141, 90, 28.9), (141, 90, 28.9)])) | add(box(30, 25, 2, at=[(-155, -80, 59), (155, -80, 59), (-155, 90, 59), (155, 90, 59)]))))
 desk_charger = box(42, 30, 22, at=(-355, 165, {top - 56})) | mat("charger_white", color=(0.86, 0.86, 0.87), roughness=0.4)
-# iPhone 16 Pro Max left of the touch monitor and Galaxy Note 10 right of it, each on a small stand, turned a little to the chair
-def at_phone(m, sx) = m | rot(0, 0, -12 * sx) | move(250 * sx, 20, {top + 3})
-def lean(m, x) = m | rot(-15, 0, 0) | move(x, 0, 51)
-def phone(w, h, d, r) = box(w, h, d) | bevel(vertical, r, segs=8) | rot(90, 0, 0) | move(0, 0, h / 2)
-# a round weighted base, two posts and a leaning back plate with a lip; the lead comes down between the posts
-def pstand(x) = lean(box(54, 118, 5) | bevel(vertical, 14, segs=6) | rot(90, 0, 0) | move(0, 7, 56) | add(box(58, 24, 4, at=(0, -1, -2.2))) | add(box(13, 3, 15, at=[(-20, -11.5, 3), (20, -11.5, 3)])) | cut(box(14, 40, 40, at=(0, 0, -12))), x) | add(cyl(46, 8, segs=64, at=(x, 8, 4)) | bevel(outer_rim, 1.5)) | add(box(10, 6, 98, at=[(x - 20, 27, 56), (x + 20, 27, 56)]))
-desk_phone_stand = at_phone(pstand(0), -1) | add(at_phone(pstand(0), 1)) | mat("stand_silver", color=(0.66, 0.67, 0.70), metallic=0.6, roughness=0.35)
-desk_iphone = at_phone(lean(phone(77.6, 163, 8.25, 13), 0), -1) | mat("titanium", color=(0.62, 0.58, 0.53), metallic=0.6, roughness=0.35)
-desk_iphone_screen = at_phone(lean(phone(74.4, 159.8, 0.6, 11.5) | move(0, -4.4, 1.6), 0), -1) | mat("phone_screen", color=(0.03, 0.05, 0.12), roughness=0.75)
-desk_note10 = at_phone(lean(phone(71.8, 151, 7.9, 6), 0), 1) | mat("note10", color=(0.55, 0.58, 0.64), metallic=0.6, roughness=0.3)
-desk_note10_screen = at_phone(lean(phone(68.8, 148, 0.6, 5) | move(0, -4.2, 1.5), 0), 1) | mat("phone_screen", color=(0.03, 0.05, 0.12), roughness=0.75)
+# iPhone 16 Pro Max left of the touch monitor and Galaxy Note 10 right of it, lying on the mouse pad
+def lying(w, h, d, r, x, z) = box(w, h, d) | bevel(vertical, r, segs=8) | move(x, 20, {top} + z + d / 2)
+desk_iphone = lying(77.6, 163, 8.25, 13, {ipx}, 0) | mat("titanium", color=(0.62, 0.58, 0.53), metallic=0.6, roughness=0.35)
+desk_iphone_screen = lying(74.4, 159.8, 0.6, 11.5, {ipx}, 7.95) | mat("phone_screen", color=(0.03, 0.05, 0.12), roughness=0.75)
+desk_note10 = lying(71.8, 151, 7.9, 6, {250 + tx}, 0) | mat("note10", color=(0.55, 0.58, 0.64), metallic=0.6, roughness=0.3)
+desk_note10_screen = lying(68.8, 148, 0.6, 5, {250 + tx}, 7.6) | mat("phone_screen", color=(0.03, 0.05, 0.12), roughness=0.75)
 # Huawei Watch GT 4 on the 3-watch podium stand, its charger in the middle cushion
 {watch_stand()}
-def at_watch(m) = m | rot(0, 0, -20) | move(770, -130, {top})
-def on_mid(m) = at_watch(_wh_tilt(m, 1, _wh_zh, _wh_tc))
+def at_watch(m) = m | rot(0, 0, {watch[2]}) | move({watch[0]}, {watch[1]}, {top})
+def on_mid(m) = at_watch(_wh_tilt(m{own}, 1, _wh_zh, _wh_tc))
 desk_watch_stand = at_watch(_wh_stand)
 desk_watch_cushions = at_watch(_wh_cushion_l | add(_wh_cushion_c) | add(_wh_cushion_r)) | mat("cushion_black", color=(0.13, 0.13, 0.14), roughness=1.0)
 desk_watch_charger = on_mid(cyl(19, 8.8, segs=48, axis="y", at=(0, -18.5, 78))) | mat("charger_white", color=(0.86, 0.86, 0.87), roughness=0.4)
@@ -503,7 +605,7 @@ desk_watch_screen = on_mid(cyl(18.2, 0.5, segs=64, axis="y", at=(0, -34.4, 78)))
 def loop(a, b, f) = [(-(a * sin(2 * pi * k / 64)), _wh_mn(b * cos(2 * pi * k / 64), f)) for k in range(64)]
 desk_watch_strap = on_mid(extrude2d(loop(33.8, 24.8, 16.8), 0, 22) | cut(extrude2d(loop(31.3, 22.3, 14.3), -1, 23)) | rot(0, 90, 0) | move(-11, 0, 78)) | mat("strap_brown", color=(0.30, 0.18, 0.11), roughness=0.8)
 # two more watches on the side cushions: plain 41 mm analog mocks, models not known yet
-def on_side(m, i) = at_watch(_wh_tilt(m | move(_wh_bx(i), 0, _wh_zl), i, _wh_zl, 30))
+def on_side(m, i) = at_watch(_wh_tilt(m{own} | move(_wh_bx(i), 0, _wh_zl), i, _wh_zl, 30))
 def analog(i) = on_side(cyl(20.5, 9, segs=64, axis="y", at=(0, -26.6, 0)) | bevel(outer_rim, 1.2) | add(cyl(2.6, 4, segs=24, axis="x", at=(22, -26.6, 0))), i)
 def dial(i) = on_side(cyl(18, 0.5, segs=64, axis="y", at=(0, -31.3, 0)), i)
 def band(i) = on_side(extrude2d(loop(33.8, 24.8, 16.8), 0, 20) | cut(extrude2d(loop(31.3, 22.3, 14.3), -1, 21)) | rot(0, 90, 0) | move(-10, 0, 0), i)
@@ -514,26 +616,31 @@ desk_watch_3 = analog(2) | mat("watch_steel", color=(0.62, 0.63, 0.66), metallic
 desk_watch_3_dial = dial(2) | mat("dial", color=(0.9, 0.9, 0.88), roughness=0.6)
 desk_watch_3_strap = band(2) | mat("strap_navy", color=(0.10, 0.15, 0.27), roughness=0.8)
 # 55" TV on the wall over the monitors, on a tilting mount, leaning 8 degrees down to the chair
-def at_tv(m) = m | rot(8, 0, 0) | move(0, 257.5, {top + 947})
+# set for the chair (eyes about 1.17 m up, 86 cm away): as low as the light bar lets you see all of it, leaning 15 degrees
+def at_tv(m) = m | rot(15, 0, 0) | move(0, 202, {top + 895})
 desk_tv = at_tv(box(1232, 25, 714)) | mat("tv", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.3)
 desk_tv_screen = at_tv(box(1212, 0.8, 690, at=(0, -12.9, 4))) | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 desk_tv_led = at_tv(box(1080, 3, 10, at=[(0, 14, 280), (0, 14, -280)]) | add(box(10, 3, 570, at=[(-535, 14, 0), (535, 14, 0)]))) | mat("led", color=(1.0, 0.93, 0.80), roughness=0.4)
-desk_tv_mount = black(at_tv(box(28, 10, 400, at=[(-150, 17.5, 0), (150, 17.5, 0)])) | add(box(460, 4, 200, at=(0, 338, {top + 947}))) | add(box(8, 60, 60, at=[(-150, 306, {top + 977}), (150, 306, {top + 977})])))
+desk_tv_mount = black(at_tv(box(28, 10, 400, at=[(-150, 17.5, 0), (150, 17.5, 0)])) | add(box(460, 4, 200, at=(0, 338, {top + 895}))) | add(box(8, 126, 60, at=[(-150, 274, {top + 925}), (150, 274, {top + 925})])))
 desk_tv_channel = box(60, 18, 590, at=(0, 331, {top + 285})) | cut(box(54, 14, 600, at=(0, 331, {top + 285}))) | mat("channel_white", color=(0.86, 0.86, 0.85), roughness=0.6)
 # Velcro straps: two round each monitor arm with its cables, two round the Dell's column
-def strap(sx, t) = tube([((349 + t * 0.814) * sx, 202 + t * 0.209, {top + 305.7} - t * 0.543), ((349 + (t + 14) * 0.814) * sx, 202 + (t + 14) * 0.209, {top + 305.7} - (t + 14) * 0.543)], r=31)
-desk_straps_arms = strap(-1, 75) | add(strap(-1, 160)) | add(strap(1, 75)) | add(strap(1, 160)) | mat("velcro_black", color=(0.10, 0.10, 0.11), roughness=1.0)
-desk_straps_laptop = box(50, 58, 12, at=[(910, 259, {top + 60}), (910, 259, {top + 125})]) | mat("velcro_black", color=(0.10, 0.10, 0.11), roughness=1.0)
+desk_straps_arms = {straps} | mat("velcro_black", color=(0.10, 0.10, 0.11), roughness=1.0)
+desk_straps_laptop = box(50, 58, 12, at=[({mac_post}, 259, {top + 60}), ({mac_post}, 259, {top + 125})]) | mat("velcro_black", color=(0.10, 0.10, 0.11), roughness=1.0)
 desk_straps_dell = at_dell(box(60, 52, 12, at=[(0, 51, 80), (0, 51, 180)])) | mat("velcro_black", color=(0.10, 0.10, 0.11), roughness=1.0)
-desk_mat = box(1200, 400, 3, at=(0, -95, {top + 1.5})) | bevel(vertical, 12, segs=4) | mat("pad_grey", color=(0.25, 0.25, 0.26), roughness=1.0)
-desk_keyboard = box(440, 112, 14, at=(-62, -180, {top + 10})) | bevel(vertical, 8, segs=4) | mat("aluminium", color=(0.50, 0.52, 0.55), metallic=0.5, roughness=0.5)
-desk_keyboard_keys = box(16.5, 16.5, 5, at=[{keys}]) | add(box(130.5, 16.5, 5, at=(-148, -218, {top + 19}))) | mat("keycap", color=(0.86, 0.87, 0.89), roughness=0.7)
-desk_mouse = sphere(50) | scale(0.62, 1.1, 0.42) | move(262, -180, {top + 17}) | cut(box(200, 200, 40, at=(262, -180, {top - 17}))) | mat("mouse_black", color=(0.10, 0.10, 0.11), roughness=0.5)
+desk_mat = box(1898, 598, 3, at=(0, 0, {top - 1.5})) | bevel(vertical, 8, segs=4) | mat("pad_grey", color=(0.25, 0.25, 0.26), roughness=1.0)
+# Lofree Flow Lite84, white: 316.8 x 138 x 23.5 mm, volume roller at the top right
+desk_keyboard = box(316.8, 138, 13, at=(0, -190, {top + 6.5})) | bevel(vertical, 9, segs=5) | add(cyl(5, 26, segs=32, axis="x", at=(134, -130.5, {top + 13}))) | mat("keyboard_white", color=(0.80, 0.80, 0.80), roughness=0.55)
+desk_keyboard_keys = {keys} | mat("keycap", color=(0.86, 0.87, 0.89), roughness=0.7)
+# Logitech MX Master 3, 125 x 84 x 51 mm: high back, thumb rest on the left, steel wheels
+def at_mouse(m) = m | move(262, -180, {top})
+desk_mouse = at_mouse(sphere(50) | scale(0.62, 1.25, 0.88) | move(11, 0, 7) | add(sphere(50) | scale(0.62, 0.86, 0.44) | move(-11, -4, 5)) | cut(box(200, 200, 60, at=(0, 0, -30))) | cut(box(9, 34, 40, at=(11, 43, 40)))) | mat("mouse_graphite", color=(0.13, 0.13, 0.14), roughness=0.6)
+desk_mouse_wheel = at_mouse(cyl(12, 7, axis="x", segs=48, at=(11, 38, 34)) | add(cyl(7.5, 9, axis="z", segs=40, at=(-15, 14, 25)))) | mat("wheel_steel", color=(0.60, 0.61, 0.64), metallic=0.85, roughness=0.3)
+desk_mouse_keys = at_mouse(box(4, 15, 5, at=[(-17, -6, 29), (-17, -23, 28)]) | bevel(vertical, 1.5)) | mat("mouse_dark", color=(0.05, 0.05, 0.06), roughness=0.5)
 # the MacBook, open on the tray of its own arm: clamped at the right end (narrow foot, so it misses the leg frame), swung in over the PC
-desk_laptop_arm = black(box(80, 92, 10, at=(910, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(80, 8, 60, at=(910, 304, {top - 20}))) | add(box(56, 60, 6, at=(910, 272, {top - 47}))) | add(cyl(20, 160, segs=32, at=(910, 256, {top + 85})))
-  | add(cyl(27, 50, segs=40, at=(910, 256, {top + 145}))) | add(tube([(910, 256, {top + 145}), (828, 95, {top + 145})], r=17)) | add(cyl(24, 40, segs=40, at=(828, 95, {top + 145}))) | add(cyl(16, 30, segs=32, at=(828, 95, {top + 170})))
-  | add(box(300, 230, 4, at=(0, 0, -2)) | add(box(300, 4, 14, at=(0, -117, 3))) | rot(0, 0, -20) | move(815, 60, {top + 187})))
-def at_mac(m) = m | rot(0, 0, -20) | move(815, 60, {top + 187.2})
+desk_laptop_arm = black(box(80, 92, 10, at=({mac_post}, 256, {top + 5})) | bevel(vertical, 10, segs=4) | add(box(80, 8, 60, at=({mac_post}, 304, {top - 20}))) | add(box(56, 60, 6, at=({mac_post}, 272, {top - 47}))) | add(cyl(20, 160, segs=32, at=({mac_post}, 256, {top + 85})))
+  | add(cyl(27, 50, segs=40, at=({mac_post}, 256, {top + 145}))) | add(tube([({mac_post}, 256, {top + 145}), ({mac_head[0]}, {mac_head[1]}, {top + 145})], r=17)) | add(cyl(24, 40, segs=40, at=({mac_head[0]}, {mac_head[1]}, {top + 145}))) | add(cyl(16, 30, segs=32, at=({mac_head[0]}, {mac_head[1]}, {top + 170})))
+  | add(box(300, 230, 4, at=(0, 0, -2)) | add(box(300, 4, 14, at=(0, -117, 3))) | rot(0, 0, {mac[2]}) | move({mac[0]}, {mac[1]}, {top + 187})))
+def at_mac(m) = m{own} | rot(0, 0, {mac[2]}) | move({mac[0]}, {mac[1]}, {top + 187.2})
 def lid(m) = m | rot(-15, 0, 0) | move(0, 116, 7)
 desk_laptop = at_mac(box(340.4, 230, 7, at=(0, 2, 3.5)) | bevel(vertical, 12, segs=6) | add(lid(box(340.4, 4.5, 232, at=(0, 0, 116))))) | mat("aluminium", color=(0.50, 0.52, 0.55), metallic=0.5, roughness=0.5)
 desk_laptop_keys = at_mac(box(280, 104, 0.6, at=(0, 42, 7.3))) | mat("keycap_black", color=(0.06, 0.06, 0.07), roughness=0.7)
@@ -542,7 +649,20 @@ desk_laptop_pad = at_mac(box(130, 76, 0.3, at=(0, -64, 7.1)) | bevel(vertical, 6
 desk_laptop_screen = at_mac(lid(box(328, 0.8, 214, at=(0, -2.7, 119)))) | mat("desktop_blue", color=(0.03, 0.07, 0.14), emissive=(0.05, 0.16, 0.34), roughness=0.75)
 {leads}# a plain office chair, turned a little
 def spoke(a) = box(300, 42, 26, at=(150, 0, 82)) | add(cyl(28, 44, axis="y", segs=24, at=(290, 0, 28))) | add(cyl(9, 40, segs=16, at=(290, 0, 62))) | rot(0, 0, a)
-def sit(m) = m | rot(0, 0, 28) | move(150, -700, 0)
+# PS4 controller resting on its charger, right of the mouse pad's middle
+def at_pad(m) = m{own} | rot(35, 0, 0) | move({pad[0]}, {pad[1]}, {top + 46})
+desk_pad = at_pad(box(136, 62, 32) | bevel(vertical, 24, segs=8) | bevel(top_rim, 6) | add(sphere(23) | scale(0.85, 1.9, 0.66) | rot(0, 0, -12) | move(-54, -28, -2)) | add(sphere(23) | scale(0.85, 1.9, 0.66) | rot(0, 0, 12) | move(54, -28, -2))) | mat("pad_black", color=(0.07, 0.07, 0.08), roughness=0.55)
+desk_pad_keys = at_pad(cyl(9, 12, segs=32, at=[(-27, -14, 19), (27, -14, 19)]) | add(box(50, 24, 2, at=(0, 13, 16.6))) | add(box(20, 6, 3, at=(-46, 8, 16.5))) | add(box(6, 20, 3, at=(-46, 8, 16.5))) | add(cyl(3.6, 3, segs=20, at=[(46, 16, 16.5), (46, 0, 16.5), (38, 8, 16.5), (54, 8, 16.5)]))) | mat("pad_keys", color=(0.24, 0.25, 0.27), roughness=0.6)
+desk_pad_dock = box(84, 60, 14, at=({pad[0]}, {pad[1] + 4}, {top + 7})) | bevel(vertical, 14, segs=6) | add(box(60, 16, 40, at=({pad[0]}, {pad[1] + 24}, {top + 30})) | bevel(vertical, 5, segs=3)) | mat("dock_black", color=(0.12, 0.12, 0.13), roughness=0.5)
+# TV and soundbar remotes in a holder against the PC's left side
+desk_remotes = box(26, 74, 62, at=(631, 141, {top + 51})) | cut(box(19, 30, 62, at=[(631, 123, {top + 54}), (631, 159, {top + 54})])) | move({rem[0]}, {rem[1]}, {rem[2]}) | mat("tray_white", color=(0.86, 0.86, 0.85), roughness=0.55)
+desk_remotes_set = box(15, 27, 130, at=(631, 123, {top + 89})) | add(box(14, 25, 105, at=(631, 159, {top + 76}))) | bevel(vertical, 4) | move({rem[0]}, {rem[1]}, {rem[2]}) | mat("remote_black", color=(0.06, 0.06, 0.07), roughness=0.5)
+desk_mug = cyl(40, 92, segs=64, at=({mug[0]}, {mug[1]}, {top + 51})) | cut(cyl(36, 92, segs=64, at=({mug[0]}, {mug[1]}, {top + 57}))) | add(torus(24, 5) | rot(90, 0, 0) | move({mug[0] + 42}, {mug[1]}, {top + 52}) | cut(cyl(38, 120, segs=64, at=({mug[0]}, {mug[1]}, {top + 52})))) | mat("mug_blue", color=(0.20, 0.31, 0.38), roughness=0.4)
+desk_mug_coffee = cyl(36.5, 2, segs=64, at=({mug[0]}, {mug[1]}, {top + 80})) | mat("coffee", color=(0.10, 0.05, 0.03), roughness=0.25)
+desk_coaster = cyl(50, 5, segs=64, at=({mug[0]}, {mug[1]}, {top + 2.5})) | mat("cork", color=(0.52, 0.36, 0.22), roughness=1.0)
+desk_footrest = box(450, 320, 16) | bevel(vertical, 24, segs=6) | rot(12, 0, 0) | move(0, -60, 78) | add(box(400, 20, 44, at=(0, -180, 22))) | add(box(400, 20, 94, at=(0, 60, 47))) | mat("rest_black", color=(0.10, 0.10, 0.11), roughness=0.8)
+desk_floor_mat = box(1200, 900, 2, at=(100, -720, 3.5)) | bevel(vertical, 40, segs=8) | mat("mat_grey", color=(0.55, 0.56, 0.57), roughness=0.35)
+def sit(m) = m | rot(0, 0, 28) | move(150, -700, 4.5)
 chair = sit(spoke(18) | add(spoke(90)) | add(spoke(162)) | add(spoke(234)) | add(spoke(306)) | add(cyl(28, 300, segs=32, at=(0, 0, 240))) | add(box(260, 300, 30, at=(0, 0, 402)))
   | add(box(60, 24, 330, at=(0, -262, 540))) | add(box(60, 130, 20, at=(0, -205, 400)))
   | add(box(24, 40, 230, at=[(-268, -20, 520), (268, -20, 520)])) | add(box(120, 40, 14, at=[(-215, -20, 408), (215, -20, 408)])) | add(box(76, 260, 26, at=[(-268, 0, 645), (268, 0, 645)]) | bevel(vertical, 22)))
@@ -550,8 +670,12 @@ chair = sit(spoke(18) | add(spoke(90)) | add(spoke(162)) | add(spoke(234)) | add
 chair_seat = sit(box(500, 480, 70, at=(0, 0, 452)) | bevel(vertical, 90, segs=8) | bevel(top_rim, 16) | add(box(450, 560, 46) | bevel(vertical, 90, segs=8) | bevel(top_rim, 14) | rot(90, 0, 0) | rot(8, 0, 0) | move(0, -262, 850)) | add(box(380, 150, 26) | bevel(vertical, 50, segs=8) | bevel(bottom_rim, 9) | rot(98, 0, 0) | move(0, -226, 745)))
   | mat("chair_fabric", color=(0.24, 0.26, 0.30), roughness=1.0)
 """
+    if flip:   # everything but the keyboard, mouse and floor things; the names then follow the side things end up on
+        src = re.sub(r"^((?:desk|monitor)_(?!keyboard|mouse|floor_mat|mat\b)\w+ = .*(?:\n  \|.*)*)", r"\1 | scale(-1, 1, 1)", src, flags=re.M)
+        src = re.sub(r"^((?:monitor|monitor_arm|desk_(?:frame|tray|sleeve|hdmi|power))_)([lr])(?=_screen =| =)", lambda m: m[1] + "rl"["lr".index(m[2])], src, flags=re.M)
+    return src
 
 
-for name, fn in (("v23", v23), ("v24", v24), ("v25", v25), ("d1", d1)):
+for name, fn in (("v23", v23), ("v24", v24), ("v25", v25), ("d1", d1), *((f"d1-{k}", lambda k=k: d1(k)) for k in ("mirror", "clean", "gaming", "work"))):
     (here / f"tv_stand_{name}.forma").write_text(fn())
     print("wrote", f"tv_stand_{name}.forma")

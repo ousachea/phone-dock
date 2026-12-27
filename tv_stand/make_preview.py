@@ -10,6 +10,7 @@ In v7, clicking the TV opens an angle panel that tilts the TV live and lists the
 import base64
 import json
 import pathlib
+import re
 import sys
 
 here = pathlib.Path(__file__).parent
@@ -357,7 +358,7 @@ V25 = {
 }
 
 D1 = {   # the desk room
-    "desk_top": ("Desk top", "The white board of a basic store desk, 190 × 60 cm, 2.5 cm thick. The surface is 70 cm high."),
+    "desk_top": ("Desk top", "The white board of a basic store desk, 190 × 60 cm, 2.5 cm thick. The surface is 70 cm high with the mouse pad on it."),
     "desk_frame": ("Desk leg frame", "Bare-metal look 40 × 40 mm steel end frame, comes with the desk."),
     "desk_beam": ("Desk tie bar", "Comes with the desk. Joins the two leg frames under the top."),
     "desk_tray": ("Cable tray", "Stock under-desk steel cable tray, 80 × 11 × 8 cm, white, screwed under the back of the top. Two end to end cover the full width between the legs. The cables drop in from behind."),
@@ -366,7 +367,22 @@ D1 = {   # the desk room
     "desk_usb_lightbar": ("USB cable", "Light bar to the USB-C dock, 2 m (use an extension if yours is 1.5 m). Goes along the back of the left monitor and down its arm."),
     "desk_sleeve": ("Cable sleeve (desk leg)", "Stock cable sleeve, 47 cm, held to the back of the leg with Velcro. Left: the power leads of the strip and the TV. Right: the Ethernet cable."),
     "desk_straps": ("Velcro cable strap", "Two on each monitor arm, two on the laptop arm and two on the Dell's stand. Leave the cables a little loose at the arm joints."),
-    "desk_strip": ("Power strip (under the desk)", "Stock 8-socket power strip, about 46 × 5 × 4 cm, lying in the cable tray. All eight sockets are used: two 27-inch monitors, the Dell, the soundbar, the dock, the PC, the HomePod mini and the PS4."),
+    "desk_strip": ("Surge-protected strip (12 sockets)", "Stock 12-socket strip with surge protection, about 68 × 5 × 4 cm, lying in the cable tray. Nine sockets are used: both 27-inch monitors, the Dell, the soundbar, the dock, the PC, the HomePod charger, the PS4 and the network switch. Three are free."),
+    "desk_switch": ("Network switch (5 ports)", "Stock 5-port gigabit switch, about 11 × 7 × 2.5 cm, in the right cable tray. One lead comes from the wall and four go out: PC, TV, PS4 and the MacBook's dock. All five ports are used."),
+    "desk_lan_wall": ("Ethernet cable", "Cat 6, wall socket to the switch, 2 m. Down the right leg in its sleeve."),
+    "desk_lan_pc": ("Ethernet cable", "Cat 6, switch to the PC, 1 m."),
+    "desk_lan_dock": ("Ethernet cable", "Cat 6, switch to the USB-C dock, 0.5 m. Gives the MacBook wired internet; the dock needs an Ethernet port."),
+    "desk_lan_tv": ("Ethernet cable", "Cat 6, switch to the wall TV, 3 m. Goes up the wall channel with the TV's other cables."),
+    "desk_lan_ps4": ("Ethernet cable", "Cat 6, switch to the PS4, 0.5 m."),
+    "desk_power_switch": ("Power cable", "The network switch's own small adapter and lead, 1.5 m."),
+    "desk_usb_pad": ("USB cable (controller charger)", "Controller charger to the PC, 1 m. Pick a USB port that stays on while the PC sleeps."),
+    "desk_pad": ("PS4 controller (mock)", "On its charger, within reach of your right hand."),
+    "desk_pad_dock": ("Controller charger", "Stock USB charging stand for one PS4 controller, about 8 × 6 cm."),
+    "desk_remotes": ("Remote holder", "Stock stick-on holder for two remotes (TV and soundbar), on the left side of the PC. Stick it clear of any air vents."),
+    "desk_mug": ("Mug (mock)", "On the right, away from the keyboard and the devices."),
+    "desk_coaster": ("Coaster", "Cork, 10 cm. Keeps rings off the mouse pad."),
+    "desk_footrest": ("Footrest", "Stock sloped footrest, about 45 × 32 cm, 4 to 12 cm high."),
+    "desk_floor_mat": ("Chair mat", "Stock mat, 120 × 90 cm, 2 mm thick, under the chair. For a hard floor buy the smooth-backed kind; it lies flatter without the rug under it."),
     "desk_dock": ("USB-C dock", "Runs both 27-inch monitors from the MacBook Air, and charges it, over one cable. Buy a Thunderbolt dock with two video outputs (M3 or M4 Air) or a DisplayLink dock (any Air, needs its app). On a plain USB-C dock a Mac usually shows the same picture on both screens."),
     "desk_soundbar": ("Soundbar (mock)", "1 m wide, at the back of the desk in the gap between the two monitor arms, 1 cm clear at each end. Stands on four 1 cm stick-on rubber feet, so the touch monitor's cables pass underneath. Two inputs: HDMI from the wall TV (TV apps, PS4, PC) and AUX from the MSI monitor (MacBook). Choose with its remote."),
     "desk_dell": ('21.5" Dell monitor (mock)', "Turned upright, 28.8 × 48.8 cm, on its own stand. The stand must be the kind that rotates; if yours does not, use a VESA arm."),
@@ -374,7 +390,6 @@ D1 = {   # the desk room
     "desk_pc": ("ITX PC (mock)", "7 × 7 × 4 inches (17.8 × 17.8 × 10.2 cm), on the desk under the laptop, about 6 cm of air above it. Runs the Dell and the touch monitor, so it needs two video outputs."),
     "desk_hdmi_dell": ("HDMI cable", "PC to the Dell, 3 m. Goes down the back of the Dell's stand together with its power cable (two Velcro straps), then through the cable tray. Use DisplayPort instead if that is what the two have."),
     "desk_aux": ("AUX cable", "3.5 mm audio cable, 2 m, from the headphone jack of the MSI monitor to the AUX input of the soundbar. Check that the monitor has a headphone or audio-out jack."),
-    "desk_lan": ("Ethernet cable", "PC to a network socket on the wall, 2 m, Cat 6. In the sleeve on the right leg. With no socket there, use one long cable to the router."),
     "desk_usb_touch": ("USB-C video cable (Note 10)", "The only lead between the Note 10 and the touch monitor: picture, touch and charging. 0.5 m USB-C to USB-C that carries video (USB 3.1 or better); a charge-only cable shows no picture."),
     "desk_power_touch": ("USB-C charging cable", "USB-C to USB-C, 1.5 m: one to the iPhone, one to the touch monitor's second USB-C port. Most portable monitors pass this power on to the phone; check yours says power pass-through."),
     "desk_homepod": ("HomePod mini (mock)", "9.8 cm across, 8.4 cm high, just in front of the left monitor arm. Its cable is fixed and 1.5 m long, so it has to stay on the left, near the power strip."),
@@ -384,13 +399,12 @@ D1 = {   # the desk room
     "desk_hdmi_soundbar": ("HDMI cable", "Soundbar to the TV's HDMI port marked ARC or eARC, 2 m. Turn on HDMI-CEC on the TV so its remote changes the volume."),
     "desk_hdmi_tv": ("HDMI cable", "PC to the wall TV, 3 m. Runs with the PS4's. The PC needs two video outputs: this and the Dell."),
     "desk_power_tv": ("Power cable", "TV to its own wall socket, next to the one for the power strip, because the strip is full. About 2.5 m: most TVs come with 1.5 m, so check, or add an extension lead."),
-    "desk_tv": ('55" TV (mock)', "123 × 71 cm, about 15 kg, on the wall over the monitors. Bottom edge about 1.3 m from the floor, top about 2 m. The MacBook shows on it by AirPlay if the TV has it."),
+    "desk_tv": ('55" TV (mock)', "123 × 71 cm, about 15 kg, on the wall over the monitors. Bottom edge 1.25 m from the floor, top 1.94 m: set for the chair, as low as it goes before the light bar covers its picture. The MacBook shows on it by AirPlay if the TV has it."),
     "desk_tv_led": ("RGB light strip (TV)", "Stock 5 V USB RGB strip, about 3.3 m, stuck round the back of the TV. Lights the wall behind it."),
     "desk_usb_led": ("USB cable", "Light strip to a USB port on the TV, so the light goes on and off with it."),
-    "desk_tv_mount": ("Tilting TV wall mount", "Stock tilting mount for 55-inch TVs (VESA 300 × 300), leaning 8° down. Screw it into studs or solid wall, rated for at least twice the TV's weight."),
+    "desk_tv_mount": ("Tilting TV wall mount", "Stock extended tilting mount for 55-inch TVs (VESA 300 × 300), 15° tilt, holding the TV about 12 cm off the wall. Fix the plate so its middle is 1.6 m from the floor. Screw it into studs or solid wall, rated for at least twice the TV's weight."),
     "desk_tv_channel": ("Cable channel (wall)", "Stock stick-on plastic channel, 60 × 18 mm, 59 cm long. Holds the TV's four cables; can be painted the colour of the wall."),
     "desk_charger": ("USB-C charger (3 ports)", "Stock 3-port USB-C charger, 65 W or more, in the HomePod mini's old socket. Feeds the HomePod mini (it needs a 20 W port), the iPhone and the touch monitor (which charges the Note 10), so the strip stays at 8 sockets."),
-    "desk_phone_stand": ("Phone stand", "Stock metal desk phone stand, one per phone: round weighted base about 9 cm across, with a gap at the bottom for the charging cable."),
     "desk_iphone": ("iPhone 16 Pro Max (mock)", "16.3 × 7.8 × 0.8 cm."),
     "desk_note10": ("Samsung Galaxy Note 10 (mock)", "15.1 × 7.2 × 0.8 cm. Shows its desktop mode (Samsung DeX) on the touch monitor."),
     "desk_usb_iphone": ("USB-C charging cable", "USB-C to USB-C, 1.5 m: one to the iPhone, one to the touch monitor. From the charger in the cable tray, over the back of the desk and under the soundbar."),
@@ -400,9 +414,9 @@ D1 = {   # the desk room
     "desk_watch_charger": ("Watch charger (mock)", "The one that came with the watch, about 38 × 9 mm, in the pocket of the middle cushion."),
     "desk_watch_stand": ("Watch stand (3D printed)", "Your 3-watch podium stand, 20.4 × 6.4 × 9.2 cm, all three cushions tilted back 30°. The GT 4 charger is in the middle one."),
     "desk_usb_watch": ("USB cable (watch charger)", "The watch charger's own 1 m cable, to a USB port on the back of the PC. Pick a port that stays on while the PC sleeps."),
-    "desk_mat": ("Mouse pad (large)", "Stock grey desk-size mouse pad, 120 × 40 cm. The keyboard and mouse both sit on it."),
-    "desk_keyboard": ("Keyboard (mock)", "Wireless, 44 × 11 cm."),
-    "desk_mouse": ("Mouse (mock)", "Wireless."),
+    "desk_mat": ("Mouse pad (whole desk)", "Grey pad over the whole top, 190 × 60 cm, 3 mm thick. That is longer than most stock pads, so buy one cut to size or off a roll. The arm clamps go over it: tighten them again after a few days, as it settles."),
+    "desk_keyboard": ("Lofree Flow Lite84 keyboard (mock)", "Wireless low-profile mechanical keyboard, 84 keys, 31.7 × 13.8 × 2.4 cm, about 550 g. Volume roller at the top right."),
+    "desk_mouse": ("Logitech MX Master 3 mouse (mock)", "Wireless, graphite, 12.5 × 8.4 × 5.1 cm. Pairs with up to three computers, so one mouse can serve both the MacBook and the PC."),
     "desk_laptop": ("MacBook Air 15 (mock)", "Open on the arm's tray, 34 × 24 cm. An M4 Air can use its own screen together with the two 27-inch ones; an M3 Air must be closed to run both."),
     "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge at the right end. Its foot must be 8 cm wide or less there, to miss the desk leg."),
     "monitor_arm": ("Swing arm", "Stock gas-spring monitor arm for a 27-inch screen (VESA 100 × 100), clamped to the back edge just past the end of the soundbar. One spring link, about 26 cm. Needs about 4 cm behind the desk; an arm with two links needs more, for its elbow. Check it carries your monitor's weight."),
@@ -415,8 +429,8 @@ D1 = {   # the desk room
 }
 _exd1 = {"desk_top": (0, 0, 260), "desk_frame_l": (-300, 0, 0), "desk_frame_r": (300, 0, 0), "desk_beam": (0, 0, -200), "desk_tray_l": (-150, 350, -120), "desk_tray_r": (150, 350, -120), "desk_sleeve_l": (-300, 300, 0), "desk_sleeve_r": (300, 300, 0), "desk_straps_arms": (0, 600, 100), "desk_straps_laptop": (0, 600, 100), "desk_straps_dell": (0, 600, 100), "desk_raceway": (0, 480, -60), "desk_lightbar": (0, -200, 620), "desk_strip": (0, 350, -40), "desk_dock": (0, 350, -40),
          "monitor_arm_l": (-250, 250, 450), "monitor_arm_r": (250, 250, 450), "monitor_l": (-250, -150, 550), "monitor_r": (250, -150, 550), "desk_mat": (0, -250, 320), "desk_soundbar": (0, -200, 420), "desk_keyboard": (0, -300, 400), "desk_mouse": (0, -300, 400),
-         "desk_dell": (-450, -100, 480), "desk_homepod": (-400, -350, 380), "desk_ps4": (350, -350, -150), "desk_tv": (0, -300, 500), "desk_charger": (0, 350, 20), "desk_phone_stand": (0, -350, 300), "desk_iphone": (-120, -400, 420), "desk_note10": (120, -400, 420), "desk_watch_stand": (300, -350, 300), "desk_watch_charger": (300, -420, 400), "desk_watch": (300, -480, 420), "desk_watch_2": (200, -480, 420), "desk_watch_3": (400, -480, 420), "desk_tv_mount": (0, -100, 500), "desk_tv_led": (0, -200, 500), "desk_tv_channel": (0, -50, 300), "desk_ps4_mount": (350, -350, -50), "desk_touch": (0, -350, 480), "desk_pc": (200, -100, 380), "desk_laptop": (300, 0, 480), "desk_laptop_arm": (300, 0, 380), "chair": (0, -500, 0),
-         **{f"desk_{k}": (0, 600, 0) for k in ("hdmi_l", "hdmi_r", "power_l", "power_r", "power_soundbar", "power_dock", "power_main", "usb_laptop", "hdmi_dell", "power_dell", "power_touch", "usb_touch", "power_pc", "lan_pc", "aux_soundbar", "power_homepod", "hdmi_ps4", "power_ps4", "hdmi_tv", "power_tv", "usb_led", "hdmi_soundbar", "usb_iphone", "usb_watch", "usb_lightbar")}}
+         "desk_dell": (-450, -100, 480), "desk_homepod": (-400, -350, 380), "desk_ps4": (350, -350, -150), "desk_tv": (0, -300, 500), "desk_charger": (0, 350, 20), "desk_switch": (0, 350, 20), "desk_pad": (200, -420, 420), "desk_pad_dock": (200, -350, 300), "desk_remotes": (300, -300, 420), "desk_mug": (200, -420, 420), "desk_coaster": (200, -350, 300), "desk_footrest": (0, -300, 0), "desk_floor_mat": (0, -300, 0), "desk_iphone": (-120, -400, 420), "desk_note10": (120, -400, 420), "desk_watch_stand": (300, -350, 300), "desk_watch_charger": (300, -420, 400), "desk_watch": (300, -480, 420), "desk_watch_2": (200, -480, 420), "desk_watch_3": (400, -480, 420), "desk_tv_mount": (0, -100, 500), "desk_tv_led": (0, -200, 500), "desk_tv_channel": (0, -50, 300), "desk_ps4_mount": (350, -350, -50), "desk_touch": (0, -350, 480), "desk_pc": (200, -100, 380), "desk_laptop": (300, 0, 480), "desk_laptop_arm": (300, 0, 380), "chair": (0, -500, 0),
+         **{f"desk_{k}": (0, 600, 0) for k in ("hdmi_l", "hdmi_r", "power_l", "power_r", "power_soundbar", "power_dock", "power_main", "usb_laptop", "hdmi_dell", "power_dell", "power_touch", "usb_touch", "power_pc", "lan_pc", "aux_soundbar", "power_homepod", "hdmi_ps4", "power_ps4", "hdmi_tv", "power_tv", "usb_led", "hdmi_soundbar", "usb_iphone", "usb_watch", "usb_lightbar", "lan_wall", "lan_dock", "lan_tv", "lan_ps4", "power_switch", "usb_pad")}}
 _ex22 = {**{k: v for k, v in _ex21.items() if not k.startswith(("leg_conduit", "cable_channel", "tv_arm"))},
          "cable_ties": (160, 160, 0), "tray": (0, 250, 420), "cable_channel": (0, 420, 300), "tray_rail": (0, 250, 180), "tray_screws": (0, 250, 120), "channel_screws": (0, 420, 240), "std_plate": (0, -300, 300), "std_bolts": (0, 300, 300), "std_arms": (0, -520, 420), "std_tv_bolts": (0, -440, 420), 
          "cable_straps": (200, 0, 700),
@@ -850,14 +864,14 @@ LINKS = {"d1": {f"desk_{k}": v for k, v in {
     "hdmi_l": ["monitor_l", "desk_dock"], "hdmi_r": ["monitor_r", "desk_dock"], "usb_laptop": ["desk_laptop", "desk_dock"], "usb_lightbar": ["desk_lightbar", "desk_dock"], "aux_soundbar": ["monitor_r", "desk_soundbar"],
     "hdmi_dell": ["desk_pc", "desk_dell"], "hdmi_tv": ["desk_pc", "desk_tv"], "hdmi_ps4": ["desk_ps4", "desk_tv"], "hdmi_soundbar": ["desk_tv", "desk_soundbar"],
     "usb_touch": ["desk_note10", "desk_touch"], "usb_led": ["desk_tv", "desk_tv_led"], "usb_iphone": ["desk_iphone", "desk_charger"], "power_touch": ["desk_touch", "desk_charger"],
-    "power_homepod": ["desk_homepod", "desk_charger"], "usb_watch": ["desk_watch_charger", "desk_pc"], "lan_pc": ["desk_pc", LAN], "power_tv": ["desk_tv", WALL], "power_main": ["desk_strip", WALL],
+    "power_homepod": ["desk_homepod", "desk_charger"], "usb_watch": ["desk_watch_charger", "desk_pc"], "lan_wall": ["desk_switch", LAN], "lan_pc": ["desk_switch", "desk_pc"], "lan_dock": ["desk_switch", "desk_dock"], "lan_tv": ["desk_switch", "desk_tv"], "lan_ps4": ["desk_switch", "desk_ps4"], "power_switch": ["desk_switch", "desk_strip"], "usb_pad": ["desk_pad_dock", "desk_pc"], "power_tv": ["desk_tv", WALL], "power_main": ["desk_strip", WALL],
     **{f"power_{a}": [b, "desk_strip"] for a, b in {"l": "monitor_l", "r": "monitor_r", "dell": "desk_dell", "soundbar": "desk_soundbar", "dock": "desk_dock", "pc": "desk_pc", "ps4": "desk_ps4"}.items()}}.items()},
   "v25": {f"acc_{k}": v for k, v in {
     "lan_modem": ["acc_modem", "acc_router"], "lan_console": ["acc_router", "console"], "lan_pc": ["acc_router", "acc_pc"], "lan_tv": ["acc_router", "tv"],
     "hdmi_console": ["console", "tv"], "hdmi_pc": ["acc_pc", "tv"], "hdmi_soundbar": ["tv", "acc_soundbar"], "usb_led": ["tv", "acc_led"], "usb_shelf": ["acc_glow_lower", "acc_glow_upper", "acc_strip"],
     "usb_charge": ["acc_charger", "acc_macbook", "acc_magicpad", "acc_iphone", "acc_note10", "acc_note20", "acc_pixel"], "power_main": ["acc_strip", WALL],
     **{f"power_{a}": [b, "acc_strip"] for a, b in {"modem": "acc_modem", "router": "acc_router", "console": "console", "pc": "acc_pc", "tv": "tv", "soundbar": "acc_soundbar", "charger": "acc_charger"}.items()}}.items()}}
-QTY = {"d1": {"desk_straps_arms": 4, "desk_straps_laptop": 2, "desk_straps_dell": 2, "desk_raceway": 2, "desk_phone_stand": 2}, "v25": {"caster": 4, "mount_rails": 2, "tv_arms": 2, "acc_bracket_lower": 2, "acc_bracket_upper": 2, "acc_screws": 6, "acc_usb_charge": 6}, "v23": {"caster": 4, "tv_arms": 2}, "v24": {"caster": 4, "tv_arms": 2, "mount_rails": 2}, "v22": {"tray_screws": 4, "channel_screws": 4, "std_bolts": 2, "std_tv_bolts": 4, "std_arms": 2, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
+QTY = {"d1": {"desk_straps_arms": 4, "desk_straps_laptop": 2, "desk_straps_dell": 2, "desk_raceway": 2, "desk_remotes_set": 0}, "v25": {"caster": 4, "mount_rails": 2, "tv_arms": 2, "acc_bracket_lower": 2, "acc_bracket_upper": 2, "acc_screws": 6, "acc_usb_charge": 6}, "v23": {"caster": 4, "tv_arms": 2}, "v24": {"caster": 4, "tv_arms": 2, "mount_rails": 2}, "v22": {"tray_screws": 4, "channel_screws": 4, "std_bolts": 2, "std_tv_bolts": 4, "std_arms": 2, "cable_ties": 5, "vesa_knobs": 4, "lock_knobs": 2, "bracket_screws": 4, "cable_straps": 4}}   # pieces per model part
 def _v22_screws():
     out = []
     for sc in _v21_screws():
@@ -969,9 +983,47 @@ def _v25_screws():
 SCREWS = {"v25": _v25_screws(), "v23": _v23_screws(), "v24": _v24_screws(), "v15": _v15_screws(), "v16": _v16_screws(), "v17": _v17_screws(), "v18": _v17_screws(400), "v19": _v19_screws(), "v20": _v20_screws(), "v21": _v21_screws(), "v22": _v22_screws()}
 HEIGHTS = {"v22": _heights(SCREWS["v22"], [("TV centre 115 cm", 0), ("TV centre 111 cm", -40), ("TV centre 107 cm", -80)])}
 
+# the desk's other layouts (gen_styles.d1): the same parts, with the texts that differ; mirrored ones swap left and right
+def _swap(n):
+    return re.sub(r"^((?:monitor|monitor_arm|desk_(?:frame|tray|sleeve|hdmi|power))_)([lr])$", lambda m: m[1] + "rl"["lr".index(m[2])], n)
+def _swap_text(t):
+    return re.sub(r"\b(left|right)\b", lambda m: {"left": "right", "right": "left"}[m[1]], t)
+_REAR = "Leaves the PC at the back, passes under the desk's tie bar and drops into the cable tray"
+_CLEAN = {
+    "desk_pc": ("ITX PC (mock)", "7 × 7 × 4 inches (17.8 × 17.8 × 10.2 cm), hung under the left side of the desk, so the top stays free. About 56 cm of leg room under it. Keep the back clear for its warm air. Runs the Dell and the wall TV, so it needs two video outputs."),
+    "desk_pc_mount": ("PC under-desk mount", "Stock steel under-desk bracket for a small PC, about 19 cm wide inside, screwed into the desk top. Check that it carries your PC's weight."),
+    "desk_hdmi_dell": ("HDMI cable", f"PC to the Dell, 2 m. {_REAR}, then goes up the back of the Dell's stand."),
+    "desk_hdmi_tv": ("HDMI cable", f"PC to the wall TV, 3 m. {_REAR}, then along the raceway and up the wall channel."),
+    "desk_lan_pc": ("Ethernet cable", f"Cat 6, switch to the PC, 2 m. {_REAR}."),
+    "desk_usb_watch": ("USB cable (watch charger)", "The watch charger's own 1 m cable, to a USB port on the back of the PC. It is a tight fit, so have a short USB extension ready. Pick a port that stays on while the PC sleeps."),
+    "desk_usb_pad": ("USB cable (controller charger)", "Controller charger to the USB-C dock, 1.5 m. The dock needs a spare USB port."),
+    "desk_remotes": ("Remote holder", "Stock holder for two remotes (TV and soundbar), stuck to the desk under the MacBook."),
+    "desk_touch": ('15.6" touch monitor (mock)', "36 × 22.5 cm, leaning back on a small folding stand under the MacBook, out of the way of the keyboard."),
+    "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge at the right end. Its foot must be 8 cm wide or less there, to miss the desk leg."),
+}
+_GAME = {
+    "monitor_l": ('Redmi 27" monitor, black (mock)', "61.4 × 36.4 cm, straight in front of the chair. Connected to the MacBook Air through the dock."),
+    "monitor_r": ('MSI 27" monitor, white (mock)', "61.4 × 36.4 cm, turned 30° towards the chair beside the main one. Connected to the MacBook Air through the dock; its headphone jack feeds the soundbar."),
+    "monitor_arm": ("Swing arm", "Stock gas-spring monitor arm for a 27-inch screen (VESA 100 × 100), clamped to the back edge just past the end of the soundbar. The one for the middle screen is stretched out sideways and must reach 55 cm. Check that yours does, and that it carries your monitor's weight that far out."),
+    "desk_lightbar": ("Monitor light bar (mock)", "46 cm, on top of the middle monitor. The clip rests on its top edge and a weight behind holds it."),
+    "desk_laptop_arm": ("Laptop arm", "Stock monitor arm with a laptop tray, clamped to the back edge between the Dell and the monitor arm. Its foot must be 8 cm wide or less."),
+    "desk_pc": ("ITX PC (mock)", "7 × 7 × 4 inches (17.8 × 17.8 × 10.2 cm), on the desk behind the turned monitor. Runs the Dell and the wall TV, so it needs two video outputs."),
+}
+_KEEP = ("desk_sleeve", "desk_power", "desk_lan_wall", "desk_keyboard", "desk_mouse")   # these stay on their side when the rest is mirrored
+D1S = {}
+for _k, _over, _flip in (("mirror", {}, True), ("clean", _CLEAN, False), ("gaming", _GAME, False), ("work", _GAME, True)):
+    _s, _l, _e, _v = {**D1, **_over}, LINKS["d1"], EXPLODE["d1"], f"d1-{_k}"
+    if _k == "clean":
+        _l = {**_l, "desk_usb_pad": ["desk_pad_dock", "desk_dock"]}; _e = {**_e, "desk_pc": (-200, -350, -150), "desk_pc_mount": (-200, -350, -50)}
+    if _flip:
+        _s = {_swap(n): (a if n in _KEEP else _swap_text(a), b if n in _KEEP else _swap_text(b)) for n, (a, b) in _s.items()}
+        _l = {_swap(n): [_swap(x) for x in v] for n, v in _l.items()}
+        _e = {_swap(n): v if n in ("desk_keyboard", "desk_mouse") else (-v[0], *v[1:]) for n, v in _e.items()}
+    D1S[_v] = _s; LINKS[_v] = _l; EXPLODE[_v] = _e; QTY[_v] = QTY["d1"]
+
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ver = args[0] if args else "v22"
-SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25, "d1": D1}[ver]}
+SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25, "d1": D1, **D1S}[ver]}
 if ver in TILT:
     SPECS["tv"] = ('55" TV (mock)', "VESA 300 × 300, about 15 kg. Click it to adjust the angle.")
 if "--data" in sys.argv:

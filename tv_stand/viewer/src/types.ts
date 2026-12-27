@@ -57,6 +57,10 @@ export interface Hover { info: PartInfo; x: number; y: number }
 
 /** the desk room's model; every other one belongs to the TV room */
 export const DESK = 'd1'
+/** the desk's layouts: each is its own model (d1-gaming), with its own cable runs */
+export const LAYOUTS = [['', 'Today', 'The desk as it stands now'], ['mirror', 'Mirrored', 'Left and right swapped'], ['clean', 'Clean', 'PC under the desk, small things at the edges'],
+  ['gaming', 'Gaming', 'One monitor straight ahead, the other turned beside it, controller in front'], ['work', 'Work', 'Middle monitor, MacBook and Dell in one row, second monitor on the left']] as const
+export type Layout = typeof LAYOUTS[number][0]
 /** the models that take a board finish */
 export const WOODED: readonly string[] = ['v25', DESK]
 /** the current stand styles (and the desk), shown first in the menu */

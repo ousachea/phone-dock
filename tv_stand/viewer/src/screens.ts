@@ -112,6 +112,15 @@ function dial(g: G, w: number, h: number, face: string, ink: string) {
   bar(312, -0.1, 0.48, 0.06); bar(144, -0.1, 0.74, 0.04); bar(200, -0.18, 0.8, 0.014, '#c8553d')
 }
 
+const KEYS: [label: string, width?: number][][] = [
+  ['esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'ins', 'prt', 'del'].map(k => [k]),
+  [...'`1234567890-='].map(k => [k] as [string]).concat([['backspace', 2], ['home']] as never),
+  [['tab', 1.5], ...[...'QWERTYUIOP[]'].map(k => [k] as [string]), ['\\', 1.5], ['pgup']],
+  [['caps', 1.75], ...[..."ASDFGHJKL;'"].map(k => [k] as [string]), ['enter', 2.25], ['pgdn']],
+  [['shift', 2.25], ...[...'ZXCVBNM,./'].map(k => [k] as [string]), ['shift', 1.75], ['↑'], ['end']],
+  [['ctrl', 1.25], ['opt', 1.25], ['cmd', 1.25], ['', 6.25], ['cmd'], ['fn'], ['ctrl'], ['←'], ['↓'], ['→']],
+]
+
 const DRAW: Record<string, (g: G, w: number, h: number) => void> = {
   monitor_l_screen: (g, w, h) => { hills(g, w, h, ['#1c2350', '#7a5a9a', '#f0a58a'], ['#5a4a7c', '#3a3360', '#1d1c3a']); code(g, 34, 40, w * 0.6, h - 110, 11); code(g, w * 0.66, 70, w * 0.31, h * 0.6, 23); desktopBars(g, w, h) },
   monitor_r_screen: (g, w, h) => { hills(g, w, h, ['#2f6fb0', '#a9d0ea'], ['#8fb0b5', '#4d7f86', '#22505a'], 19); browser(g, 40, 40, w * 0.56, h - 110); chat(g, w * 0.65, 80, w * 0.3, h * 0.62); desktopBars(g, w, h) },
@@ -126,6 +135,14 @@ const DRAW: Record<string, (g: G, w: number, h: number) => void> = {
       const x = 40 + (i % 4) * (tw + 16), y = 134 + Math.floor(i / 4) * (th + 16)
       box(g, x, y, tw, th, 18, '#2a3244'); g.fillStyle = c; g.beginPath(); g.arc(x + 34, y + 36, 17, 0, 7); g.fill()
       text(g, n, x + 18, y + th - 38, 19, '#fff', 600); text(g, v, x + 18, y + th - 16, 15, '#a7b0c2')
+    })
+  },
+  desk_keyboard_keys: (g, w, h) => {
+    g.fillStyle = '#cfcdc8'; g.fillRect(0, 0, w, h)
+    const u = 19.05 * w / 303.2   // one key; the keys span 303.2 mm
+    KEYS.forEach((row, r) => {
+      let x = 0
+      for (const [k, n = 1] of row) { text(g, k, x + u * 0.2, r * u + u * 0.42, k.length > 1 ? u * 0.21 : u * 0.34, '#15171b', 600); x += n * u }
     })
   },
   desk_iphone_screen: (g, w, h) => { lockScreen(g, w, h, ['#1b2a5a', '#7f6fb5', '#f2b8a0'], ['#54508a', '#34356a', '#181b3c'], 61); box(g, w * 0.36, h * 0.018, w * 0.28, h * 0.024, h * 0.012, '#000') },
@@ -168,7 +185,9 @@ export function addScreen(m: THREE.Mesh) {
     if (tri.getArea() > most * 1.01) { most = tri.getArea(); tri.getNormal(n) }
   }
   if (n.z + n.y < 0) n.negate()
-  const u = t.set(0, 1, 0).cross(n).normalize().clone(), v = n.clone().cross(u)
+  t.set(0, 1, 0).cross(n)
+  if (t.length() < 1e-3) t.set(1, 0, 0)   // lying flat: read from the chair
+  const u = t.normalize().clone(), v = n.clone().cross(u)
   const us = p.map(q => q.dot(u)), vs = p.map(q => q.dot(v)), u0 = Math.min(...us), v0 = Math.min(...vs), W = Math.max(...us) - u0, H = Math.max(...vs) - v0
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(p.flatMap((_, i) => [(us[i] - u0) / W, (vs[i] - v0) / H]), 2))
   m.geometry = geo
@@ -180,6 +199,7 @@ export function addScreen(m: THREE.Mesh) {
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8
   const mat = m.material as THREE.MeshStandardMaterial
+  if (m.userData.name === 'desk_keyboard_keys') { mat.color.set(0xffffff); mat.map = tex; return }   // printed, not lit
   mat.color.set(0x000000); mat.emissive.set(0xffffff); mat.emissiveMap = tex; mat.emissiveIntensity = 0.95; mat.roughness = 0.9; mat.metalness = 0; mat.envMapIntensity = 0.25   // matte, or the lamps wash the picture out
   mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -8   // it sits under 1 mm off the bezel: no flicker from afar
 }

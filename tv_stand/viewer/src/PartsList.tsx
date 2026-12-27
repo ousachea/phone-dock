@@ -13,7 +13,7 @@ interface Props {
 
 // rows grouped by where they go on the stand, in build order; labels not listed here go under "Other"
 const GROUPS: [string, string[]][] = [
-  ['Desk', ['Desk top', 'Desk leg frame', 'Desk tie bar', 'Mouse pad (large)', 'Swing arm', 'Laptop arm', 'PS4 under-desk mount', 'Tilting TV wall mount', 'Cable channel (wall)', 'RGB light strip (TV)', 'Cable raceway (desk back)', 'Watch stand (3D printed)', 'USB-C charger (3 ports)', 'USB-C dock', 'Cable tray', 'Cable sleeve (desk leg)', 'Power strip (under the desk)']],
+  ['Desk', ['Desk top', 'Desk leg frame', 'Desk tie bar', 'Mouse pad (whole desk)', 'Swing arm', 'Laptop arm', 'PS4 under-desk mount', 'PC under-desk mount', 'Tilting TV wall mount', 'Cable channel (wall)', 'RGB light strip (TV)', 'Cable raceway (desk back)', 'Watch stand (3D printed)', 'USB-C charger (3 ports)', 'USB-C dock', 'Cable tray', 'Cable sleeve (desk leg)', 'Surge-protected strip (12 sockets)', 'Network switch (5 ports)', 'Controller charger', 'Remote holder', 'Coaster', 'Footrest', 'Chair mat']],
   ['Frame', ['Front frame', 'Back frame', 'Back leg', 'Side frame', 'Flat bar (crossbar / lower rail)', 'Lower tie tube', 'Walnut foot bar', 'Back panel', 'Base shelf', 'Locking caster']],
   ['TV mount', ['Hanger', 'VESA knob screw', 'Hanger lock knob', 'Standard TV wall plate', 'Wall plate bolt', 'Standard TV arm', 'TV arm bolt', 'Mounting rail', 'TV wall plate (store-bought)', 'TV arm (store-bought)']],
   ['Console tray', ['Console tray rail', 'Console tray (walnut)', 'Tray screw', 'Cable channel', 'Channel screw']],
@@ -21,7 +21,7 @@ const GROUPS: [string, string[]][] = [
   ['Add-ons', ['Slot-in shelf', 'Shelf bracket', 'Slot-in hook', 'Power strip (behind the panel)', 'Wood screw 4 × 16 mm', 'LED strip', 'Shelf LED strip', 'Phone stand', 'Tablet stand', 'Phone rack', 'USB-C charger (6 ports)']],
   ['PC', ['PC shelf']],
   ['Device plates', ['Device plate (power strip)', 'Device plate (modem + Wi-Fi)', 'Plate hanging screw']],
-  ['Cable management (not counted)', ['White cable tie', 'Velcro cable strap', 'Ethernet cable', 'HDMI cable', 'Power cable', 'USB cable', 'USB cable (shelf lights)', 'USB-C charging cable', 'USB-C cable (laptop)', 'USB-C video cable (Note 10)', 'AUX cable', 'USB cable (watch charger)']],
+  ['Cable management (not counted)', ['White cable tie', 'Velcro cable strap', 'Ethernet cable', 'HDMI cable', 'Power cable', 'USB cable', 'USB cable (shelf lights)', 'USB-C charging cable', 'USB-C cable (laptop)', 'USB-C video cable (Note 10)', 'AUX cable', 'USB cable (watch charger)', 'USB cable (controller charger)']],
 ]
 
 // different parts that are the same piece of stock: one line, quantities added
