@@ -349,8 +349,8 @@ def d1(layout=""):
     mac_post, mac_head, mac = (-655, (-460, -25), (-450, -60, 20)) if game else (910, (828, 95), (815, 60, -20))
     dell = (-785, 50, 35) if game else (-780, 90, 20)      # turned further in, so the MacBook hides less of it from the chair
     pc = (-1388, -291, -133) if clean else (0, 0, 0)       # shift from its place on the desk; clean hangs it under the left side
-    tx = 590 if clean else 0                               # touch monitor and the Note 10 beside it
-    ipx = -404 if clean else -250
+    tx = 590 if clean else 0                               # touch monitor
+    dock = -404 if clean else -262                         # the phones' charging station
     watch = (-760, -170, 20) if clean else (770, -130, -20)
     pad = (770, -190) if clean else (440, -150) if layout == "gaming" else (470, 34)
     mug = (560, -190) if clean else (-430, -190) if game else (480, -150)
@@ -417,12 +417,12 @@ def d1(layout=""):
         # subwoofer: along the raceway to its left end and down beside the leg
         ("aux_sub", "aux_purple", 2, [((12, 12, 12), (-225, 298, 772)), ((14, 12, 14), (-640, 291, 240))],
          [(-225, 299, 772), (-225, 309, 760), (-225, 309, 664), (-812, 309, 664), (-812, 309, 240), (-640, 309, 240), (-640, 294, 240)]),
-        # iPhone: round its left side, back under the soundbar and into the tray to the charger
-        ("usb_iphone", "power_grey", 1.8, [((10, 11, 7), (-250, -67, 744))],
-         [(-250, -62, 744), (-250, -86, 744), (-304, -86, 744), (-304, 98, 744), (-304, 116, 743), (-304, 317, 743), (-304, 317, 708), (-304, 128, 708), (-365, 128, 708), (-365, 128, 684), (-365, 152, 684)]),
-        # Note 10: one short USB-C lead into the touch monitor's right side
-        ("usb_touch", "charge_green", 1.8, [((10, 11, 7), (250 + tx, -61, 744)), ((14, 12, 8), (187 + tx, 84.6, 828))],
-         [(250 + tx, -56, 744), (250 + tx, -80, 744), (205 + tx, -80, 744), (205 + tx, 84.6, 744), (205 + tx, 84.6, 828), (188 + tx, 84.6, 828)]),
+        # charging station: one mains lead, back under the soundbar and into the tray to the left strip
+        ("power_station", "power_grey", 2.4, [((12, 10, 10), (-304, 80.5, 753)), ((30, 30, 22), (-575, 165, 684))],
+         [(-304, 80, 753), (-304, 100, 753), (-304, 100, 743), (-304, 317, 743), (-304, 317, 708), (-304, 128, 708), (-575, 128, 708), (-575, 128, 684), (-575, 152, 684)]),
+        # Note 10: out of the station's front, between it and the touch monitor, then behind that into its right side
+        ("usb_touch", "charge_green", 1.8, [((7, 16, 11), (dock + 40.5, -80, 766 + 71.8 / 2)), ((14, 12, 8), (187 + tx, 84.6, 828))],
+         [(dock + 40.5, -86, 766 + 71.8 / 2), (dock + 40.5, -100, 766 + 71.8 / 2), (dock + 40.5, -100, 744), (dock + 70, -100, 744), (dock + 70, 98, 744), (tx - 132, 98, 744), (tx - 132, 98, 752), (205 + tx, 98, 752), (205 + tx, 84.6, 762), (205 + tx, 84.6, 828), (188 + tx, 84.6, 828)]),
         ("usb_watch", "power_grey", 1.8, [((9, 14, 7), (780, 285, 770))],
          [(786.4, -131.7, 800), (789.8, -122.3, 790), (789.8, -122.3, 743), (800.4, -93.2, 743), (834, -60, 743), (834, 306, 743), (780, 306, 743), (780, 306, 770), (780, 288, 770)]),
         ("power_homepod", "power_grey", 1.8, [],
@@ -495,8 +495,8 @@ def d1(layout=""):
                          [*rear(-631)[::-1], (-631, 120, 704), (-631, 120, 672), (655, 120, 672), (655, 179, 672), (655, 179, 644), (566, 179, 644)])
         new["power_pc"] = ([((12, 14, 10), port(-608)), ((30, 30, 22), (-520, 165, 684))],
                            [(-608, -3, 625), (-608, 91, 625), (-608, 91, 700), (-608, 126, 700), (-520, 126, 700), (-520, 126, 684), (-520, 152, 684)])
-        new["usb_iphone"] = ([((10, 11, 7), (ipx, -67, 744))],
-                             [(ipx, -62, 744), (ipx, -86, 744), (-350, -86, 744), (-350, 98, 744), (-330, 116, 743), (-330, 317, 743), (-330, 317, 708), (-330, 128, 708), (-355, 128, 708), (-355, 128, 684), (-355, 152, 684)])
+        new["power_station"] = ([((12, 10, 10), (-362, 80.5, 753)), ((30, 30, 22), (-80, 165, 684))],
+                                [(-362, 80, 753), (-362, 104, 753), (-362, 104, 743), (-330, 120, 743), (-330, 317, 743), (-330, 317, 708), (-330, 136, 708), (-80, 136, 708), (-80, 136, 688), (-80, 152, 688)])
         new["power_homepod"] = ([], [(-612, 157, 743), (-632, 157, 743), (-632, 317, 743), (-632, 317, 708), (-632, 135, 708), (-367, 135, 708), (-367, 135, 684), (-367, 152, 684)])
         new["usb_pad"] = ([((9, 14, 7), (352, 205, 645))],   # the PC is at the other end, so it charges from the dock
                           [(770, -158, 746), (770, -140, 743), (770, 317, 743), (770, 317, 690), (770, 208, 690), (352, 208, 690), (352, 208, 648)])
@@ -541,6 +541,20 @@ def d1(layout=""):
     rgb = {"hdmi_orange": (0.90, 0.42, 0.10), "power_grey": (0.74, 0.75, 0.77), "charge_green": (0.13, 0.62, 0.36), "lan_blue": (0.10, 0.35, 0.80), "aux_purple": (0.50, 0.22, 0.72)}
     leads = "".join(f"desk_{n} = tube({wire([(x, y, up(z)) for x, y, z in path], 10)}, r={r})" + "".join(f" | add(box({w}, {d}, {h}, at={(x, y, up(z))}))" for (w, d, h), (x, y, z) in plugs)
                     + f' | mat("{m}", color={rgb[m]}, roughness=0.5)\n' for n, m, r, plugs, path in cables)
+    # the phones on edge in the station, left to right: name, width, length, thickness, corner radius, colour. The Note 10 is nearest the touch monitor
+    phones = [("iphone", 77.6, 163, 8.25, 13, '"titanium", color=(0.62, 0.58, 0.53), metallic=0.6, roughness=0.35'), ("note20", 75.2, 161.6, 8.3, 6, '"note20", color=(0.60, 0.42, 0.34), metallic=0.5, roughness=0.4'),
+              ("pixel", 75.7, 154.7, 8.5, 9, '"pixel", color=(0.75, 0.76, 0.78), metallic=0.3, roughness=0.5'), ("note10", 71.8, 151, 7.9, 6, '"note10", color=(0.55, 0.58, 0.64), metallic=0.6, roughness=0.3')]
+    station, short = "", []
+    for k, (n, w, l, d, r, paint) in enumerate(phones):
+        x = dock - 40.5 + 27 * k
+        put = f"rot(0, 90, 0) | move({x}, {-71.5 + l / 2}, {top + 26 + w / 2})"
+        station += f"""desk_{n} = box({w}, {l}, {d}) | bevel(vertical, {r}, segs=8) | {put} | mat({paint})
+desk_{n}_screen = box({w - 3.2}, {l - 3.2}, 0.6, at=(0, 0, {-d / 2})) | bevel(vertical, {r - 1.5}, segs=8) | {put} | mat("phone_off", color=(0.02, 0.02, 0.03), roughness=0.2)
+"""
+        z = top + 26 + w / 2
+        if n != "note10":   # that one's lead is usb_touch
+            short.append(f"tube({wire([(x, -86, z), (x, -100, z), (x, -100, top + 13), (x, -60, top + 13)], 10)}, r=1.8) | add(box(7, 16, 11, at=({x}, -80, {z}))) | add(box(11, 12, 7, at=({x}, -61.5, {top + 13})))")
+    station += "desk_usb_phones = " + " | add(".join(short[:1] + [q + ")" for q in short[1:]]) + ' | mat("power_grey", color=(0.74, 0.75, 0.77), roughness=0.5)\n'
     screens = ""
     # 27" monitors (61.3 x 36.2 cm), turned towards the chair: a black Redmi 27 NQS on the left, a white MSI Modern MD272UPHW on the right
     for sd, sx, shell in (("l", -1, '"monitor_black", color=(0.07, 0.07, 0.08)'), ("r", 1, '"monitor_white", color=(0.86, 0.86, 0.87)')):
@@ -628,13 +642,9 @@ desk_ps4 = at_ps4(box(275, 290, 20, at=(0, 0, 10)) | add(box(255, 280, 6, at=(0,
 desk_ps4_led = at_ps4(box(120, 0.8, 2, at=(-50, -152.7, 28.5))) | mat("ps4_blue", color=(0.3, 0.55, 1.0), emissive=(0.2, 0.45, 1.0))
 desk_ps4_mount = black(at_ps4(box(284, 25, 2, at=[(0, -80, -1.2), (0, 90, -1.2)]) | add(box(2, 25, 62.2, at=[(-141, -80, 28.9), (141, -80, 28.9), (-141, 90, 28.9), (141, 90, 28.9)])) | add(box(30, 25, 2, at=[(-155, -80, 59), (155, -80, 59), (-155, 90, 59), (155, 90, 59)]))))
 desk_charger = box(42, 30, 22, at=(-355, 165, {top - 56})) | mat("charger_white", color=(0.86, 0.86, 0.87), roughness=0.4)
-# iPhone 16 Pro Max left of the touch monitor and Galaxy Note 10 right of it, lying on the mouse pad
-def lying(w, h, d, r, x, z) = box(w, h, d) | bevel(vertical, r, segs=8) | move(x, 20, {top} + z + d / 2)
-desk_iphone = lying(77.6, 163, 8.25, 13, {ipx}, 0) | mat("titanium", color=(0.62, 0.58, 0.53), metallic=0.6, roughness=0.35)
-desk_iphone_screen = lying(74.4, 159.8, 0.6, 11.5, {ipx}, 7.95) | mat("phone_screen", color=(0.03, 0.05, 0.12), roughness=0.75)
-desk_note10 = lying(71.8, 151, 7.9, 6, {250 + tx}, 0) | mat("note10", color=(0.55, 0.58, 0.64), metallic=0.6, roughness=0.3)
-desk_note10_screen = lying(68.8, 148, 0.6, 5, {250 + tx}, 7.6) | mat("phone_screen", color=(0.03, 0.05, 0.12), roughness=0.75)
-# Huawei Watch GT 4 on the 3-watch podium stand, its charger in the middle cushion
+# stock 4-slot charging station with its charger in the base, left of the touch monitor; the phones' ports and its own face the chair
+desk_phone_station = box(116, 130, 26, at=({dock}, 10, {top + 13})) | bevel(vertical, 10, segs=5) | add(box(3, 110, 46, at=[({dock - 54}, 10, {top + 48}), ({dock - 27}, 10, {top + 48}), ({dock}, 10, {top + 48}), ({dock + 27}, 10, {top + 48}), ({dock + 54}, 10, {top + 48})])) | mat("station_black", color=(0.10, 0.10, 0.11), roughness=0.6)
+{station}# Huawei Watch GT 4 on the 3-watch podium stand, its charger in the middle cushion
 {watch_stand()}
 def at_watch(m) = m | rot(0, 0, {watch[2]}) | move({watch[0]}, {watch[1]}, {top})
 def on_mid(m) = at_watch(_wh_tilt(m{own}, 1, _wh_zh, _wh_tc))
@@ -703,8 +713,7 @@ desk_mug = cyl(40, 92, segs=64, at=({mug[0]}, {mug[1]}, {top + 51})) | cut(cyl(3
 desk_mug_coffee = cyl(36.5, 2, segs=64, at=({mug[0]}, {mug[1]}, {top + 80})) | mat("coffee", color=(0.10, 0.05, 0.03), roughness=0.25)
 desk_coaster = cyl(50, 5, segs=64, at=({mug[0]}, {mug[1]}, {top + 2.5})) | mat("cork", color=(0.52, 0.36, 0.22), roughness=1.0)
 desk_footrest = box(450, 320, 16) | bevel(vertical, 24, segs=6) | rot(12, 0, 0) | move(0, -60, 78) | add(box(400, 20, 44, at=(0, -180, 22))) | add(box(400, 20, 94, at=(0, 60, 47))) | mat("rest_black", color=(0.10, 0.10, 0.11), roughness=0.8)
-desk_floor_mat = box(1200, 900, 2, at=(100, -720, 3.5)) | bevel(vertical, 40, segs=8) | mat("mat_grey", color=(0.55, 0.56, 0.57), roughness=0.35)
-def sit(m) = m | rot(0, 0, 28) | move(150, -700, 4.5)
+def sit(m) = m | rot(0, 0, 28) | move(150, -700, 1.5)
 chair = sit(spoke(18) | add(spoke(90)) | add(spoke(162)) | add(spoke(234)) | add(spoke(306)) | add(cyl(28, 300, segs=32, at=(0, 0, 240))) | add(box(260, 300, 30, at=(0, 0, 402)))
   | add(box(60, 24, 330, at=(0, -262, 540))) | add(box(60, 130, 20, at=(0, -205, 400)))
   | add(box(24, 40, 230, at=[(-268, -20, 520), (268, -20, 520)])) | add(box(120, 40, 14, at=[(-215, -20, 408), (215, -20, 408)])) | add(box(76, 260, 26, at=[(-268, 0, 645), (268, 0, 645)]) | bevel(vertical, 22)))
@@ -713,7 +722,7 @@ chair_seat = sit(box(500, 480, 70, at=(0, 0, 452)) | bevel(vertical, 90, segs=8)
   | mat("chair_fabric", color=(0.24, 0.26, 0.30), roughness=1.0)
 """
     if flip:   # everything but the keyboard, mouse and floor things; the names then follow the side things end up on
-        src = re.sub(r"^((?:desk|monitor)_(?!keyboard|mouse|floor_mat|mat\b)\w+ = .*(?:\n  \|.*)*)", r"\1 | scale(-1, 1, 1)", src, flags=re.M)
+        src = re.sub(r"^((?:desk|monitor)_(?!keyboard|mouse|mat\b)\w+ = .*(?:\n  \|.*)*)", r"\1 | scale(-1, 1, 1)", src, flags=re.M)
         src = re.sub(r"^((?:monitor|monitor_arm|desk_(?:frame|tray|sleeve|hdmi|power|strip))_)([lr])(?=_(?:screen|low|high|head) =| =)", lambda m: m[1] + "rl"["lr".index(m[2])], src, flags=re.M)
     return f"# arms: {json.dumps(joints)}\n" + src
 

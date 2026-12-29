@@ -5,20 +5,28 @@ import * as THREE from 'three'
 import { RoundedBox } from '@react-three/drei'
 import { hash, noise, veneer } from './wood'
 import { hills } from './screens'
+import type { Spot } from './types'
 
 // One 4.2 x 8.4 m room (7 x 14 floor tiles) for the desk and the TV stand (metres, y up), with a bathroom taken out of the end behind the desk. In the room's own frame x runs across it from the
 // middle, z goes into it from the desk's wall. The model being looked at stays at the origin, facing +z: the room moves round it.
 
 const noPick = () => null
-const W = 4.2, H = 3, BATH = [3.2, 2]      // width and height; the bathroom behind the desk's wall, across x along the room
+const W = 4.2, H = 3, BATH = [3.1, 2]      // width and height; the bathroom behind the desk's wall, across x along the room
 const D = 8.4 - BATH[1]                  // from the desk's wall to the window
 const PASS = BATH[0] - W / 2             // x where the bathroom ends and the passage beside it starts
 const BATH_X = (PASS - W / 2) / 2         // the middle of the bathroom, and of the desk's wall
-const DESK_X = BATH_X + 0.2, TV_AT = 1.3   // the desk's middle, a little right of its wall's; the stand's place along the right wall
-export type Spot = 'desk' | 'stand'
-const BED_AT = 2.945   // the bed's middle: one 60 cm tile between the chair's back (1.415) and the bed's side
+const DESK_X = BATH_X + 0.25, TV_AT = 1.3   // the desk's middle, a little right of its wall's; the stand's place along the right wall
+// a house pillar on each side wall, 8.5 in wide and standing out 1.75 in: 5 floor tiles (3 m) from the bathroom wall to its near edge
+const PILLAR = [0.216, 0.0445], PILLAR_AT = 5 * 0.6 + PILLAR[0] / 2
+const BED_AT = PILLAR_AT   // the bed's middle, centred on the pillar
+export const SHELF_GAP = 0.1   // the headboard shelf's middle off the left wall: half its 20 cm. It stands flush, the pillar in its cut-out
+const BED_X = 1 + 0.1 + SHELF_GAP - W / 2   // the bed's middle across the room, its head against the shelf
+const RACK_AT = BED_AT + 1.75   // the clothes rack, against the left wall between the bed and the window
+/** a place in the room; rack2: the second clothes rack, against the right wall and facing the first */
+type Place = Spot | 'rack2'
 /** where a model stands in the room, its origin `gap` off the wall behind it */
-const pose = (spot: Spot, gap: number) => spot === 'desk' ? new THREE.Matrix4().setPosition(DESK_X, 0, gap) : new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(W / 2 - gap, 0, TV_AT)
+const pose = (spot: Place, gap: number) => spot === 'desk' ? new THREE.Matrix4().setPosition(DESK_X, 0, gap)
+  : spot === 'rack' || spot === 'bed' ? new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(gap - W / 2, 0, spot === 'bed' ? BED_AT : RACK_AT) : new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(W / 2 - gap, 0, spot === 'rack2' ? RACK_AT : TV_AT)
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, colour = true) {
   const c = document.createElement('canvas')
@@ -70,7 +78,19 @@ const print = () => canvasTexture(520, 720, g => {
 /** the bathroom's name and size, written on its floor */
 const bathLabel = () => canvasTexture(1024, 640, g => {
   g.fillStyle = '#4a5361'; g.textAlign = 'center'; g.font = '600 92px system-ui, sans-serif'; g.fillText('Bathroom', 512, 320)
-  g.font = '500 56px system-ui, sans-serif'; g.fillText('3.2 × 2 m', 512, 405)
+  g.font = '500 56px system-ui, sans-serif'; g.fillText(`${BATH[0]} × ${BATH[1]} m`, 512, 405)
+})
+
+const RUG = [1.9, 1]
+/** the rug under the desk: a light blue weave with a paler band just inside its edge */
+const rugWeave = () => canvasTexture(1520, 800, g => {
+  const img = g.createImageData(1520, 800)
+  for (let i = 0; i < 1520 * 800; i++) {
+    const x = i % 1520, y = Math.floor(i / 1520), edge = Math.min(x, 1519 - x, y, 799 - y), band = edge > 40 && edge < 56 ? 22 : 0
+    const k = ((x >> 2) + (y >> 2)) % 2 * 9 + (noise(x / 3, y / 3) - 0.5) * 26 + (noise(x / 90, y / 90) - 0.5) * 12 + band
+    img.data.set([158 + k, 190 + k, 216 + k, 255], i * 4)
+  }
+  g.putImageData(img, 0, 0)
 })
 
 const tiled = (t: THREE.Texture, u: number, v: number) => { const c = t.clone(); c.repeat.set(u, v); return c }
@@ -105,21 +125,46 @@ function Door() {
 
 /** the camera when lying in bed, propped up on the pillows and facing the TV stand, for a model `gap` off its wall at `spot` */
 export function bedView(spot: Spot, gap: number) {
-  const m = pose(spot, gap).invert(), pos = new THREE.Vector3(0.38 - W / 2, 0.98, BED_AT)
+  const m = pose(spot, gap).invert(), pos = new THREE.Vector3(BED_X - 0.7, 0.98, BED_AT)
   const target = new THREE.Vector3(W / 2, 0.95, TV_AT).sub(pos).setLength(0.1).add(pos)   // just in front of the eyes: a drag looks around
   return { pos: pos.applyMatrix4(m), target: target.applyMatrix4(m) }
 }
 
-/** A 1.8 x 2 m bed behind the chair, its head against the left wall as seen from the chair; drawn with the head at +x. */
+export const EYES = 1.6   // eye height of someone 170 cm tall
+/** standing on the free floor at the foot of the bed, facing the model */
+export function walkView(spot: Spot, gap: number) {
+  const pos = new THREE.Vector3(1, EYES, 4.9).applyMatrix4(pose(spot, gap).invert())
+  return { pos, target: new THREE.Vector3(0, 1, 0).sub(pos).setLength(0.1).add(pos) }
+}
+/** keeps someone walking (at p, in the model's frame) 20 cm off the walls of the room and of the passage beside the bathroom.
+ *  shortcut: furniture does not stop them, add its outlines here if walking through it bothers anyone */
+export function stayInside(spot: Spot, gap: number, p: THREE.Vector3) {
+  const m = pose(spot, gap), { clamp } = THREE.MathUtils, off = 0.2, near = 0.15   // near: a little less, so rounding never flips a side
+  p.applyMatrix4(m)
+  p.x = clamp(p.x, p.z < near ? PASS + off : off - W / 2, W / 2 - off)
+  p.z = clamp(p.z, p.x > PASS + near ? off - BATH[1] : off, D - off)
+  p.applyMatrix4(m.invert())
+}
+
+/** the same paint and skirting board as the wall it stands on; x: its middle along that wall */
+function Pillar({ x, bump, lift = 0.14 }: { x: number; bump: THREE.Texture; lift?: number }) {
+  const [w, d] = PILLAR, map = useMemo(() => tiled(bump, w, H), [bump, w])
+  return (
+    <group position={[x, 0, d / 2]}>
+      <mesh position={[0, H / 2, 0]} raycast={noPick}><boxGeometry args={[w, H, d]} /><meshStandardMaterial color="#f0e2c2" emissive="#f0e2c2" emissiveIntensity={lift} bumpMap={map} bumpScale={0.5} roughness={0.92} /></mesh>
+      <mesh position={[0, 0.05, 0.0075]} raycast={noPick}><boxGeometry args={[w + 0.03, 0.1, d + 0.015]} /><meshStandardMaterial color="#f7f5f0" roughness={0.6} /></mesh>
+    </group>
+  )
+}
+
+/** A 1.8 x 2 m bed behind the chair, its head towards the left wall as seen from the chair, against the headboard shelf (its own model); drawn with the head at +x. */
 function Bed() {
   const block = (size: [number, number, number], at: [number, number, number], r: number, color: string, tilt = 0) =>
     <RoundedBox args={size} radius={r} smoothness={4} position={at} rotation-z={tilt}><meshStandardMaterial color={color} roughness={0.95} /></RoundedBox>
   return (
-    <group position={[1.08 - W / 2, 0, BED_AT]} rotation-y={Math.PI}>
+    <group position={[BED_X, 0, BED_AT]} rotation-y={Math.PI}>
       {[-0.85, 0.85].flatMap(x => [-0.75, 0.75].map(z => <mesh key={`${x}${z}`} position={[x, 0.05, z]} raycast={noPick}><cylinderGeometry args={[0.025, 0.02, 0.1, 16]} /><meshStandardMaterial color="#3a2f26" roughness={0.6} /></mesh>))}
       {block([2, 0.2, 1.8], [0, 0.19, 0], 0.03, '#a89c8b')}
-      {/* starts above the skirting board, so its back touches the wall */}
-      {block([0.08, 0.9, 1.84], [1.04, 0.55, 0], 0.035, '#a89c8b')}
       {block([1.98, 0.24, 1.78], [0, 0.4, 0], 0.07, '#f4f1ea')}
       {block([1.42, 0.3, 1.86], [-0.3, 0.4, 0], 0.06, '#7f8d9b')}
       {block([0.24, 0.32, 1.865], [0.33, 0.4, 0], 0.06, '#e9e4da')}
@@ -195,15 +240,15 @@ function Cabinet() {
 }
 
 /** flat: the list view, parts laid out on a bare floor.
- *  spot, gap: the model at the origin and how far (m) it stands off its wall. other: the gap of the one in the background (children) */
-export function Room({ flat = false, spot, gap, other, animOn, onBed, children }: { flat?: boolean; spot: Spot; gap: number; other: number; animOn: boolean; onBed: () => void; children?: ReactNode }) {
+ *  spot, gap: the model at the origin and how far (m) it stands off its wall. others: the models in the background */
+export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?: boolean; spot: Spot; gap: number; others: { spot: Place; gap: number; node: ReactNode }[]; animOn: boolean; onBed: () => void }) {
   const room = useRef<THREE.Group>(null), back = useRef<THREE.Group>(null), left = useRef<THREE.Group>(null), right = useRef<THREE.Group>(null), far = useRef<THREE.Group>(null)
   const bed = useRef<THREE.Group>(null), shelf = useRef<THREE.Group>(null), bath = useRef<THREE.Group>(null), passage = useRef<THREE.Group>(null), passEnd = useRef<THREE.Group>(null)
   const ceiling = useRef<THREE.Mesh>(null)
   const now = useRef<{ spot: Spot; gap: number } | null>(null)
   const [floorTex, bareTex] = useMemo(() => { const t = floorTiles(), f = tiled(t, 8.4 / 2.4, W / 2.4); f.offset.y = 2 - W / 2.4; return [f, tiled(t, 9 / 2.4, 9 / 2.4)] }, [])
   const wallTex = useMemo(plaster, [])
-  const art = useMemo(print, []), label = useMemo(bathLabel, [])
+  const art = useMemo(print, []), label = useMemo(bathLabel, []), rug = useMemo(rugWeave, [])
   const camera = useThree(s => s.camera), controls = useThree(s => s.controls) as unknown as OrbitControls | null
   const place = (s: Spot, g: number) => { now.current = { spot: s, gap: g }; pose(s, g).invert().decompose(room.current!.position, room.current!.quaternion, new THREE.Vector3()) }
   // going to the other end of the room: the origin moves there, so carry the camera over and the view stays the same
@@ -228,24 +273,24 @@ export function Room({ flat = false, spot, gap, other, animOn, onBed, children }
     back.current!.visible = z > 0; far.current!.visible = z < D
     left.current!.visible = x > -W / 2; right.current!.visible = x < W / 2
     ceiling.current!.visible = y < H
-    // looking level at the stand: the bed and the chair would be in the way
-    const chair = spot === 'stand' && room.current!.getObjectByName('chair'), over = spot === 'desk' || y > 1.35 || x < -1 && Math.abs(z - BED_AT) < 1   // but not when seen from the bed
+    // looking level at the stand, or at the rack from across the bed: the bed and the chair would be in the way
+    const chair = spot !== 'desk' && room.current!.getObjectByName('chair'), over = spot !== 'bed' && (spot === 'desk' || spot === 'rack' && z > BED_AT + 0.9 || y > 1.35 || x < -1 && Math.abs(z - BED_AT) < 1)   // but not when seen from the bed; the headboard shelf is always shown without it
     if (bed.current) bed.current.visible = over
-    if (chair) chair.visible = over
+    if (chair) chair.visible = over || spot === 'rack' || spot === 'bed'
+    const rack2 = room.current!.getObjectByName('rack2')
+    if (rack2) rack2.visible = x < W / 2 && !(x > W / 2 - 0.6 && Math.abs(z - RACK_AT) < 0.65)   // not from inside it, or through the wall behind it
     if (shelf.current) shelf.current.visible = x > -W / 2 || z > 2   // from outside beside the desk it would hide the desk
     bath.current!.visible = z > 0   // from behind the desk its walls would cover the cables
     passage.current!.visible = x > PASS; passEnd.current!.visible = z > -BATH[1]
   })
-  const away: Spot = spot === 'desk' ? 'stand' : 'desk'
-  const awayAt = useMemo(() => pose(away, other), [away, other])
   return (
     <>
     {flat && <mesh rotation-x={-Math.PI / 2} position={[0, -0.001, 0]} raycast={noPick}>
       <planeGeometry args={[9, 9]} />
       <meshStandardMaterial map={bareTex} roughness={0.16} />
     </mesh>}
-    {/* daylight from the window: behind the desk chair, on the right of the TV stand */}
-    <directionalLight position={spot === 'desk' ? [-1.5, 3, 4] : [4, 3, 2.2]} intensity={1.5} color="#ffe3bd" />
+    {/* daylight from the window: behind the desk chair, on the right of the TV stand, on the left of the rack and the headboard shelf */}
+    <directionalLight position={spot === 'desk' ? [-1.5, 3, 4] : [spot === 'stand' ? 4 : -4, 3, 2.2]} intensity={1.5} color="#ffe3bd" />
     <group ref={room}>
       <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[0, -0.001, D - 4.2]} raycast={noPick}>
         <planeGeometry args={[8.4, W]} />
@@ -260,13 +305,15 @@ export function Room({ flat = false, spot, gap, other, animOn, onBed, children }
         <group position={[BATH_X, 0, 0]}><Wall w={BATH[0]} color="#f0e2c2" bump={wallTex} /></group>
       </group>
       <group ref={left} position={[-W / 2, 0, D / 2]} rotation-y={Math.PI / 2}><Wall w={D} color="#f0e2c2" bump={wallTex} />
-        <group position={[D / 2 - BED_AT, 1.45, 0.02]}>
+        <Pillar x={D / 2 - PILLAR_AT} bump={wallTex} />
+        <group position={[D / 2 - 2.6, 1.45, 0.02]}>{/* beside the pillar */}
           <mesh raycast={noPick}><boxGeometry args={[0.62, 0.82, 0.03]} /><meshStandardMaterial color="#1c1a19" roughness={0.45} /></mesh>
           <mesh position={[0, 0, 0.016]} raycast={noPick}><planeGeometry args={[0.57, 0.77]} /><meshStandardMaterial color="#e8e4da" roughness={0.9} /></mesh>
           <mesh position={[0, 0, 0.018]} raycast={noPick}><planeGeometry args={[0.39, 0.54]} /><meshStandardMaterial map={art} roughness={0.8} /></mesh>
         </group>
       </group>
       <group ref={right} position={[W / 2, 0, D - 4.2]} rotation-y={-Math.PI / 2}><Wall w={8.4} color="#f0e2c2" bump={wallTex} lift={0.34} />
+        <Pillar x={PILLAR_AT - (D - 4.2)} bump={wallTex} lift={0.34} />
       </group>
       <group ref={far} position={[0, 0, D]} rotation-y={Math.PI}>
         <Wall w={W} color="#f0e2c2" bump={wallTex} />
@@ -295,8 +342,10 @@ export function Room({ flat = false, spot, gap, other, animOn, onBed, children }
       <group ref={passEnd} position={[(PASS + W / 2) / 2, 0, -BATH[1]]}><Wall w={W / 2 - PASS} color="#f0e2c2" bump={wallTex} /><Door /></group>
       {gap < 1 && <><group ref={bed}
         onPointerMove={e => { if (bed.current!.visible) { e.stopPropagation(); document.body.style.cursor = 'pointer' } }} onPointerOut={() => { document.body.style.cursor = '' }}
-        onClick={e => { if (bed.current!.visible) { e.stopPropagation(); if (e.delta <= 5) onBed() } }}><Bed /></group><group ref={shelf} name="bookshelf"><Bookshelf /><Cabinet /></group></>   /* out of the way while something is taken apart */}
-      <group matrix={awayAt} matrixAutoUpdate={false}>{children}</group>
+        onClick={e => { if (bed.current!.visible) { e.stopPropagation(); if (e.delta <= 5) onBed() } }}><Bed /></group><group ref={shelf} name="bookshelf"><Bookshelf /><Cabinet /></group>
+        {/* drawn flat; its back edge meets the skirting board */}
+        <mesh name="rug" rotation-x={-Math.PI / 2} position={[DESK_X, 0.001, 0.02 + RUG[1] / 2]} raycast={noPick}><planeGeometry args={RUG as [number, number]} /><meshStandardMaterial map={rug} roughness={1} /></mesh></>   /* out of the way while something is taken apart */}
+      {others.map(o => <group key={o.spot} name={o.spot} matrix={pose(o.spot, o.gap)} matrixAutoUpdate={false}>{o.node}</group>)}
     </group>
     </>
   )

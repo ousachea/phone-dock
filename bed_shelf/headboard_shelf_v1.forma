@@ -1,0 +1,60 @@
+units("mm")
+# Headboard shelf v1: one welded steel frame and one walnut board, like the clothes rack. Stands at the head of the bed, flush with the wall.
+# X = width, Y = depth (front, the mattress side, is -Y; the wall is at Y = 100), Z = up.
+W = 1800
+D = 200
+H = 520
+T = 18
+PW = 266         # notch for the 216 x 44.5 house pillar: a 25 cable slot each side of it, 2.5 of play in front
+PY = D / 2 - 47
+def steel(m) = m | mat("frame_paint", color=(0.035, 0.035, 0.04), metallic=0.3, roughness=0.6)
+def walnut(m) = m | mat("walnut", color=(0.36, 0.22, 0.14), roughness=0.55)
+# 20 x 20 x 1.5 legs, 20 x 40 x 1.5 bars. The back bar passes in front of the pillar, the back legs in front of the skirting board.
+_x = W / 2 - 10
+_leg = box(20, 20, H - T - 4, at=(0, 0, (H - T + 4) / 2))
+_top = box(2 * _x - 20, 20, 40, at=(0, 0, H - T - 20))
+_ends = box(20, 140, 40, at=[(-_x, -10, H - T - 20), (_x, -10, H - T - 20)])
+ledge_frame = steel(_leg | move(-_x, -90, 0) | add(_leg, at=[(_x, -90, 0), (-_x, 70, 0), (_x, 70, 0)]) | add(_ends) | add(_top, at=[(0, -90, 0), (0, 40, 0)]))
+ledge_top = walnut(box(W, D, T, at=(0, 0, H - T / 2)) | cut(box(PW, 100, 100, at=(0, PY + 50, H))))
+ledge_feet = box(20, 20, 4, at=[(-_x, -90, 2), (_x, -90, 2), (-_x, 70, 2), (_x, 70, 2)]) | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.9)
+# 4 x 50 wood screws up through the bars into the top
+def screw(l) = cyl(4, 2, segs=20, at=(0, 0, -1)) | add(cyl(1.8, l, segs=12, at=(0, 0, l / 2 - 0.5)))
+def zinc(m) = m | mat("zinc", color=(0.72, 0.73, 0.75), metallic=0.8, roughness=0.35)
+ledge_screws_top = zinc(screw(50) | move(-720, -90, H - T - 40) | add(screw(50), at=[(0, -90, H - T - 40), (720, -90, H - T - 40), (-720, 40, H - T - 40), (0, 40, H - T - 40), (720, 40, H - T - 40)]))
+
+# --- bought things ---
+def plastic(m) = m | mat("black_plastic", color=(0.06, 0.06, 0.065), roughness=0.6)
+# the strip's own cord: under the back bar, then down a stock cover in the corner beside the pillar
+ledge_cord = plastic(tube([(238, -25, H - 36), (256, -23, H - 40), (268, -8, H - 54), (270, 14, H - 66), (262, 44, H - 70), (236, 66, H - 71), (190, 78, H - 73), (146, 86, H - 77), (126, 90, H - 84), (119, 91, H - 96), (119, 91, H - 120)], r=3))
+ledge_raceway = box(20, 16, 325, at=(119, 91.5, 267.5)) | mat("white_plastic", color=(0.88, 0.88, 0.87), roughness=0.5)
+# the power strip hides between the two top bars
+ledge_strip = box(480, 50, 35, at=(0, -25, H - T - 17.5)) | mat("white_plastic", color=(0.88, 0.88, 0.87), roughness=0.5)
+_stand = box(74, 84, 8, at=(0, 0, H + 4)) | add(box(60, 8, 110, rot=(-20, 0, 0), at=(0, 14, H + 58)))
+ledge_charger = plastic(_stand | move(-185, -10, 0) | add(_stand, at=[(185, -10, 0)]))
+_phone = box(76, 8, 160, rot=(-20, 0, 0), at=(0, 12, H + 91))
+ledge_phones = _phone | move(-185, -14, 0) | add(_phone, at=[(185, -14, 0)]) | mat("phone_glass", color=(0.02, 0.025, 0.035), metallic=0.2, roughness=0.12)
+# from the back of the stand straight into the slot beside the pillar, under the back bar and up to the strip
+def lead(s) = tube([(s * 172, 30, H + 4), (s * 166, 48, H + 4), (s * 152, 64, H + 4), (s * 136, 72, H + 4), (s * 126, 75, H + 1), (s * 121, 76, H - 8), (s * 121, 76, H - 48), (s * 121, 72, H - 60), (s * 121, 62, H - 67), (s * 121, 48, H - 68), (s * 121, 8, H - 67), (s * 121, -10, H - 64), (s * 121, -20, H - 58), (s * 121, -25, H - 50)], r=2)
+ledge_leads = plastic(lead(-1) | add(lead(1)))
+_tray = box(230, 150, 30, at=(0, -10, H + 15)) | cut(box(222, 142, 40, at=(0, -10, H + 24)))
+ledge_tray = _tray | move(-560, 0, 0) | add(_tray, at=[(560, 0, 0)]) | mat("grey_felt", color=(0.33, 0.35, 0.38), roughness=0.95)
+
+# --- upper deck, for stuffed toys: its own short frame, bolted through the lower deck. ---
+UP = 858         # top of the upper deck: 300 free above the lower one
+AY = 38          # back of its pillar notch: 17.5 in front of the pillar, room for the arm's clamp
+_uz = UP - T
+_uleg = box(20, 20, _uz - H, at=(0, 0, (_uz + H) / 2))
+_cross = box(20, 140, 20)
+_ubar = box(2 * _x - 20, 20, 20, at=(0, 0, _uz - 10))
+ledge_upper_frame = steel(_uleg | move(-_x, -90, 0) | add(_uleg, at=[(_x, -90, 0), (-_x, 70, 0), (_x, 70, 0)]) | add(_cross, at=[(-_x, -10, H + 10), (_x, -10, H + 10), (-_x, -10, _uz - 10), (_x, -10, _uz - 10)]) | add(_ubar, at=[(0, -90, 0), (0, 25, 0)]))
+ledge_upper_board = walnut(box(2 * _x + 20, D, T, at=(0, 0, UP - T / 2)) | cut(box(220, 100, 100, at=(0, AY + 50, UP))))
+ledge_screws_upper = zinc(screw(30) | move(-720, -90, _uz - 20) | add(screw(30), at=[(0, -90, _uz - 20), (720, -90, _uz - 20), (-720, 25, _uz - 20), (0, 25, _uz - 20), (720, 25, _uz - 20)]))
+_bear = sphere(68, at=(0, 0, 66)) | add(sphere(50, at=(0, -4, 164))) | add(sphere(17), at=[(-36, 0, 205), (36, 0, 205)]) | add(sphere(20, at=(0, -46, 155))) | add(sphere(25), at=[(-62, -28, 88), (62, -28, 88), (-42, -62, 26), (42, -62, 26)])
+def fur(m, r, g, b) = m | mat("fur", color=(r, g, b), roughness=1.0)
+ledge_toys_brown = fur(_bear | move(-620, 5, UP) | add(_bear, at=[(420, 5, UP)]), 0.55, 0.36, 0.22)
+ledge_toys_cream = fur(_bear | move(-400, 5, UP) | add(_bear, at=[(640, 5, UP)]), 0.9, 0.84, 0.74)
+ledge_toys_pink = fur(_bear | scale(0.8, 0.8, 0.8) | move(-190, 5, UP) | add(_bear | scale(0.8, 0.8, 0.8), at=[(210, 5, UP)]), 0.9, 0.62, 0.66)
+# a stock clamp-on tablet arm in the pillar's notch: its clamp reaches round the back bar and presses on the board in front of it
+ledge_arm = plastic(box(60, 58, 10, at=(0, AY - 19, UP + 5)) | add(box(60, 10, 82, at=(0, AY + 5, UP - 31))) | add(box(40, 62, 8, at=(0, AY - 21, UP - 68))) | add(cyl(5, 48, at=(0, AY - 38, UP - 43))) | add(cyl(14, 4, at=(0, AY - 38, UP - 20)))
+  | add(cyl(13, 170, at=(0, AY - 25, UP + 90))) | add(tube([(0, AY - 25, UP + 165), (-120, -260, UP + 185), (-330, -400, UP + 130)], r=9)) | add(cyl(18, 34, at=(-120, -260, UP + 185))) | add(sphere(17, at=(-330, -400, UP + 130))))
+ledge_tablet = box(250, 8, 178, rot=(-15, 0, 0), at=(-330, -423, UP + 130)) | mat("phone_glass", color=(0.02, 0.025, 0.035), metallic=0.2, roughness=0.12)

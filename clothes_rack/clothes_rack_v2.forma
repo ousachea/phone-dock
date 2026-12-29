@@ -1,0 +1,156 @@
+units("mm")
+# Rolling clothes rack v2: matte black 20x20x1.5 tube and walnut, 800 wide. X = width, Y = depth (front is -Y), Z = up.
+# Two welded sides, four bars and two boards. The screws sit inside the tubes behind black hole plugs, so none show.
+# Part names start with rack_: the room viewer's labels and take-apart use them (tv_stand/make_preview.py).
+W = 800
+D = 500
+T = 20
+ID = 17
+CAP = 2
+PL = 3
+BD = 18
+CZ = 52
+UX = W / 2 - T / 2
+BAR = W - 2 * T
+# rail heights for a 170 cm tall user: about eye level, and at hand height
+RAILZ = 1610
+LOWZ = 780
+TOPZ = 1645
+BY = 225
+FZ = CZ + T / 2
+SH = CZ + T
+TD = 240
+
+def steel(m) = m | mat("frame_paint", color=(0.07, 0.07, 0.075), metallic=0.3, roughness=0.62)
+def walnut(m) = m | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
+def zinc(m) = m | mat("zinc", color=(0.7, 0.72, 0.75), metallic=0.9, roughness=0.3)
+
+# right side, one welded piece: foot, post and the arm under the top shelf
+_in = cyl(4.5, 6, axis=x, segs=48, at=(-9, 0, 0))
+_out = cyl(7, 6, axis=x, segs=48, at=(9, 0, 0))
+_foot = box(T, D - 2 * CAP, T, z0=CZ) | cut(box(ID, D + 10, ID, at=(0, 0, FZ)))
+  | cut(_in, at=[(0, -BY, FZ), (0, BY, FZ)]) | cut(_out, at=[(0, -BY, FZ), (0, BY, FZ)])
+_post = box(T, T, TOPZ - SH + 2, z0=SH - 1) | cut(box(ID, ID, TOPZ, at=(0, 0, TOPZ / 2 + 100)))
+  | cut(_in, at=[(0, 0, RAILZ), (0, 0, LOWZ)]) | cut(_out, at=[(0, 0, RAILZ), (0, 0, LOWZ)])
+_arm = box(T, TD - 2 * CAP, T, z0=TOPZ) | cut(box(ID, TD + 10, ID, at=(0, 0, TOPZ + T / 2))) | cut(cyl(2.25, 60, segs=24), at=[(0, -80, TOPZ), (0, 80, TOPZ)])
+_side = _foot | add(_post) | add(_arm)
+# the right post also has rivet nut holes in its inner wall, for the drawer box and the shoe rails
+rack_side_r = steel(_foot | add(_post | cut(cyl(3.5, 6, axis=x, segs=32), at=[(-9, 0, 650), (-9, 0, 735), (-9, 0, 128), (-9, 0, 288), (-9, 0, 448)])) | add(_arm) | move(UX, 0, 0))
+rack_side_l = steel(_side | rot(0, 0, 180) | move(-UX, 0, 0))
+
+# bar: tube closed by 3 mm end plates (drilled 9 mm), M8 nut welded behind each plate
+_nut = cyl(7.5, 6.7, segs=6, axis=x) | cut(cyl(4.2, 20, axis=x))
+_bar = box(BAR, T, T) | cut(box(BAR - 2 * PL, ID, ID)) | cut(cyl(4.5, 60, axis=x, segs=48), at=[(-BAR / 2, 0, 0), (BAR / 2, 0, 0)]) | add(_nut, at=[(BAR / 2 - PL - 3.15, 0, 0), (-BAR / 2 + PL + 3.15, 0, 0)])
+rack_rail_top = steel(_bar | move(0, 0, RAILZ))
+rack_rail_low = steel(_bar | cut(cyl(2.25, 60, segs=24), at=[(160, 0, 0), (330, 0, 0)]) | move(0, 0, LOWZ))
+CX = 335
+_base = _bar | cut(cyl(4.5, 60, segs=48), at=[(-CX, 0, 0), (CX, 0, 0)]) | cut(cyl(2.25, 60, segs=24), at=[(-200, 0, 0), (200, 0, 0)])
+rack_base_front = steel(_base | move(0, -BY, FZ))
+rack_base_back = steel(_base | move(0, BY, FZ))
+
+# boards, 18 mm. The bottom one is notched round the posts and has pockets underneath for the caster nuts
+rack_shelf_bottom = walnut(box(W, D, BD, z0=SH) | bevel(vertical, 12, segs=4) | cut(box(21.5, 21.5, 60), at=[(-UX, 0, SH), (UX, 0, SH)])
+  | cut(cyl(11, 22, segs=32), at=[(-CX, -BY, SH), (CX, -BY, SH), (-CX, BY, SH), (CX, BY, SH)])
+  | cut(cyl(4.5, 60, segs=48, at=(120, 0, SH))) | cut(cyl(7, 16, segs=48, at=(120, 0, SH))))
+rack_shelf_top = walnut(box(W, 260, BD, z0=TOPZ + T) | bevel(vertical, 12, segs=4))
+
+# shoe rails under the drawer: three identical slanted frames, one pair each, toes to the front and the heel behind the back bar.
+# They hang between the right post and a short extra post. 20 x 3 flat bar with two 10 mm round bars, 12 degrees
+SPX = 120
+TIERS = 160
+_sp = box(T, T, 524, z0=93) | cut(box(ID, ID, 600, at=(0, 0, 355))) | cut(cyl(3.5, 6, axis=x, segs=32), at=[(9, 0, 128), (9, 0, 128 + TIERS), (9, 0, 128 + 2 * TIERS)])
+_spb = box(T, T, 4, z0=90) | cut(cyl(4.5, 20, segs=48, at=(0, 0, 90))) | add(cyl(7.5, 6.7, segs=6, at=(0, 0, 96.5)) | cut(cyl(4.2, 40, at=(0, 0, 96))))
+_spt = box(T, 60, 3, z0=617) | cut(cyl(2.25, 20, segs=24), at=[(0, -20, 618), (0, 20, 618)])
+rack_shoe_post = steel(_sp | add(_spb) | add(_spt) | move(SPX, 0, 0))
+_flat = box(3, 170, 20, at=(0, -10, 0)) | cut(cyl(2.75, 20, axis=x, segs=24))
+_rail = _flat | move(131.5, 0, 0) | add(_flat | move(378.5, 0, 0)) | add(cyl(5, 246, axis=x, segs=32), at=[(255, -82, 0), (255, 58, 0)]) | rot(12, 0, 0)
+rack_shoe_rail_1 = steel(_rail | move(0, 0, 128))
+rack_shoe_rail_2 = steel(_rail | move(0, 0, 128 + TIERS))
+rack_shoe_rail_3 = steel(_rail | move(0, 0, 128 + 2 * TIERS))
+
+# underwear drawer, 12 mm walnut: a box hung under the low rail and screwed to the right post, and a drawer that slides in it
+rack_drawer_box = walnut(box(270, 340, 150, at=(245, 0, 695)) | cut(box(246, 340, 126, at=(245, -12, 695)))
+  | cut(cyl(2.75, 40, axis=x, segs=24), at=[(375, 0, 650), (375, 0, 735)]) | cut(cyl(5, 10, axis=x, segs=32), at=[(368, 0, 650), (368, 0, 735)])
+  | cut(cyl(32, 60, axis=y, segs=64), at=(245, -175, 772)))
+rack_drawer = walnut(box(243, 320.5, 120, at=(245, -10.25, 693)) | cut(box(219, 296, 120, at=(245, -10, 705)))
+  | add(box(270, 12.5, 150, at=(245, -176.25, 695))) | cut(cyl(32, 40, axis=y, segs=64), at=(245, -180, 772)))
+
+# printed cap, the same one on all eight open tube ends
+_cap = box(T, CAP, T, at=(0, -CAP / 2, 0)) | add(box(16.6, 13, 16.6), at=(0, -CAP - 6, 0))
+_fcap = _cap | move(0, D / 2, FZ)
+_tcap = _cap | move(0, TD / 2, TOPZ + T / 2)
+rack_cap_back_l = steel(_fcap | move(-UX, 0, 0))
+rack_cap_back_r = steel(_fcap | move(UX, 0, 0))
+rack_cap_front_l = steel(_fcap | rot(0, 0, 180) | move(-UX, 0, 0))
+rack_cap_front_r = steel(_fcap | rot(0, 0, 180) | move(UX, 0, 0))
+rack_cap_top_back_l = steel(_tcap | move(-UX, 0, 0))
+rack_cap_top_back_r = steel(_tcap | move(UX, 0, 0))
+rack_cap_top_front_l = steel(_tcap | rot(0, 0, 180) | move(-UX, 0, 0))
+rack_cap_top_front_r = steel(_tcap | rot(0, 0, 180) | move(UX, 0, 0))
+
+# stock 14 mm hole plugs over the screws
+_plug = cyl(8, 1.2, axis=x, segs=32, at=(W / 2 + 0.6, 0, 0)) | add(cyl(6.9, 4, axis=x, segs=32, at=(W / 2 - 1.5, 0, 0)))
+_plugs = _plug | move(0, 0, RAILZ) | add(_plug | move(0, 0, LOWZ)) | add(_plug | move(0, BY, FZ)) | add(_plug | move(0, -BY, FZ))
+rack_plugs_r = steel(_plugs)
+rack_plugs_l = steel(_plugs | rot(0, 0, 180))
+
+# stock 40 mm swivel caster, 52 mm high, M8 x 30 stem up through the base bar, set in from the edges
+_caster = cyl(4, 31, at=(0, 0, CZ + 14.5)) | add(cyl(11, 5, at=(0, 0, CZ - 2.5))) | add(box(24, 34, 5, at=(0, 6, CZ - 7)))
+  | add(box(2.5, 22, 32, at=(10.75, 11, 32))) | add(box(2.5, 22, 32, at=(-10.75, 11, 32))) | add(cyl(3, 24, axis=x, at=(0, 18, 20))) | add(cyl(20, 15, axis=x, segs=48, at=(0, 18, 20)))
+def rubber(m) = m | mat("caster", color=(0.08, 0.08, 0.085), metallic=0.1, roughness=0.7)
+caster_front_l = rubber(_caster | move(-CX, -BY, 0))
+caster_front_r = rubber(_caster | move(CX, -BY, 0))
+caster_back_l = rubber(_caster | rot(0, 0, 180) | move(-CX, BY, 0))
+caster_back_r = rubber(_caster | rot(0, 0, 180) | move(CX, BY, 0))
+_nyloc = cyl(8, 1.6, at=(0, 0, SH + 0.8)) | add(cyl(7.5, 7.5, segs=6, at=(0, 0, SH + 5.2))) | cut(cyl(4.2, 40, at=(0, 0, SH)))
+_nuts = _nyloc | move(-CX, 0, 0) | add(_nyloc | move(CX, 0, 0))
+rack_nuts_front = zinc(_nuts | move(0, -BY, 0))
+rack_nuts_back = zinc(_nuts | move(0, BY, 0))
+
+# stock single coat hooks, two on the outside of each post
+_hook1 = box(3, 16, 60, at=(W / 2 + 1.5, 0, 0)) | add(tube([(W / 2 + 2, 0, 4), (W / 2 + 26, 0, -6), (W / 2 + 40, 0, 4), (W / 2 + 44, 0, 20)], r=4)) | add(sphere(6) | move(W / 2 + 44, 0, 22))
+rack_hook_upper_r = steel(_hook1 | move(0, 0, 1450))
+rack_hook_lower_r = steel(_hook1 | move(0, 0, 1250))
+rack_hook_upper_l = steel(_hook1 | rot(0, 0, 180) | move(0, 0, 1450))
+rack_hook_lower_l = steel(_hook1 | rot(0, 0, 180) | move(0, 0, 1250))
+
+# 4 x 35 wood screws, up through the steel into the boards
+_ws = cyl(4, 2.5, at=(0, 0, -1.25)) | add(cyl(1.9, 35, at=(0, 0, 16.5)))
+_w2 = _ws | move(-200, 0, CZ) | add(_ws | move(200, 0, CZ))
+rack_screws_bottom = zinc(_w2 | move(0, -BY, 0) | add(_w2 | move(0, BY, 0)))
+_w3 = _ws | move(0, -80, TOPZ) | add(_ws | move(0, 80, TOPZ))
+rack_screws_top = zinc(_w3 | move(-UX, 0, 0) | add(_w3 | move(UX, 0, 0)))
+
+_w12 = cyl(4, 2.5, at=(0, 0, -1.25)) | add(cyl(1.9, 12, at=(0, 0, 5.5)))
+rack_post_screws = zinc(_w12 | move(120, -20, 617) | add(_w12 | move(120, 20, 617)))
+_w30 = cyl(4, 2.5, at=(0, 0, 1.25)) | add(cyl(1.9, 30, at=(0, 0, -14.5)))
+rack_drawer_screws = zinc(_w30 | move(160, 0, LOWZ + 10) | add(_w30 | move(330, 0, LOWZ + 10)))
+
+# mock clothes, to show the fit: 20 shirts every 36 mm, 10 pairs of trousers every 46 mm, 20 underwear in two rows, 3 pairs of shoes
+def cloth(m, r, g, b) = m | mat("cloth", color=(r, g, b), roughness=0.95)
+def sx(i) = (i - 9.5) * 36
+def tx(i) = (i - 4.5) * 46 - 140
+_shirt = extrude2d([(-58, -66), (-30, -58), (30, -58), (58, -66), (130, -80), (178, -98), (200, -130), (246, -300), (206, -314), (192, -235), (203, -790), (-203, -790), (-192, -235), (-206, -314), (-246, -300), (-200, -130), (-178, -98), (-130, -80)], -9, 9) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, RAILZ)
+_trousers = extrude2d([(-122, -94), (122, -94), (132, -610), (-132, -610)], -13, 13) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, LOWZ)
+_hook = tube([(0, 0, -68), (0, 0, -36), (0, 6.74, -28.03), (0, 14.42, -23.65), (0, 19.73, -16.58), (0, 21.79, -7.98), (0, 20.27, 0.73), (0, 15.41, 8.11), (0, 8.03, 12.97), (0, -0.68, 14.49), (0, -9.28, 12.43), (0, -16.35, 7.12), (0, -20.73, -0.56)], r=1.8)
+_frame = _hook | add(tube([(0, -195, -95), (0, 0, -64), (0, 195, -95)], r=1.8)) | add(tube([(0, -196, -96), (0, 196, -96)], r=1.8))
+_shoe = extrude2d([(-245, 0), (45, 0), (45, 22), (15, 48), (-60, 58), (-140, 72), (-170, 98), (-245, 104)], -60, 60) | rot(90, 0, 0) | rot(0, 0, 90)
+  | intersect(extrude2d([(-14, -245), (14, -245), (27, -238), (33, -222), (34, -190), (31, -140), (37, -80), (44, -40), (43, 0), (33, 28), (15, 43), (-10, 44), (-28, 32), (-39, 5), (-42, -40), (-37, -80), (-31, -140), (-34, -190), (-33, -222), (-27, -238)], -5, 200))
+  | move(0, 100, 0) | rot(0, 0, 180)
+_pair = _shoe | move(-52, 0, 0) | add(_shoe | move(52, 0, 0)) | rot(12, 0, 0) | move(255, 0, 133.2)
+rack_shirts = cloth(_shirt | move(sx(0), 0, 0) | add(_shirt | move(sx(1), 0, 0)) | add(_shirt | move(sx(2), 0, 0)) | add(_shirt | move(sx(3), 0, 0)) | add(_shirt | move(sx(4), 0, 0)) | add(_shirt | move(sx(5), 0, 0)) | add(_shirt | move(sx(6), 0, 0)) | add(_shirt | move(sx(7), 0, 0)), 0.93, 0.92, 0.89)
+rack_shirts_blue = cloth(_shirt | move(sx(8), 0, 0) | add(_shirt | move(sx(9), 0, 0)) | add(_shirt | move(sx(10), 0, 0)) | add(_shirt | move(sx(11), 0, 0)) | add(_shirt | move(sx(12), 0, 0)), 0.62, 0.71, 0.8)
+rack_shirts_grey = cloth(_shirt | move(sx(13), 0, 0) | add(_shirt | move(sx(14), 0, 0)) | add(_shirt | move(sx(15), 0, 0)) | add(_shirt | move(sx(16), 0, 0)), 0.5, 0.51, 0.53)
+rack_shirts_navy = cloth(_shirt | move(sx(17), 0, 0) | add(_shirt | move(sx(18), 0, 0)) | add(_shirt | move(sx(19), 0, 0)), 0.13, 0.17, 0.27)
+rack_trousers = cloth(_trousers | move(tx(0), 0, 0) | add(_trousers | move(tx(1), 0, 0)) | add(_trousers | move(tx(2), 0, 0)), 0.66, 0.57, 0.44)
+rack_trousers_navy = cloth(_trousers | move(tx(3), 0, 0) | add(_trousers | move(tx(4), 0, 0)) | add(_trousers | move(tx(5), 0, 0)), 0.16, 0.21, 0.33)
+rack_trousers_black = cloth(_trousers | move(tx(6), 0, 0) | add(_trousers | move(tx(7), 0, 0)) | add(_trousers | move(tx(8), 0, 0)) | add(_trousers | move(tx(9), 0, 0)), 0.1, 0.1, 0.11)
+rack_shirts_hangers = steel(_hook | move(sx(0), 0, 0) | add(_hook | move(sx(1), 0, 0)) | add(_hook | move(sx(2), 0, 0)) | add(_hook | move(sx(3), 0, 0)) | add(_hook | move(sx(4), 0, 0)) | add(_hook | move(sx(5), 0, 0)) | add(_hook | move(sx(6), 0, 0)) | add(_hook | move(sx(7), 0, 0)) | add(_hook | move(sx(8), 0, 0)) | add(_hook | move(sx(9), 0, 0)) | add(_hook | move(sx(10), 0, 0)) | add(_hook | move(sx(11), 0, 0)) | add(_hook | move(sx(12), 0, 0)) | add(_hook | move(sx(13), 0, 0)) | add(_hook | move(sx(14), 0, 0)) | add(_hook | move(sx(15), 0, 0)) | add(_hook | move(sx(16), 0, 0)) | add(_hook | move(sx(17), 0, 0)) | add(_hook | move(sx(18), 0, 0)) | add(_hook | move(sx(19), 0, 0)) | move(0, 0, RAILZ))
+rack_trousers_hangers = steel(_frame | move(tx(0), 0, 0) | add(_frame | move(tx(1), 0, 0)) | add(_frame | move(tx(2), 0, 0)) | add(_frame | move(tx(3), 0, 0)) | add(_frame | move(tx(4), 0, 0)) | add(_frame | move(tx(5), 0, 0)) | add(_frame | move(tx(6), 0, 0)) | add(_frame | move(tx(7), 0, 0)) | add(_frame | move(tx(8), 0, 0)) | add(_frame | move(tx(9), 0, 0)) | move(0, 0, LOWZ))
+rack_shoes = cloth(_pair | move(0, 0, 0), 0.9, 0.89, 0.86)
+rack_shoes_brown = cloth(_pair | move(0, 0, TIERS), 0.36, 0.22, 0.14)
+rack_shoes_black = cloth(_pair | move(0, 0, 2 * TIERS), 0.1, 0.1, 0.11)
+_brief = box(102, 26, 85, z0=645) | bevel(top_rim, 6, segs=2)
+rack_underwear = cloth(_brief | move(192, -143.2, 0) | add(_brief | move(192, -113.6, 0)) | add(_brief | move(192, -84.0, 0)) | add(_brief | move(192, -54.4, 0)) | add(_brief | move(192, -24.8, 0)) | add(_brief | move(192, 4.8, 0)) | add(_brief | move(192, 34.4, 0)) | add(_brief | move(192, 64.0, 0)) | add(_brief | move(192, 93.6, 0)) | add(_brief | move(192, 123.2, 0)), 0.92, 0.92, 0.9)
+rack_underwear_grey = cloth(_brief | move(298, -143.2, 0) | add(_brief | move(298, -113.6, 0)) | add(_brief | move(298, -84.0, 0)) | add(_brief | move(298, -54.4, 0)) | add(_brief | move(298, -24.8, 0)), 0.45, 0.46, 0.49)
+rack_underwear_black = cloth(_brief | move(298, 4.8, 0) | add(_brief | move(298, 34.4, 0)) | add(_brief | move(298, 64.0, 0)) | add(_brief | move(298, 93.6, 0)) | add(_brief | move(298, 123.2, 0)), 0.12, 0.12, 0.14)

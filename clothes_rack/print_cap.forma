@@ -1,0 +1,3 @@
+units("mm")
+# Print 8 for v2 (6 for v1), flat face down, no supports. PETG or PLA.
+cap = box(20, 20, 2, z0=0) | add(box(16.6, 16.6, 13, z0=1))

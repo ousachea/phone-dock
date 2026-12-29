@@ -63,17 +63,26 @@ export interface Hover { info: PartInfo; x: number; y: number; angle?: number; p
 
 /** the desk room's model; every other one belongs to the TV room */
 export const DESK = 'd1'
+/** the clothes rack's model */
+export const RACK = 'rack'
+/** the storage box behind the head of the bed */
+export const BED = 'bed'
+/** the places in the room, each with its own tab */
+export type Spot = 'desk' | 'stand' | 'rack' | 'bed'
+export const spotOf = (ver: string): Spot => ver === DESK ? 'desk' : ver === RACK ? 'rack' : ver === BED ? 'bed' : 'stand'
 /** the desk's layouts: each is its own model (d1-gaming), with its own cable runs */
 export const LAYOUTS = [['', 'Today', 'The desk as it stands now'], ['mirror', 'Mirrored', 'Left and right swapped'], ['clean', 'Clean', 'PC under the desk, small things at the edges'],
   ['gaming', 'Gaming', 'One monitor straight ahead, the other turned beside it, controller in front'], ['work', 'Work', 'Middle monitor, MacBook and Dell in one row, second monitor on the left']] as const
 export type Layout = typeof LAYOUTS[number][0]
 /** the models that take a board finish */
-export const WOODED: readonly string[] = ['v25', DESK]
-/** the current stand styles (and the desk), shown first in the menu */
+export const WOODED: readonly string[] = ['v25', DESK, RACK, BED]
+/** the current stand styles, shown first in the menu, and the desk, the rack and the headboard shelf, which have their own tabs */
 export const STYLES: Record<string, [short: string, full: string]> = {
   v22: ['Stainless', 'Stainless rolling stand'], v23: ['Cabinet', 'A-frame with cabinet'], v24: ['Pegboard', 'A-frame with pegboard'],
   v25: ['Wall', 'Wall stand with add-ons'],
   [DESK]: ['Desk', 'Desk setup'],
+  [RACK]: ['Rack', 'Clothes rack'],
+  [BED]: ['Headboard', 'Headboard shelf'],
 }
 export const VERSIONS = ['v22', 'v23', 'v24', 'v25', 'v21', 'v20', 'v19', 'v18', 'v17', 'v16', 'v15', 'v14', 'v13', 'v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5'] as const
 

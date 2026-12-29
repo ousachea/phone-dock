@@ -12,9 +12,10 @@ import { PartsList } from './PartsList'
 import { lineup, toViewer } from './hardware'
 import { cm, toCm } from './units'
 import { Icon } from './Icon'
-import { Room, bedView } from './Room'
+import { Room, bedView, walkView, SHELF_GAP } from './Room'
+import { Walk, WalkPad } from './Walk'
 import { Painter, useSharpness } from './Painter'
-import { VERSIONS, STYLES, DESK, LAYOUTS, type Layout, WOODED, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
+import { VERSIONS, STYLES, DESK, RACK, BED, spotOf, type Spot, LAYOUTS, type Layout, WOODED, verFromHash, type Focus, type Hover, type ModelData, type PartInfo, type PartRow, type Stress } from './types'
 
 /** Metal needs something to reflect, or it renders near-black. Built locally, so no HDR download. */
 function RoomEnv({ level }: { level: number }) {
@@ -45,7 +46,12 @@ function initialAnim() {
 
 
 /** how far (m) a model's middle stands off its wall */
-const gapOf = (ver: string) => ver === DESK ? 0.34 : ver === 'v25' ? 0.125 : 0.5
+/** stand-in colours for the clothes on the second rack */
+const CLOTH2: Record<string, string> = {
+  rack_work: '#efe6d6', rack_work_trousers: '#6b4a3a', rack_gym: '#b9695a', rack_gym_dark: '#6f3f52', rack_gym_shorts: '#6f3f52', rack_shirts: '#d9a89a', rack_shirts_blue: '#a9b79a',
+  rack_shirts_grey: '#d8c08c', rack_shirts_navy: '#7a5668', rack_trousers: '#c9b79c', rack_trousers_navy: '#5d6b52', rack_trousers_black: '#3a3236',
+}
+const gapOf = (ver: string) => ver === DESK ? 0.34 : ver === RACK ? 0.29 : ver === BED ? SHELF_GAP : ver === 'v25' ? 0.125 : 0.5
 
 export default function App() {
   const [ver, setVer] = useState<string>(verFromHash)
@@ -53,20 +59,20 @@ export default function App() {
   useEffect(() => {
     const h = '#' + (STYLES[ver] ? STYLES[ver][0].toLowerCase() : ver)
     if (location.hash !== h) history.pushState(null, '', h)
-    document.title = ver === DESK ? 'Desk setup · 190 cm desk, two monitors' : `${STYLES[ver]?.[1] ?? `Stainless rolling stand (${ver})`} · 55" rolling TV stand`
+    document.title = ver === DESK ? 'Desk setup · 190 cm desk, two monitors' : ver === RACK ? 'Clothes rack · 110 cm, black steel and walnut' : ver === BED ? 'Headboard shelf · 180 × 20 cm' : `${STYLES[ver]?.[1] ?? `Stainless rolling stand (${ver})`} · 55" rolling TV stand`
   }, [ver])
   useEffect(() => {
     const on = () => setVer(verFromHash())
     addEventListener('popstate', on)
     return () => removeEventListener('popstate', on)
   }, [])
-  const desk = ver === DESK
-  const lastStand = useRef('v25')   // the stand to come back to from the desk room
-  if (!desk) lastStand.current = ver
+  const spot = spotOf(ver), desk = spot === 'desk', stand = spot === 'stand'
+  const lastStand = useRef('v25')   // the stand to come back to from the desk or the rack
+  if (stand) lastStand.current = ver
   const [layout, setLayout] = useState<Layout>(() => LAYOUTS.find(([l]) => l === localStorage.getItem('tvstand-layout'))?.[0] ?? '')
   useEffect(() => { localStorage.setItem('tvstand-layout', layout) }, [layout])
   const deskFile = layout ? `${DESK}-${layout}` : DESK, file = desk ? deskFile : ver   // the model to load
-  const otherVer = desk ? lastStand.current : DESK, otherFile = desk ? otherVer : deskFile   // the one at the other end of the room
+  const others = [DESK, lastStand.current, RACK, BED].filter(v => spotOf(v) !== spot)   // the ones elsewhere in the room
   const style = STYLES[ver] ? ver : 'v22'   // earlier versions all belong to the stainless style
   const [loaded, setData] = useState<{ file: string; data: ModelData } | null>(null)
   const raw = loaded?.file === file ? loaded.data : null   // never the last model's data with this one's shape
@@ -74,7 +80,7 @@ export default function App() {
   const [room, setRoom] = useState(true)
   const [hidden, setHidden] = useState<HideGroup[]>([])
   const toggleHide = (g: HideGroup) => setHidden(h => (h.includes(g) ? h.filter(x => x !== g) : [...h, g]))
-  useEffect(() => setHidden([]), [desk])   // each room has its own switches
+  useEffect(() => setHidden([]), [spot])   // each place has its own switches
   const [view, setView] = useState<'exploded' | 'list'>('list')
   const hset = raw?.heights?.[hIdx]
   const data = raw   // one model for every TV height: the viewer slides the parts that move
@@ -92,8 +98,13 @@ export default function App() {
   const [rows, setRows] = useState<PartRow[]>([])
   const [heat, setHeat] = useState(false)
   const [cam, setCam] = useState<StandCam | null>(null)
-  const camGo = (cmd: CamCmd, at?: StandCam['at']) => setCam(c => ({ cmd, at, n: (c?.n ?? 0) + 1 }))
-  const lieDown = () => { closeInspect(); camGo('bed', bedView(desk ? 'desk' : 'stand', gapOf(ver))) }
+  const [walking, setWalking] = useState(false)
+  useEffect(() => setWalking(false), [ver, apart, room])   // each of these moves the camera itself
+  const camGo = (cmd: CamCmd, at?: StandCam['at']) => {
+    setCam(c => ({ cmd, at, n: (c?.n ?? 0) + 1 }))
+    if (cmd !== 'in' && cmd !== 'out') setWalking(cmd === 'walk')
+  }
+  const lieDown = () => { closeInspect(); camGo('bed', bedView(spot, gapOf(ver))) }
   const [optsOpen, setOptsOpen] = useState(false)
   const [mount, setMount] = useState<'hangers' | 'standard'>('hangers')
   const offMount: HideGroup = mount === 'standard' ? 'mount_hangers' : 'mount_std'
@@ -115,11 +126,12 @@ export default function App() {
     return [...new Set<HideGroup>([...hidden, offMount, ...off])]
   }, [hidden, offMount, layout])   // phones: the options fold away behind one button
   const [finish, setFinish] = useState<Finish>('stainless')
-  const [woods, setWoods] = useState<{ tv: Wood; desk: Wood }>({ tv: 'walnut', desk: 'white' })   // each room keeps its own
-  const wood = woods[desk ? 'desk' : 'tv'], setWood = (w: Wood) => setWoods(o => ({ ...o, [desk ? 'desk' : 'tv']: w }))
+  const [woods, setWoods] = useState<Record<Spot, Wood>>({ stand: 'walnut', desk: 'white', rack: 'walnut', bed: 'walnut' })   // each place keeps its own
+  const wood = woods[spot], setWood = (w: Wood) => setWoods(o => ({ ...o, [spot]: w }))
   const [listOpen, setListOpen] = useState(true)
   const tipRef = useRef<HTMLDivElement>(null)
   const [swung, setSwung] = useState(false), [armsHome, setArmsHome] = useState(0)   // a monitor was moved on its arm; put them back
+  const [drawerOpen, setDrawerOpen] = useState(false)   // the rack's drawer
   const screws = useMemo(() => (data?.screws ?? []).filter(s => !(mount === 'standard' && s.clamps.some(c => c.startsWith('hanger_')))), [data, mount])
   // the parts that count: not the unused TV mount, nor add-ons switched off
   const shownRows = useMemo(() => {
@@ -193,9 +205,11 @@ export default function App() {
     <>
       <Canvas camera={{ fov: 35, near: 0.02, far: 50 }} dpr={sharp} onPointerMissed={() => setHover(null)}>
         <color attach="background" args={[room ? '#e6dfd4' : '#eef1f5']} />
-        {room && !isolated && <Room spot={desk ? 'desk' : 'stand'} gap={apart ? 1.5 : gapOf(ver)} other={gapOf(otherVer)} animOn={animOn} onBed={lieDown} flat={apart && view === 'list'}>
-          <Suspense fallback={null}><Backdrop key={otherFile} ver={otherVer} file={otherFile} finish={finish} wood={woods[desk ? 'tv' : 'desk']} /></Suspense>
-        </Room>}
+        {room && !isolated && <Room spot={spot} gap={apart ? 1.5 : gapOf(ver)} animOn={animOn} onBed={lieDown} flat={apart && view === 'list'}
+          others={[...others.map(v => {
+            const f = v === DESK ? deskFile : v
+            return { spot: spotOf(v), gap: gapOf(v), node: <Suspense fallback={null}><Backdrop key={f} ver={v} file={f} finish={finish} wood={woods[spotOf(v)]} /></Suspense> }
+          }), { spot: 'rack2' as const, gap: gapOf(RACK), node: <Suspense fallback={null}><Backdrop ver={RACK} file={RACK} finish={finish} wood={woods.rack} cloth={CLOTH2} /></Suspense> }]} />}
         <RoomEnv level={lit ? 0.42 : 1} />
         <Painter />
         <DebugHook />
@@ -203,13 +217,14 @@ export default function App() {
         <hemisphereLight args={['#ffffff', '#8a8f99', lit ? 0.45 : 2.2]} />
         <directionalLight position={[2, 4, 3]} intensity={lit ? 1.1 : 2.5} />
         <OrbitControls makeDefault enableDamping={animOn} />
+        {walking && !focus && !isolated && <Walk spot={spot} gap={gapOf(ver)} />}
         <Suspense fallback={null}>
           {data && (
             <Stand key={file} ver={ver} file={file} data={data} dz={hset?.dz ?? 0} apart={apart} animOn={animOn} tilt={tilt}
               selected={selected} activeScrew={activeScrew} focus={focus} showScrews={showScrews}
               isolated={isolated} room={room} hidden={stageHidden} view={view} onIsolate={inspect} onRemove={g => { closeInspect(); setHidden(h => [...new Set([...h, g])]) }} heat={heat && !!data.stress} finish={finish} wood={wood} cam={cam} mount={mount}
               onHover={setHover} onTvClick={() => setTiltOpen(true)} onScrew={selectScrew}
-              onSwing={setSwung} armsHome={armsHome} onParts={setRows} />
+              onSwing={setSwung} armsHome={armsHome} drawerOpen={drawerOpen} onParts={setRows} />
           )}
         </Suspense>
       </Canvas>
@@ -219,8 +234,10 @@ export default function App() {
           <Icon name="home" />
           <span className="label">Room</span>
           <div className="seg">
-            <button type="button" aria-pressed={!desk} onClick={() => { if (desk) setVer(lastStand.current) }}>TV stand</button>
+            <button type="button" aria-pressed={stand} onClick={() => { if (!stand) setVer(lastStand.current) }}>TV stand</button>
             <button type="button" aria-pressed={desk} onClick={() => { if (!desk) { setApart(false); setVer(DESK) } }}>Desk</button>
+            <button type="button" aria-pressed={spot === 'rack'} onClick={() => { if (spot !== 'rack') { setApart(false); setVer(RACK) } }}>Clothes rack</button>
+            <button type="button" aria-pressed={spot === 'bed'} onClick={() => { if (spot !== 'bed') { setApart(false); setVer(BED) } }}>Headboard</button>
           </div>
         </div>
         {desk && <div className="field" role="group" aria-label="Desk layout">
@@ -232,17 +249,17 @@ export default function App() {
             ))}
           </div>
         </div>}
-        {!desk && <div className="field" role="tablist" aria-label="Stand style">
+        {stand && <div className="field" role="tablist" aria-label="Stand style">
           <Icon name="box" />
           <span className="label">Style</span>
           <div className="seg">
-            {Object.entries(STYLES).filter(([v]) => v !== DESK).map(([v, [short, full]]) => (
+            {Object.entries(STYLES).filter(([v]) => spotOf(v) === 'stand').map(([v, [short, full]]) => (
               <button key={v} type="button" role="tab" aria-selected={style === v} aria-pressed={style === v} title={full}
                 onClick={() => { if (style !== v) setVer(v) }}>{short}</button>
             ))}
           </div>
         </div>}
-        {style === 'v22' && (
+        {stand && style === 'v22' && (
           <div className="field">
             <Icon name="layers" />
             <label htmlFor="ver">Version</label>
@@ -281,7 +298,7 @@ export default function App() {
           <div className="stats" aria-label="Build totals">
             <span><Icon name="box" /><b>{shownRows.reduce((n, r) => n + (r.extra ? 0 : r.qty), 0)}</b> parts</span>
             {screws.length > 0 && <>
-              <span><Icon name="screw" /><b>{screws.length}</b> screws ({new Set(screws.map(sc => sc.size)).size} sizes)</span>
+              <span><Icon name="screw" /><b>{screws.length}</b> screws ({(n => `${n} size${n === 1 ? '' : 's'}`)(new Set(screws.map(sc => sc.size)).size)})</span>
               <span><Icon name="wrench" />{data.tools ?? '1 Allen key'}</span>
             </>}
           </div>
@@ -346,6 +363,11 @@ export default function App() {
             <Icon name="heat" /><span>Stress heatmap</span><span className="pill">{heat ? 'On' : 'Off'}</span>
           </button>
         )}
+        {data?.explode?.rack_drawer && !apart && (
+          <button type="button" className="act" aria-pressed={drawerOpen} onClick={() => { closeInspect(); setDrawerOpen(o => !o) }}>
+            <Icon name="box" /><span>Underwear drawer</span><span className="pill">{drawerOpen ? 'Open' : 'Closed'}</span>
+          </button>
+        )}
         {addons.length > 0 && (
           <div className="act viewsw hiderow" role="group" aria-label="Add-ons">
             <Icon name="layers" /><span>Add-ons</span>
@@ -356,7 +378,7 @@ export default function App() {
             </div>
           </div>
         )}
-        {!desk && <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
+        {stand && <div className="act viewsw hiderow" role="group" aria-label="Hide parts">
           <Icon name="eye" /><span>Hide</span>
           <div className="seg">
             {([['tv', 'TV', 'the TV'], ['console', 'Console', 'the console tray'], ['pc', 'PC', 'the PC and its shelf'], ['brackets', 'Brackets', 'the device brackets']] as const).filter(([g]) => g === 'tv' || g === 'console' || rows.some(r => r.names?.some(n => HIDE_GROUPS[g].includes(n)))).map(([g, label, full]) => (
@@ -384,7 +406,8 @@ export default function App() {
 
       <div className="camtools" role="toolbar" aria-label="Camera">
         {desk && !apart && <button type="button" title="See the desk from the chair" onClick={() => { closeInspect(); camGo('sit') }}>Sit</button>}
-        {room && !apart && <button type="button" title="See the room from the bed" onClick={lieDown}>Bed</button>}
+        {room && !apart && spot !== 'bed' && <button type="button" title="See the room from the bed" onClick={lieDown}>Bed</button>}
+        {room && !apart && <button type="button" aria-pressed={walking} title="Walk around the room" onClick={() => { closeInspect(); if (walking) camGo('angle'); else camGo('walk', walkView(spot, gapOf(ver))) }}>Walk</button>}
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map(k => (
           <button key={k} type="button" onClick={() => camGo(k)}>{VIEWS[k].label}</button>
         ))}
@@ -409,9 +432,10 @@ export default function App() {
           </>}
         </div>
       )}
+      {walking && !focus && !isolated && <WalkPad />}
       <p className="hint">
-        Click a part or cable to inspect it. Right-click an add-on to remove it. {data?.arms && !apart ? 'Drag to rotate, or drag a 27" monitor to swing it.' : 'Drag to rotate, scroll to zoom.'}
-        {room && !apart && ' Click the bed to lie down.'}
+        {walking && 'W A S D or the arrow keys walk, drag to look around. '}Click a part{spot !== 'rack' && spot !== 'bed' && ' or cable'} to inspect it.{addons.length > 0 && ' Right-click an add-on to remove it.'} {walking ? '' : data?.arms && !apart ? 'Drag to rotate, or drag a 27" monitor to swing it.' : 'Drag to rotate, scroll to zoom.'}
+        {room && !apart && spot !== 'bed' && ' Click the bed to lie down.'}
         {data?.tilt && ' Click the TV to adjust its angle.'}
       </p>
     </>

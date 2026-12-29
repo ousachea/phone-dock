@@ -1,0 +1,92 @@
+units("mm")
+# Minimal rolling clothes rack, 600 wide x 1610 high, for 20 shirts (top rail) and 10 folded trousers (low rail). X = width, Y = depth, Z = up.
+# All steel is 20x20x1.5 square tube. Side frames are welded, three identical bars bolt on.
+# Part names start with rack_: the room viewer's labels and take-apart use them (tv_stand/make_preview.py).
+W = 600
+H = 1610
+D = 500
+T = 20
+ID = 17
+CZ = 70
+CAP = 2
+UX = W / 2 - T / 2
+UZ0 = CZ + T
+UH = H - CAP - UZ0
+# rail heights for a 170 cm tall user: just below eye level, and at hand height
+RAILZ = 1570
+LOWZ = 725
+BRY = 150
+CY = D / 2 - 25
+BAR = W - 2 * T
+PL = 3
+
+_hole = cyl(4.5, 60, axis=x, segs=48)
+_foot = box(T, D - 2 * CAP, T, z0=CZ) | cut(box(ID, D + 10, ID, at=(0, 0, CZ + T / 2))) | cut(cyl(4.5, 60, segs=48), at=[(0, -CY, CZ + T / 2), (0, CY, CZ + T / 2)])
+  | cut(cyl(4.5, 60, axis=x, segs=48), at=(0, BRY, CZ + T / 2))
+_post = box(T, T, UH + 1, z0=UZ0 - 1) | cut(box(ID, ID, UH + 10, at=(0, 0, UZ0 + UH / 2))) | cut(_hole, at=[(0, 0, RAILZ), (0, 0, LOWZ)])
+# post and foot are welded into one piece; the overlap stands for the weld
+def steel(m) = m | mat("frame_paint", color=(0.1, 0.1, 0.11), metallic=0.4, roughness=0.55)
+def printed(m) = m | mat("print", color=(0.85, 0.42, 0.2), roughness=0.7)
+def zinc(m) = m | mat("zinc", color=(0.7, 0.72, 0.75), metallic=0.9, roughness=0.3)
+_side = _foot | add(_post)
+rack_side_l = steel(_side | move(-UX, 0, 0))
+rack_side_r = steel(_side | move(UX, 0, 0))
+
+# bar: tube closed by 3 mm end plates (drilled 9 mm), M8 nut welded behind each plate
+_nut = cyl(7.5, 6.7, segs=6, axis=x) | cut(cyl(4.2, 20, axis=x))
+_bar = box(BAR, T, T) | cut(box(BAR - 2 * PL, ID, ID)) | cut(_hole, at=[(-BAR / 2, 0, 0), (BAR / 2, 0, 0)]) | add(_nut, at=[(BAR / 2 - PL - 3.15, 0, 0), (-BAR / 2 + PL + 3.15, 0, 0)])
+rack_rail_top = steel(_bar | move(0, 0, RAILZ))
+rack_rail_low = steel(_bar | move(0, 0, LOWZ))
+# ties the feet together, behind the trousers' middle and below their hems
+rack_brace = steel(_bar | move(0, BRY, CZ + T / 2))
+
+# printed cap, the same one on all six open tube ends
+_cap = box(T, T, CAP, at=(0, 0, -CAP / 2)) | add(box(16.6, 16.6, 13), at=(0, 0, -CAP - 6))
+rack_cap_l = printed(_cap | move(-UX, 0, H))
+rack_cap_r = printed(_cap | move(UX, 0, H))
+_end = _cap | rot(-90, 0, 0) | move(0, D / 2, CZ + T / 2)
+rack_cap_back_l = printed(_end | move(-UX, 0, 0))
+rack_cap_back_r = printed(_end | move(UX, 0, 0))
+rack_cap_front_l = printed(_end | rot(0, 0, 180) | move(-UX, 0, 0))
+rack_cap_front_r = printed(_end | rot(0, 0, 180) | move(UX, 0, 0))
+
+# stock 50 mm swivel caster with brake, 70 mm high, M8 x 30 stem up through the foot; the wheel trails 22 mm behind the stem
+_wheel = cyl(25, 18, axis=x, segs=48, at=(0, 22, 25))
+_caster = cyl(4, 34, at=(0, 0, 83)) | add(cyl(13, 6, at=(0, 0, 67))) | add(box(28, 40, 6, at=(0, 7, 62)))
+  | add(box(2.5, 26, 46, at=(12.75, 14, 42))) | add(box(2.5, 26, 46, at=(-12.75, 14, 42))) | add(cyl(4, 28, axis=x, at=(0, 22, 25))) | add(_wheel) | add(box(22, 24, 4, at=(0, 36, 59)))
+def rubber(m) = m | mat("caster", color=(0.2, 0.2, 0.22), metallic=0.1, roughness=0.6)
+caster_front_l = rubber(_caster | move(-UX, -CY, 0))
+caster_front_r = rubber(_caster | move(UX, -CY, 0))
+caster_back_l = rubber(_caster | move(-UX, CY, 0))
+caster_back_r = rubber(_caster | move(UX, CY, 0))
+_nyloc = cyl(8, 1.6, at=(0, 0, UZ0 + 0.8)) | add(cyl(7.5, 7.5, segs=6, at=(0, 0, UZ0 + 5.2))) | cut(cyl(4.2, 40, at=(0, 0, UZ0)))
+rack_nuts_l = zinc(_nyloc | move(-UX, CY, 0) | add(_nyloc | move(-UX, -CY, 0)))
+rack_nuts_r = zinc(_nyloc | move(UX, CY, 0) | add(_nyloc | move(UX, -CY, 0)))
+
+# hardware: washers, and M8x35 socket cap screws (the viewer hides this mesh and draws its own screws)
+_washer = cyl(8, 1.6, axis=x) | cut(cyl(4.2, 10, axis=x))
+_w3 = _washer | move(0, 0, RAILZ) | add(_washer | move(0, 0, LOWZ)) | add(_washer | move(0, BRY, CZ + T / 2))
+rack_washers_l = zinc(_w3 | move(-W / 2 - 0.8, 0, 0))
+rack_washers_r = zinc(_w3 | move(W / 2 + 0.8, 0, 0))
+_bolt = cyl(6.5, 8, axis=x, at=(5.6, 0, 0)) | add(cyl(4, 36, axis=x, at=(-15.4, 0, 0)))
+_b3 = _bolt | move(W / 2, 0, RAILZ) | add(_bolt | move(W / 2, 0, LOWZ)) | add(_bolt | move(W / 2, BRY, CZ + T / 2))
+bolts = _b3 | add(_b3 | mirror(x)) | mat("black_oxide", color=(0.15, 0.15, 0.16), metallic=0.6, roughness=0.4)
+
+# mock clothes, to show the fit: 20 shirts every 26.5 mm, 10 pairs of trousers folded over hangers every 50 mm
+def cloth(m, r, g, b) = m | mat("cloth", color=(r, g, b), roughness=0.95)
+def sx(i) = (i - 9.5) * 26.5
+def tx(i) = (i - 4.5) * 50
+_shirt = extrude2d([(-60, -62), (60, -62), (190, -100), (246, -300), (206, -314), (190, -225), (203, -790), (-203, -790), (-190, -225), (-206, -314), (-246, -300), (-190, -100)], -8, 8) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, RAILZ)
+_trousers = extrude2d([(-122, -94), (122, -94), (132, -610), (-132, -610)], -11, 11) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, LOWZ)
+# hook with the usual 40 mm opening, resting on the rail's top corners
+_hook = tube([(0, 0, -68), (0, 0, -36), (0, 6.74, -28.03), (0, 14.42, -23.65), (0, 19.73, -16.58), (0, 21.79, -7.98), (0, 20.27, 0.73), (0, 15.41, 8.11), (0, 8.03, 12.97), (0, -0.68, 14.49), (0, -9.28, 12.43), (0, -16.35, 7.12), (0, -20.73, -0.56)], r=1.8)
+_frame = _hook | add(tube([(0, -195, -95), (0, 0, -64), (0, 195, -95)], r=1.8)) | add(tube([(0, -196, -96), (0, 196, -96)], r=1.8))
+rack_shirts = cloth(_shirt | move(sx(0), 0, 0) | add(_shirt | move(sx(4), 0, 0)) | add(_shirt | move(sx(8), 0, 0)) | add(_shirt | move(sx(12), 0, 0)) | add(_shirt | move(sx(16), 0, 0)), 0.93, 0.93, 0.91)
+rack_shirts_blue = cloth(_shirt | move(sx(1), 0, 0) | add(_shirt | move(sx(5), 0, 0)) | add(_shirt | move(sx(9), 0, 0)) | add(_shirt | move(sx(13), 0, 0)) | add(_shirt | move(sx(17), 0, 0)), 0.55, 0.68, 0.82)
+rack_shirts_navy = cloth(_shirt | move(sx(2), 0, 0) | add(_shirt | move(sx(6), 0, 0)) | add(_shirt | move(sx(10), 0, 0)) | add(_shirt | move(sx(14), 0, 0)) | add(_shirt | move(sx(18), 0, 0)), 0.13, 0.18, 0.3)
+rack_shirts_grey = cloth(_shirt | move(sx(3), 0, 0) | add(_shirt | move(sx(7), 0, 0)) | add(_shirt | move(sx(11), 0, 0)) | add(_shirt | move(sx(15), 0, 0)) | add(_shirt | move(sx(19), 0, 0)), 0.55, 0.56, 0.57)
+rack_trousers = cloth(_trousers | move(tx(0), 0, 0) | add(_trousers | move(tx(3), 0, 0)) | add(_trousers | move(tx(6), 0, 0)) | add(_trousers | move(tx(9), 0, 0)), 0.16, 0.22, 0.36)
+rack_trousers_khaki = cloth(_trousers | move(tx(1), 0, 0) | add(_trousers | move(tx(4), 0, 0)) | add(_trousers | move(tx(7), 0, 0)), 0.66, 0.56, 0.41)
+rack_trousers_black = cloth(_trousers | move(tx(2), 0, 0) | add(_trousers | move(tx(5), 0, 0)) | add(_trousers | move(tx(8), 0, 0)), 0.1, 0.1, 0.11)
+rack_shirts_hangers = _hook | move(sx(0), 0, 0) | add(_hook | move(sx(1), 0, 0)) | add(_hook | move(sx(2), 0, 0)) | add(_hook | move(sx(3), 0, 0)) | add(_hook | move(sx(4), 0, 0)) | add(_hook | move(sx(5), 0, 0)) | add(_hook | move(sx(6), 0, 0)) | add(_hook | move(sx(7), 0, 0)) | add(_hook | move(sx(8), 0, 0)) | add(_hook | move(sx(9), 0, 0)) | add(_hook | move(sx(10), 0, 0)) | add(_hook | move(sx(11), 0, 0)) | add(_hook | move(sx(12), 0, 0)) | add(_hook | move(sx(13), 0, 0)) | add(_hook | move(sx(14), 0, 0)) | add(_hook | move(sx(15), 0, 0)) | add(_hook | move(sx(16), 0, 0)) | add(_hook | move(sx(17), 0, 0)) | add(_hook | move(sx(18), 0, 0)) | add(_hook | move(sx(19), 0, 0)) | move(0, 0, RAILZ) | mat("zinc", color=(0.7, 0.72, 0.75), metallic=0.9, roughness=0.3)
+rack_trousers_hangers = _frame | move(tx(0), 0, 0) | add(_frame | move(tx(1), 0, 0)) | add(_frame | move(tx(2), 0, 0)) | add(_frame | move(tx(3), 0, 0)) | add(_frame | move(tx(4), 0, 0)) | add(_frame | move(tx(5), 0, 0)) | add(_frame | move(tx(6), 0, 0)) | add(_frame | move(tx(7), 0, 0)) | add(_frame | move(tx(8), 0, 0)) | add(_frame | move(tx(9), 0, 0)) | move(0, 0, LOWZ) | mat("zinc", color=(0.7, 0.72, 0.75), metallic=0.9, roughness=0.3)

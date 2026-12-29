@@ -96,15 +96,6 @@ function desktopBars(g: G, w: number, h: number) {
   })
 }
 
-function lockScreen(g: G, w: number, h: number, sky: string[], land: string[], seed: number) {
-  hills(g, w, h, sky, land, seed)
-  g.textAlign = 'center'
-  text(g, 'Saturday 27', w / 2, h * 0.13, h * 0.024, '#fff', 600); text(g, '10:24', w / 2, h * 0.225, h * 0.095, '#fff', 700)
-  g.textAlign = 'left'
-  box(g, w * 0.06, h * 0.7, w * 0.88, h * 0.09, h * 0.022, 'rgba(255,255,255,.72)'); box(g, w * 0.1, h * 0.722, h * 0.046, h * 0.046, h * 0.012, '#22c55e')
-  text(g, 'Charging', w * 0.1 + h * 0.06, h * 0.742, h * 0.02, '#20242c', 600); text(g, '86%', w * 0.1 + h * 0.06, h * 0.768, h * 0.018, '#4b5563')
-}
-
 function dial(g: G, w: number, h: number, face: string, ink: string) {
   g.fillStyle = face; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2)
   const r = w / 2, bar = (deg: number, from: number, to: number, t: number, c = ink) => { g.save(); g.rotate(deg * Math.PI / 180); g.fillStyle = c; g.fillRect(-r * t / 2, -r * to, r * t, r * (to - from)); g.restore() }
@@ -145,8 +136,6 @@ const DRAW: Record<string, (g: G, w: number, h: number) => void> = {
       for (const [k, n = 1] of row) { text(g, k, x + u * 0.2, r * u + u * 0.42, k.length > 1 ? u * 0.21 : u * 0.34, '#15171b', 600); x += n * u }
     })
   },
-  desk_iphone_screen: (g, w, h) => { lockScreen(g, w, h, ['#1b2a5a', '#7f6fb5', '#f2b8a0'], ['#54508a', '#34356a', '#181b3c'], 61); box(g, w * 0.36, h * 0.018, w * 0.28, h * 0.024, h * 0.012, '#000') },
-  desk_note10_screen: (g, w, h) => { lockScreen(g, w, h, ['#0f4c5c', '#5fa8a8', '#f3d9b1'], ['#3f7f86', '#245a63', '#0f343c'], 97); g.fillStyle = '#000'; g.beginPath(); g.arc(w / 2, h * 0.022, h * 0.011, 0, 7); g.fill() },
   desk_watch_screen: (g, w, h) => {
     g.fillStyle = '#05070b'; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2)
     const r = w / 2
