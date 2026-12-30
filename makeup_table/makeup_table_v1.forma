@@ -1,0 +1,56 @@
+units("mm")
+# Makeup table v1: black steel and walnut, to stand under the window. X = width, Y = depth (front is -Y), Z = up.
+# Two equal side frames and two bars held by 6 M8 screws, a walnut top and one drawer hung under it. Tubes are drawn solid; they are 1.5 mm wall.
+# Part names start with van_: the room viewer's labels and take-apart use them (tv_stand/make_preview.py).
+W = 900
+D = 420
+T = 20
+TOP = 732
+UX = W / 2 - T / 2
+LY = D / 2 - T / 2
+
+def steel(m) = m | mat("frame_paint", color=(0.07, 0.07, 0.075), metallic=0.3, roughness=0.62)
+def walnut(m) = m | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
+def zinc(m) = m | mat("zinc", color=(0.7, 0.72, 0.75), metallic=0.9, roughness=0.3)
+
+# side frame: a flat welded rectangle, on 4 mm plastic feet
+_side = box(T, D, TOP - 4, at=(0, 0, TOP / 2 + 2)) | cut(box(60, D - 2 * T, TOP - 4 - 2 * T, at=(0, 0, TOP / 2 + 2)))
+  | cut(cyl(4.5, 60, axis=x, segs=32), at=[(0, LY, 672), (0, LY, 708), (0, -LY, TOP - 10)]) | cut(cyl(2.25, 60, segs=24), at=[(0, -120, TOP), (0, 120, TOP)])
+van_side_l = steel(_side | move(-UX, 0, 0))
+van_side_r = steel(_side | move(UX, 0, 0))
+van_feet = box(T, T, 4, at=[(-UX, -LY, 2), (-UX, LY, 2), (UX, -LY, 2), (UX, LY, 2)]) | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.9)
+_end = cyl(4.2, 40, axis=x, segs=32)
+van_bar_back = steel(box(W - 2 * T, T, 60, at=(0, LY, 690)) | cut(_end, at=[(T - W / 2, LY, 672), (T - W / 2, LY, 708), (W / 2 - T, LY, 672), (W / 2 - T, LY, 708)]))
+van_bar_front = steel(box(W - 2 * T, T, T, at=(0, -LY, TOP - 10)) | cut(_end, at=[(T - W / 2, -LY, TOP - 10), (W / 2 - T, -LY, TOP - 10)]))
+van_top = walnut(box(W, D, 18, z0=TOP) | bevel(vertical, 12, segs=4))
+_ws = cyl(4, 2.5, at=(0, 0, 710.75)) | add(cyl(1.9, 30, at=(0, 0, 727)))
+van_screws = zinc(_ws | move(-UX, -120, 0) | add(_ws | move(-UX, 120, 0)) | add(_ws | move(UX, -120, 0)) | add(_ws | move(UX, 120, 0)))
+
+# drawer on stock 300 mm slides, between two boards screwed under the top with stock corner brackets
+van_cheeks = walnut(box(18, 376, 110, at=[(-5, 0, 677), (419, 0, 677)]))
+_br = box(20, 40, 2, at=(10, 0, TOP - 1)) | add(box(2, 40, 20, at=(1, 0, TOP - 10)))
+_brs = _br | move(0, -110, 0) | add(_br | move(0, 110, 0))
+van_brackets = zinc(_brs | move(4, 0, 0) | add(_brs | scale(-1, 1, 1) | move(410, 0, 0)))
+van_slides = zinc(box(6.5, 300, 45, at=[(7.25, -36, 676), (406.75, -36, 676)]))
+van_drawer_runners = zinc(box(6, 300, 34, at=[(13.8, -36, 676), (400.2, -36, 676)]))
+van_drawer = walnut(box(380, 318, 86, at=(207, -37.5, 666)) | cut(box(356, 294, 86, at=(207, -37.5, 678)))
+  | add(box(442, 12.5, 88, at=(207, -202, 666))) | cut(cyl(26, 40, axis=y, segs=64), at=(207, -202, 716)))
+
+# stock lighted table mirror, rechargeable
+_mz = 1010
+van_mirror = steel(cyl(85, 12, segs=64, z0=TOP + 18) | add(cyl(7, 130, segs=32, z0=TOP + 28)) | add(cyl(150, 14, axis=y, segs=96, at=(0, 0, _mz))) | move(-150, 70, 0))
+van_mirror_light = cyl(144, 2, axis=y, segs=96) | cut(cyl(126, 10, axis=y, segs=96)) | move(-150, 62.2, _mz) | mat("mirror_light", color=(1.0, 0.95, 0.86), roughness=0.4, emissive=(1.0, 0.9, 0.75), emissive_strength=1.0)
+van_mirror_glass = cyl(125, 2, axis=y, segs=96, at=(-150, 62.2, _mz)) | mat("mirror", color=(0.93, 0.95, 0.96), metallic=1.0, roughness=0.03)
+
+# mock things: a tray with bottles, brushes in a cup, and makeup in the drawer
+van_tray = box(230, 150, 22, at=(230, 70, TOP + 29)) | bevel(vertical, 20, segs=4) | cut(box(216, 136, 22, at=(230, 70, TOP + 35))) | mat("tray", color=(0.86, 0.8, 0.7), roughness=0.7)
+def on_tray(m) = m | move(230, 70, TOP + 24.2)
+van_things = on_tray(cyl(20, 95, z0=0, at=(-70, 25, 0)) | add(cyl(9, 24, z0=94, at=(-70, 25, 0))) | add(box(36, 36, 60, z0=0, at=(-15, 30, 0))) | add(cyl(10, 20, z0=59, at=(-15, 30, 0))) | add(cyl(26, 34, z0=0, at=(-45, -35, 0))) | add(cyl(9, 72, z0=0, at=(5, -30, 0))) | add(cyl(9, 66, z0=0, at=(30, -38, 0)))) | mat("glass_pink", color=(0.86, 0.66, 0.6), roughness=0.3)
+van_things_brushes = on_tray(cyl(30, 90, z0=0, at=(70, 20, 0)) | add(cyl(3, 90, z0=80, at=(60, 25, 0))) | add(cyl(3, 80, z0=80, at=(72, 10, 0))) | add(cyl(3, 100, z0=80, at=(80, 28, 0))) | add(cyl(8, 26, z0=165, at=(60, 25, 0))) | add(cyl(9, 24, z0=155, at=(72, 10, 0))) | add(cyl(7, 28, z0=175, at=(80, 28, 0)))) | mat("ceramic", color=(0.93, 0.9, 0.84), roughness=0.5)
+van_makeup = box(90, 70, 22, at=[(95, -110, 646), (95, -20, 646), (205, -110, 646), (320, -40, 646)]) | add(cyl(11, 80, axis=x), at=[(200, -30, 646), (200, 0, 646), (200, 30, 646), (200, 60, 646)]) | mat("glass_pink", color=(0.86, 0.66, 0.6), roughness=0.3)
+
+# stock round stool, 450 high; half under the table
+_sx = -150
+_sy = -330
+van_stool = steel(cyl(8, 400, segs=24, at=[(-105, -105, 200), (105, -105, 200), (-105, 105, 200), (105, 105, 200)]) | add(torus(148.5, 7), at=(0, 0, 140)) | add(cyl(165, 8, segs=64, at=(0, 0, 402))) | move(_sx, _sy, 0))
+van_stool_seat = cyl(170, 46, segs=96, z0=405.5) | bevel(top_rim, 14, segs=4) | move(_sx, _sy, 0) | mat("linen", color=(0.86, 0.8, 0.7), roughness=0.95)

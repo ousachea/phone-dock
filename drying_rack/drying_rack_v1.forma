@@ -1,0 +1,57 @@
+units("mm")
+# Rolling drying rack v1, made to match the clothes rack: matte black steel only. X = width, Y = depth (front is -Y), Z = up.
+# Five steel pieces (two sides, hanger rail, rod frame, low bar) and four casters, held by 10 M8 screws. Tubes are drawn solid.
+# Part names start with dry_: the room viewer's labels and take-apart use them (tv_stand/make_preview.py).
+W = 1000
+D = 500
+T = 20
+CZ = 52
+UX = W / 2 - T / 2
+FY = D / 2 - T / 2
+RAILZ = 1610
+RODZ = 700
+LOWZ = 130
+CX = UX
+
+def steel(m) = m | mat("frame_paint", color=(0.07, 0.07, 0.075), metallic=0.3, roughness=0.62)
+
+# A-shaped sides, welded flat, legs at the clothes rack's slope: a foot tube with an M8 nut over each caster, and three crossbars, the top one closing the leg ends
+LEAN = 3.698
+_leg = box(T, T, 1700) | rot(-LEAN, 0, 0) | move(0, -160, 871.5) | intersect(box(60, 600, 1529.5, at=(0, 0, 836.25)))
+_side = _leg | add(_leg | rot(0, 0, 180)) | add(box(T, D, T, z0=CZ)) | add(box(T, 246, T, at=(0, 0, RAILZ))) | add(box(T - 0.4, 332, T, at=(0, 0, RODZ)))
+  | add(box(T - 0.4, 404, 60, at=(0, 0, LOWZ)))
+  | cut(cyl(4.5, 60, axis=x, segs=32), at=[(0, 0, RAILZ), (0, -100, RODZ), (0, 100, RODZ), (0, 0, LOWZ - 18), (0, 0, LOWZ + 18)])
+  | cut(cyl(4.2, 60, segs=32), at=[(0, -FY, CZ), (0, FY, CZ)])
+dry_side_l = steel(_side | move(-UX, 0, 0))
+dry_side_r = steel(_side | move(UX, 0, 0))
+
+# hanger rail, an M8 nut welded in each end
+_end = cyl(4.2, 40, axis=x, segs=32)
+dry_rail = steel(box(W - 2 * T, T, T, at=(0, 0, RAILZ)) | cut(_end, at=[(T - W / 2, 0, RAILZ), (W / 2 - T, 0, RAILZ)]))
+# low bar on edge, two screws in each end: this is what stops the rack leaning sideways
+dry_low_bar = steel(box(W - 2 * T, T, 60, at=(0, 0, LOWZ)) | cut(_end, at=[(T - W / 2, 0, LOWZ - 18), (T - W / 2, 0, LOWZ + 18), (W / 2 - T, 0, LOWZ - 18), (W / 2 - T, 0, LOWZ + 18)]))
+# rod frame: five 16 mm round tubes welded between two end bars
+_rods = box(T, 300, T, at=(T * 1.5 - W / 2, 0, RODZ)) | add(box(T, 300, T, at=(W / 2 - T * 1.5, 0, RODZ))) | add(cyl(8, W - 4 * T + 4, axis=x, segs=32), at=[(0, y * 70, RODZ) for y in range(-2, 3)])
+dry_rods = steel(_rods | cut(cyl(4.2, 30, axis=x, segs=32), at=[(T * 1.5 - W / 2, -100, RODZ), (T * 1.5 - W / 2, 100, RODZ), (W / 2 - T * 1.5, -100, RODZ), (W / 2 - T * 1.5, 100, RODZ)]))
+
+_caster = cyl(4, 21, at=(0, 0, CZ + 9.5)) | add(cyl(9.5, 5, at=(0, 0, CZ - 2.5))) | add(box(24, 34, 5, at=(0, 6, CZ - 7)))
+  | add(box(2.5, 22, 32, at=(10.75, 11, 32))) | add(box(2.5, 22, 32, at=(-10.75, 11, 32))) | add(cyl(3, 24, axis=x, at=(0, 18, 20))) | add(cyl(20, 15, axis=x, segs=48, at=(0, 18, 20)))
+def rubber(m) = m | mat("caster", color=(0.08, 0.08, 0.085), metallic=0.1, roughness=0.7)
+caster_front_l = rubber(_caster | move(-CX, -FY, 0))
+caster_front_r = rubber(_caster | move(CX, -FY, 0))
+caster_back_l = rubber(_caster | rot(0, 0, 180) | move(-CX, FY, 0))
+caster_back_r = rubber(_caster | rot(0, 0, 180) | move(CX, FY, 0))
+
+
+# mock laundry: 12 shirts on hangers every 75 mm, towels and trousers over the outer rods, small things in the middle
+def cloth(m, r, g, b) = m | mat("cloth", color=(r, g, b), roughness=0.95)
+_shirt = extrude2d([(-58, -66), (-30, -58), (30, -58), (58, -66), (130, -80), (178, -98), (200, -130), (246, -300), (206, -314), (192, -235), (203, -790), (-203, -790), (-192, -235), (-206, -314), (-246, -300), (-200, -130), (-178, -98), (-130, -80)], -9, 9) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, RAILZ)
+_hook = tube([(0, 0, -68), (0, 0, -36), (0, 6.74, -28.03), (0, 14.42, -23.65), (0, 19.73, -16.58), (0, 21.79, -7.98), (0, 20.27, 0.73), (0, 15.41, 8.11), (0, 8.03, 12.97), (0, -0.68, 14.49), (0, -9.28, 12.43), (0, -16.35, 7.12), (0, -20.73, -0.56)], r=1.8) | move(0, 0, RAILZ)
+dry_shirts = cloth(_shirt | move(-412, 0, 0) | add(_shirt | move(-337, 0, 0)) | add(_shirt | move(-262, 0, 0)) | add(_shirt | move(-187, 0, 0)) | add(_shirt | move(-112, 0, 0)), 0.95, 0.94, 0.9)
+dry_shirts_sage = cloth(_shirt | move(-37, 0, 0) | add(_shirt | move(38, 0, 0)) | add(_shirt | move(113, 0, 0)) | add(_shirt | move(188, 0, 0)), 0.52, 0.58, 0.47)
+dry_shirts_clay = cloth(_shirt | move(263, 0, 0) | add(_shirt | move(338, 0, 0)) | add(_shirt | move(413, 0, 0)), 0.66, 0.4, 0.26)
+dry_hangers = steel(_hook | move(-412, 0, 0) | add(_hook | move(-337, 0, 0)) | add(_hook | move(-262, 0, 0)) | add(_hook | move(-187, 0, 0)) | add(_hook | move(-112, 0, 0)) | add(_hook | move(-37, 0, 0)) | add(_hook | move(38, 0, 0)) | add(_hook | move(113, 0, 0)) | add(_hook | move(188, 0, 0)) | add(_hook | move(263, 0, 0)) | add(_hook | move(338, 0, 0)) | add(_hook | move(413, 0, 0)))
+def over(w, h, x, y) = box(w, 22, h, at=(x, y, RODZ + 11 - h / 2)) | cut(box(w + 4, 16.6, h, at=(x, y, RODZ + 8.3 - h / 2)))
+dry_towels = cloth(over(420, 430, -225, -140) | add(over(420, 380, 215, 140)), 0.86, 0.8, 0.7)
+dry_trousers = cloth(over(250, 480, 130, -140) | add(over(250, 480, -300, 140)) | add(over(250, 480, -20, 70)), 0.2, 0.22, 0.26)
+dry_small = cloth(over(90, 200, -380, 0) | add(over(90, 200, -240, 0)) | add(over(90, 200, -100, 0)) | add(over(90, 200, 40, 0)) | add(over(90, 200, 180, 0)) | add(over(90, 200, 320, 0)), 0.62, 0.66, 0.7)

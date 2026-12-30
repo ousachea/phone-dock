@@ -1,0 +1,136 @@
+units("mm")
+# Rolling clothes rack v3: v2 with far fewer parts. Matte black steel and walnut, 1100 wide. X = width, Y = depth (front is -Y), Z = up.
+# Six steel pieces (base, two sides, two rails, short post), two boards, two shoe shelves, a drawer and four casters, held by 11 M8 screws.
+# Tubes are drawn solid; they are 20x20x1.5. Part names start with rack_: the room viewer's labels and take-apart use them (tv_stand/make_preview.py).
+W = 1100
+D = 500
+T = 20
+BD = 18
+CZ = 52
+SH = CZ + T
+UX = W / 2 - T / 2
+FY = D / 2 - T / 2
+# rail heights for a 170 cm tall user: about eye level, and at hand height
+RAILZ = 1610
+LOWZ = 780
+TOPZ = 1645
+CX = W / 2 - 60
+FB = SH + BD
+TIERS = 178
+SPX = W / 2 - 300
+
+def steel(m) = m | mat("frame_paint", color=(0.07, 0.07, 0.075), metallic=0.3, roughness=0.62)
+def walnut(m) = m | mat("walnut", color=(0.25, 0.15, 0.09), roughness=0.5)
+def zinc(m) = m | mat("zinc", color=(0.7, 0.72, 0.75), metallic=0.9, roughness=0.3)
+
+# base: a mitred rectangle, so no tube end is open. An M8 nut is welded flush in the top wall over each caster
+rack_base = steel(box(W, D, T, z0=CZ) | cut(box(W - 2 * T, D - 2 * T, 60, at=(0, 0, CZ)))
+  | cut(cyl(4.2, 60, segs=32), at=[(-CX, -FY, CZ), (CX, -FY, CZ), (-CX, FY, CZ), (CX, FY, CZ), (-UX, -180, CZ), (-UX, 180, CZ), (UX, -180, CZ), (UX, 180, CZ)]))
+
+# A-shaped side frames, welded flat: two legs leaning 3.7 degrees, their tops at the edges of the top shelf, a crossbar for each rail, a foot bar (tapped M8) and an arm for the top shelf
+LEAN = 3.698
+_leg = box(T, T, 1700) | rot(-LEAN, 0, 0) | move(0, -160, 871.5) | intersect(box(60, 600, 1548, at=(0, 0, 871.5)))
+_foot = box(T, 460, 8, z0=FB) | cut(cyl(3.4, 40, segs=32), at=[(0, -180, FB), (0, 180, FB)])
+_arm = box(T, 240, 8, z0=TOPZ) | cut(cyl(2.25, 40, segs=24), at=[(0, -80, TOPZ), (0, 80, TOPZ)])
+_hook = tube([(W / 2 - 3, 0, 4), (W / 2 + 26, 0, -6), (W / 2 + 40, 0, 4), (W / 2 + 44, 0, 22)], r=4)
+_hole = cyl(4.5, 60, axis=x, segs=32)
+_side = _leg | add(_leg | rot(0, 0, 180)) | add(box(T - 0.4, 332, T, at=(0, 0, LOWZ))) | add(box(T - 0.4, 224, T, at=(0, 0, RAILZ))) | add(_foot) | add(_arm)
+  | cut(_hole, at=[(0, 0, RAILZ), (0, 0, LOWZ)])
+_hooks = _hook | move(0, -122, 1450) | add(_hook | move(0, 122, 1450))
+# right side: a crossbar for the drawer slide, and two ledges, 20 x 20 x 3 angle from leg to leg, for the shoe shelves
+_slidebar = box(T - 0.4, 340, T, at=(0, 0, 690))
+def ledge(l, y, z) = box(3.5, l, 20, at=(W / 2 - 21.25, y, z + 7)) | add(box(20, l, 3, at=(W / 2 - 30, y, z - 1.5)))
+rack_side_r = steel(_side | add(_slidebar) | move(UX, 0, 0) | add(_hooks) | add(ledge(377, 0, 434)) | add(ledge(420, 0, 256))
+  | cut(cyl(2.25, 8, segs=24), at=[(W / 2 - 35, -10, 254.5), (W / 2 - 35, -10, 432.5)]))
+# left side: two small upturned hooks on the top crossbar. The mirror hangs on them by its own hangers
+_peg = tube([(-W / 2 + 3, 0, 1610), (-W / 2 - 6, 0, 1610), (-W / 2 - 6, 0, 1625)], r=3)
+rack_side_l = steel(_side | move(-UX, 0, 0) | add(_peg | move(0, -80, 0)) | add(_peg | move(0, 80, 0)))
+# stock framed mirror, 300 x 1200 x 25; two magnetic cupboard catches on its back hold it to the low crossbar
+def black(m) = m | mat("mirror_frame", color=(0.05, 0.05, 0.055), metallic=0.4, roughness=0.5)
+rack_mirror = black(box(25, 300, 1198, at=(-W / 2 - 24.5, 0, 1100)) | cut(box(10, 280, 1178, at=(-W / 2 - 38, 0, 1100))))
+rack_mirror_glass = box(3, 280, 1178, at=(-W / 2 - 32.5, 0, 1100)) | mat("mirror", color=(0.93, 0.95, 0.96), metallic=1.0, roughness=0.03)
+rack_mirror_pads = black(box(11.5, 46, 15, at=(-W / 2 - 6, -90, 780)) | add(box(11.5, 46, 15, at=(-W / 2 - 6, 90, 780))))
+# rails between the posts, an M8 nut welded in each end
+_bar = box(W - 2 * T, T, T) | cut(cyl(4.2, 40, axis=x, segs=32), at=[(20 - W / 2, 0, 0), (W / 2 - 20, 0, 0)])
+rack_rail_top = steel(_bar | move(0, 0, RAILZ))
+rack_rail_low = steel(_bar | cut(cyl(4.5, 60, segs=32, at=(SPX, 0, 0))) | move(0, 0, LOWZ))
+# short post, welded: a low version of the side frames with the same legs, foot bar and ledges, and a flat top bar (tapped M8) under the low rail
+_pleg = _leg | intersect(box(60, 600, 665, at=(0, 0, 430)))
+_pledges = ledge(377, 0, 434) | add(ledge(420, 0, 256)) | move(-(W / 2 - 20), 0, 0) | mirror(x)
+rack_short_post = steel(_pleg | add(_pleg | rot(0, 0, 180)) | add(_slidebar) | add(_foot) | add(box(T, 354, 8, at=(0, 0, 766))) | cut(cyl(3.4, 40, segs=32, at=(0, 0, 766)))
+  | add(_pledges | move(10, 0, 0)) | move(SPX, 0, 0))
+
+# boards, 18 mm
+rack_shelf_bottom = walnut(box(W, D, BD, z0=SH) | bevel(vertical, 12, segs=4) | cut(cyl(4.5, 60, segs=32), at=[(-UX, -180, SH), (-UX, 180, SH), (UX, -180, SH), (UX, 180, SH)]) | cut(cyl(4.5, 60, segs=32), at=[(SPX, -180, SH), (SPX, 180, SH)]))
+rack_shelf_top = walnut(box(W, 260, BD, z0=TOPZ + 8) | bevel(vertical, 12, segs=4))
+
+# underwear drawer, 12 mm walnut, on a pair of stock 300 mm ball-bearing slides, 45 x 13 (the inner half moves with the drawer)
+rack_drawer = walnut(box(244, 320.5, 120, at=(W / 2 - 155, -10.25, 693)) | cut(box(220, 296, 120, at=(W / 2 - 155, -10, 705)))
+  | add(box(264, 12.5, 145, at=(W / 2 - 155, -176.25, 695.5))) | cut(cyl(32, 40, axis=y, segs=64), at=(W / 2 - 155, -180, 770)))
+rack_drawer_slides = zinc(box(6.5, 300, 45, at=(W / 2 - 286.75, -18, 690)) | add(box(6.5, 300, 45, at=(W / 2 - 23.25, -18, 690))))
+rack_drawer_runners = zinc(box(6, 300, 34, at=(W / 2 - 280.2, -18, 690)) | add(box(6, 300, 34, at=(W / 2 - 29.8, -18, 690))))
+
+# two loose shoe shelves, 12 mm walnut; the lowest pair stands on the bottom board
+rack_shoe_shelf_low = walnut(box(261, 320, 12, at=(W / 2 - 155, -10, 262)))
+rack_shoe_shelf_high = walnut(box(261, 320, 12, at=(W / 2 - 155, -10, 440)))
+
+# stock 40 mm swivel caster, 52 mm high, M8 x 20 stem
+_caster = cyl(4, 21, at=(0, 0, CZ + 9.5)) | add(cyl(9.5, 5, at=(0, 0, CZ - 2.5))) | add(box(24, 34, 5, at=(0, 6, CZ - 7)))
+  | add(box(2.5, 22, 32, at=(10.75, 11, 32))) | add(box(2.5, 22, 32, at=(-10.75, 11, 32))) | add(cyl(3, 24, axis=x, at=(0, 18, 20))) | add(cyl(20, 15, axis=x, segs=48, at=(0, 18, 20)))
+def rubber(m) = m | mat("caster", color=(0.08, 0.08, 0.085), metallic=0.1, roughness=0.7)
+caster_front_l = rubber(_caster | move(-CX, -FY, 0))
+caster_front_r = rubber(_caster | move(CX, -FY, 0))
+caster_back_l = rubber(_caster | rot(0, 0, 180) | move(-CX, FY, 0))
+caster_back_r = rubber(_caster | rot(0, 0, 180) | move(CX, FY, 0))
+
+# 4 x 20 wood screws, up through the arms into the top shelf
+_ws = cyl(4, 2.5, at=(0, 0, -1.25)) | add(cyl(1.9, 20, at=(0, 0, 9.5)))
+_w2 = _ws | move(0, -80, TOPZ) | add(_ws | move(0, 80, TOPZ))
+_w12 = cyl(4, 2.5, at=(0, 0, -1.25)) | add(cyl(1.9, 11, at=(0, 0, 5)))
+rack_screws_shelf = zinc(_w12 | move(W / 2 - 35, -10, 253) | add(_w12 | move(W / 2 - 35, -10, 431)))
+rack_screws_top = zinc(_w2 | move(-UX, 0, 0) | add(_w2 | move(UX, 0, 0)))
+
+# mock clothes, to show the fit: 7 work shirts with undershirts, 3 work trousers, 8 gym T-shirts, 5 gym shorts, 13 more shirts every 36 mm, 7 more pairs of trousers every 55 mm, 20 underwear in two rows, 3 pairs of shoes
+def cloth(m, r, g, b) = m | mat("cloth", color=(r, g, b), roughness=0.95)
+_shirt = extrude2d([(-58, -66), (-30, -58), (30, -58), (58, -66), (130, -80), (178, -98), (200, -130), (246, -300), (206, -314), (192, -235), (203, -790), (-203, -790), (-192, -235), (-206, -314), (-246, -300), (-200, -130), (-178, -98), (-130, -80)], -9, 9) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, RAILZ)
+_trousers = extrude2d([(-122, -94), (122, -94), (132, -610), (-132, -610)], -13, 13) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, LOWZ)
+_hook = tube([(0, 0, -68), (0, 0, -36), (0, 6.74, -28.03), (0, 14.42, -23.65), (0, 19.73, -16.58), (0, 21.79, -7.98), (0, 20.27, 0.73), (0, 15.41, 8.11), (0, 8.03, 12.97), (0, -0.68, 14.49), (0, -9.28, 12.43), (0, -16.35, 7.12), (0, -20.73, -0.56)], r=1.8)
+_frame = _hook | add(tube([(0, -195, -95), (0, 0, -64), (0, 195, -95)], r=1.8)) | add(tube([(0, -196, -96), (0, 196, -96)], r=1.8))
+_shoe = extrude2d([(-245, 0), (45, 0), (45, 22), (15, 48), (-60, 58), (-140, 72), (-170, 98), (-245, 104)], -60, 60) | rot(90, 0, 0) | rot(0, 0, 90)
+  | intersect(extrude2d([(-14, -245), (14, -245), (27, -238), (33, -222), (34, -190), (31, -140), (37, -80), (44, -40), (43, 0), (33, 28), (15, 43), (-10, 44), (-28, 32), (-39, 5), (-42, -40), (-37, -80), (-31, -140), (-34, -190), (-33, -222), (-27, -238)], -5, 200))
+  | move(0, 100, 0) | rot(0, 0, 180)
+_pair = _shoe | move(-52, 0, 0) | add(_shoe | move(52, 0, 0)) | move(W / 2 - 155, -10, 90)
+# work section on the left: 7 hangers every 42 mm, each a white shirt over a white undershirt, and the 3 work trousers right below on the low rail
+_work_under = _shirt | move(0, 0, -RAILZ) | scale(0.55, 0.9, 0.9) | move(0, 0, RAILZ)
+rack_work = cloth(_shirt | move(-500, 0, 0) | add(_shirt | move(-458, 0, 0)) | add(_shirt | move(-416, 0, 0)) | add(_shirt | move(-374, 0, 0)) | add(_shirt | move(-332, 0, 0)) | add(_shirt | move(-290, 0, 0)) | add(_shirt | move(-248, 0, 0)), 0.98, 0.98, 0.98)
+rack_work_undershirts = cloth(_work_under | move(-484, 0, 0) | add(_work_under | move(-442, 0, 0)) | add(_work_under | move(-400, 0, 0)) | add(_work_under | move(-358, 0, 0)) | add(_work_under | move(-316, 0, 0)) | add(_work_under | move(-274, 0, 0)) | add(_work_under | move(-232, 0, 0)), 0.95, 0.96, 0.98)
+rack_work_trousers = cloth(_trousers | move(-497, 0, 0) | add(_trousers | move(-451, 0, 0)) | add(_trousers | move(-405, 0, 0)), 0.17, 0.18, 0.2)
+rack_work_hangers = steel(_hook | move(-492, 0, 0) | add(_hook | move(-450, 0, 0)) | add(_hook | move(-408, 0, 0)) | add(_hook | move(-366, 0, 0)) | add(_hook | move(-324, 0, 0)) | add(_hook | move(-282, 0, 0)) | add(_hook | move(-240, 0, 0)) | move(0, 0, RAILZ))
+rack_work_trouser_hangers = steel(_frame | move(-497, 0, 0) | add(_frame | move(-451, 0, 0)) | add(_frame | move(-405, 0, 0)) | move(0, 0, LOWZ))
+# gym section in the middle: 8 T-shirts every 32 mm, and 5 shorts below them every 44 mm
+_tee = _shirt | move(0, 0, -RAILZ) | scale(0.8, 0.95, 0.88) | move(0, 0, RAILZ)
+_shorts = extrude2d([(-122, -94), (122, -94), (136, -350), (-136, -350)], -11, 11) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, LOWZ)
+rack_gym = cloth(_tee | move(-200, 0, 0) | add(_tee | move(-168, 0, 0)) | add(_tee | move(-136, 0, 0)) | add(_tee | move(-104, 0, 0)), 0.1, 0.42, 0.42)
+rack_gym_dark = cloth(_tee | move(-72, 0, 0) | add(_tee | move(-40, 0, 0)) | add(_tee | move(-8, 0, 0)) | add(_tee | move(24, 0, 0)), 0.2, 0.2, 0.22)
+rack_gym_shorts = cloth(_shorts | move(-353, 0, 0) | add(_shorts | move(-309, 0, 0)) | add(_shorts | move(-265, 0, 0)) | add(_shorts | move(-221, 0, 0)) | add(_shorts | move(-177, 0, 0)), 0.1, 0.42, 0.42)
+rack_gym_hangers = steel(_hook | move(-200, 0, 0) | add(_hook | move(-168, 0, 0)) | add(_hook | move(-136, 0, 0)) | add(_hook | move(-104, 0, 0)) | add(_hook | move(-72, 0, 0)) | add(_hook | move(-40, 0, 0)) | add(_hook | move(-8, 0, 0)) | add(_hook | move(24, 0, 0)) | move(0, 0, RAILZ))
+rack_gym_shorts_hangers = steel(_frame | move(-353, 0, 0) | add(_frame | move(-309, 0, 0)) | add(_frame | move(-265, 0, 0)) | add(_frame | move(-221, 0, 0)) | add(_frame | move(-177, 0, 0)) | move(0, 0, LOWZ))
+# stock clip-on rail dividers between the sections, two per rail
+_divider = cyl(38, 3, axis=x, segs=64) | cut(box(10, 21, 21)) | cut(box(10, 14, 60, at=(0, 0, -30)))
+rack_divider = steel(_divider | move(-219, 0, RAILZ) | add(_divider | move(41, 0, RAILZ)) | add(_divider | move(-380, 0, LOWZ)) | add(_divider | move(-151, 0, LOWZ)))
+rack_shirts = cloth(_shirt | move(59.0, 0, 0) | add(_shirt | move(95.6, 0, 0)) | add(_shirt | move(132.2, 0, 0)) | add(_shirt | move(168.8, 0, 0)), 0.86, 0.83, 0.76)
+rack_shirts_blue = cloth(_shirt | move(205.4, 0, 0) | add(_shirt | move(242.0, 0, 0)) | add(_shirt | move(278.6, 0, 0)) | add(_shirt | move(315.2, 0, 0)), 0.62, 0.71, 0.8)
+rack_shirts_grey = cloth(_shirt | move(351.8, 0, 0) | add(_shirt | move(388.4, 0, 0)) | add(_shirt | move(425.0, 0, 0)), 0.5, 0.51, 0.53)
+rack_shirts_navy = cloth(_shirt | move(461.6, 0, 0) | add(_shirt | move(498.2, 0, 0)), 0.13, 0.17, 0.27)
+rack_trousers = cloth(_trousers | move(-125, 0, 0) | add(_trousers | move(-70, 0, 0)), 0.66, 0.57, 0.44)
+rack_trousers_navy = cloth(_trousers | move(-15, 0, 0) | add(_trousers | move(40, 0, 0)), 0.16, 0.21, 0.33)
+rack_trousers_black = cloth(_trousers | move(95, 0, 0) | add(_trousers | move(150, 0, 0)) | add(_trousers | move(205, 0, 0)), 0.1, 0.1, 0.11)
+rack_shirts_hangers = steel(_hook | move(59.0, 0, 0) | add(_hook | move(95.6, 0, 0)) | add(_hook | move(132.2, 0, 0)) | add(_hook | move(168.8, 0, 0)) | add(_hook | move(205.4, 0, 0)) | add(_hook | move(242.0, 0, 0)) | add(_hook | move(278.6, 0, 0)) | add(_hook | move(315.2, 0, 0)) | add(_hook | move(351.8, 0, 0)) | add(_hook | move(388.4, 0, 0)) | add(_hook | move(425.0, 0, 0)) | add(_hook | move(461.6, 0, 0)) | add(_hook | move(498.2, 0, 0)) | move(0, 0, RAILZ))
+rack_trousers_hangers = steel(_frame | move(-125, 0, 0) | add(_frame | move(-70, 0, 0)) | add(_frame | move(-15, 0, 0)) | add(_frame | move(40, 0, 0)) | add(_frame | move(95, 0, 0)) | add(_frame | move(150, 0, 0)) | add(_frame | move(205, 0, 0)) | move(0, 0, LOWZ))
+rack_shoes = cloth(_pair | move(0, 0, 0), 0.9, 0.89, 0.86)
+rack_shoes_brown = cloth(_pair | move(0, 0, TIERS), 0.36, 0.22, 0.14)
+rack_shoes_black = cloth(_pair | move(0, 0, 2 * TIERS), 0.1, 0.1, 0.11)
+_brief = box(102, 26, 85, z0=645) | bevel(top_rim, 6, segs=2)
+rack_underwear = cloth(_brief | move(341, -143.2, 0) | add(_brief | move(341, -113.6, 0)) | add(_brief | move(341, -84.0, 0)) | add(_brief | move(341, -54.4, 0)) | add(_brief | move(341, -24.8, 0)) | add(_brief | move(341, 4.8, 0)) | add(_brief | move(341, 34.4, 0)) | add(_brief | move(341, 64.0, 0)) | add(_brief | move(341, 93.6, 0)) | add(_brief | move(341, 123.2, 0)), 0.92, 0.92, 0.9)
+rack_underwear_grey = cloth(_brief | move(449, -143.2, 0) | add(_brief | move(449, -113.6, 0)) | add(_brief | move(449, -84.0, 0)) | add(_brief | move(449, -54.4, 0)) | add(_brief | move(449, -24.8, 0)), 0.45, 0.46, 0.49)
+rack_underwear_black = cloth(_brief | move(449, 4.8, 0) | add(_brief | move(449, 34.4, 0)) | add(_brief | move(449, 64.0, 0)) | add(_brief | move(449, 93.6, 0)) | add(_brief | move(449, 123.2, 0)), 0.12, 0.12, 0.14)

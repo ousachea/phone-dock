@@ -14,6 +14,7 @@ npm run build      # static site in dist/ (serve it; opening the file directly c
 - `src/Stand.tsx`: loads one version's model and handles hover, tilt and take apart
 - `src/TiltPanel.tsx`: the TV angle panel and its "Show me" demo
 - `public/models/<ver>.glb|json`: the model and its part data
+- `src/Room.tsx`: the room. The TV stand, the desk (`d1`) and the clothes rack (`rack`, from `../../clothes_rack`), the headboard shelf (`bed`, from `../../bed_shelf`), the drying rack (`dry`, from `../../drying_rack`) and the makeup table (`makeup`, from `../../makeup_table`) each have a place in it and a tab
 
 ## Add or update a version
 From `tv_stand/`:
@@ -27,6 +28,8 @@ For a new version, also add it to `VERSIONS` in `src/types.ts`.
 - **Click** a part: the camera flies in, the rest fades, dimension lines (cm) and its screw points show.
 - **Double-click** a part: see it on its own, with full detail.
 - **Screw points** button: numbered markers on every screw; click one for size, length, what it clamps, torque guide.
+- **Walk**: stand in the room at eye level; W A S D, the arrow keys or the on-screen arrows move, dragging looks around. Press it again to leave.
+- **Night time** (options panel) turns the daylight off: moon in the window, glowing screens, a dimmed warm ceiling light, the floor lamp and the headboard's light strip. Taking apart and the stress heatmap keep their even light.
 - **Take apart / Put together**: screws unscrew and line up, then parts come off stage by stage (and back), with a parts list.
 - **Animations and video**: off = no motion, no camera glide, video paused.
 - `?debug` in the URL exposes `window.__viewer` (scene, camera, controls) for automated checks.

@@ -3,12 +3,13 @@ import * as THREE from 'three'
 import { createPortal, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, Line, useGLTF } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js'
-import { DESK, WOODED } from './types'
+import { DESK, WOODED, spotOf } from './types'
 import type { Drill, Focus, Hover, ModelData, PartInfo, PartRow } from './types'
 import { heatColor, screwStress, stressFor } from './heat'
 import { lineup, screwLength, toViewer, capHead, screwDia } from './hardware'
 import { cm, toCm } from './units'
 import { RgbGlow } from './RgbGlow'
+import { MirrorGlass } from './MirrorGlass'
 import { addWeave, addWood, setWood, WOVEN, type Wood } from './wood'
 import { addScreen } from './screens'
 import { makeArms, type Arm, type Glide } from './arms'
@@ -46,6 +47,8 @@ interface Props {
   /** changes when the monitors should go back */
   armsHome: number
   onParts: (rows: PartRow[]) => void
+  /** the rack's drawer is pulled out */
+  drawerOpen: boolean
   /** which TV mount is fitted: the custom hangers or a standard wall-mount kit */
   mount: 'hangers' | 'standard'
   /** camera button presses: zoom or a preset angle; n changes on every press */
@@ -79,13 +82,13 @@ const sidePanel = (camera: THREE.Camera) => (fitK(camera) > 1 ? 0 : 1)
 
 /** the eyes of someone in the desk chair (metres), the point they look at, and how wide they see */
 /** where to go back to on standing up, and the zoom while seated */
-type Seat = { target: THREE.Vector3; pos: THREE.Vector3; fov: number; bed?: boolean }
+type Seat = { target: THREE.Vector3; pos: THREE.Vector3; fov: number; inRoom?: boolean }
 /** the view a model leaves behind for the next one (see framed) */
 let kept: { ver: string; seat: Seat | null; fly: { target: THREE.Vector3; pos: THREE.Vector3 } | null } | null = null
 const EYE = new THREE.Vector3(0, 1.17, 0.6), GAZE = new THREE.Vector3(0, 1.32, -0.2), FOV = 35, SEAT_FOV = 74
 
-export type CamCmd = 'sit' | 'bed' | 'in' | 'out' | keyof typeof VIEWS
-/** a camera button press; n changes on every press. at: the pose, for 'bed' */
+export type CamCmd = 'sit' | 'bed' | 'walk' | 'in' | 'out' | keyof typeof VIEWS
+/** a camera button press; n changes on every press. at: the pose, for 'bed' and 'walk' */
 export type StandCam = { cmd: CamCmd; n: number; at?: { target: THREE.Vector3; pos: THREE.Vector3 } }
 /** preset angles: the direction from the target to the camera (viewer axes: x right, y up, z towards the TV's front) */
 export const VIEWS = {
@@ -112,16 +115,20 @@ export const HIDE_GROUPS = {
   acc_pc: ['acc_pc'],
   acc_light: ['acc_led'], acc_usb_led: ['acc_usb_led'], acc_glow: ['acc_glow_lower', 'acc_glow_upper'], acc_usb_shelf: ['acc_usb_shelf'],
   // one group per cable: App hides each one with the device it plugs into
-  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main', 'desk_power_main_2', 'desk_lan_wall', 'desk_lan_dock', 'desk_power_switch', 'desk_sleeve_l', 'desk_sleeve_r'], acc_raceway: ['desk_raceway'], acc_tray: ['desk_tray_l', 'desk_tray_r'], acc_gamepad: ['desk_pad', 'desk_pad_dock'], acc_gamepad_usb: ['desk_usb_pad'], acc_small: ['desk_mug', 'desk_coaster', 'desk_remotes'], acc_footrest: ['desk_footrest'], acc_floormat: ['desk_floor_mat'], acc_lan_walltv: ['desk_lan_tv'], acc_lan_ps4: ['desk_lan_ps4'], acc_straps_arms: ['desk_straps_arms'], acc_straps_laptop: ['desk_straps_laptop'], acc_straps_dell: ['desk_straps_dell'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  acc_cables: ['acc_lan_modem', 'acc_power_modem', 'acc_power_router', 'acc_power_main', 'desk_power_dock', 'desk_power_main', 'desk_power_main_2', 'desk_lan_wall', 'desk_lan_dock', 'desk_power_switch', 'desk_sleeve_l', 'desk_sleeve_r'], acc_raceway: ['desk_raceway'], acc_tray: ['desk_tray_l', 'desk_tray_r'], acc_gamepad: ['desk_pad', 'desk_pad_dock'], acc_gamepad_usb: ['desk_usb_pad'], acc_small: ['desk_mug', 'desk_coaster', 'desk_remotes'], acc_footrest: ['desk_footrest'], acc_lan_walltv: ['desk_lan_tv'], acc_lan_ps4: ['desk_lan_ps4'], acc_straps_arms: ['desk_straps_arms'], acc_straps_laptop: ['desk_straps_laptop'], acc_straps_dell: ['desk_straps_dell'], acc_lan_console: ['acc_lan_console'], acc_lan_pc: ['acc_lan_pc'], acc_lan_tv: ['acc_lan_tv'],
+  // the clothes rack
+  acc_work: ['rack_work'], acc_gym: ['rack_gym'], acc_shirts: ['rack_shirts'], acc_trousers: ['rack_trousers'], acc_shoes: ['rack_shoes'],
+  // the drying rack
+  acc_wet: ['dry_shirts', 'dry_towels', 'dry_trousers', 'dry_small'],
   // the desk room
   acc_screens: ['monitor_arm_l', 'monitor_arm_r', 'monitor_l', 'monitor_r'], acc_laptop: ['desk_laptop', 'desk_laptop_arm'], acc_chair: ['chair'], acc_dell: ['desk_dell'], acc_touch: ['desk_touch'], acc_tower: ['desk_pc', 'desk_pc_mount'], acc_dell_hdmi: ['desk_hdmi_dell'], acc_dell_power: ['desk_power_dell'], acc_touch_cables: ['desk_usb_touch'], acc_touch_power: ['desk_power_touch'], acc_tower_power: ['desk_power_pc', 'desk_lan_pc'],
-  acc_bar: ['desk_soundbar', 'desk_sub'], acc_bar_cable: ['desk_power_soundbar', 'desk_aux_sub'], acc_aux: ['desk_aux_soundbar'], acc_homepod: ['desk_homepod'], acc_homepod_power: ['desk_power_homepod'], acc_ps4: ['desk_ps4', 'desk_ps4_mount'], acc_phones: ['desk_iphone', 'desk_note10'], acc_phones_usb: ['desk_usb_iphone'], acc_watch: ['desk_watch', 'desk_watch_2', 'desk_watch_3', 'desk_watch_stand', 'desk_watch_charger'], acc_watch_usb: ['desk_usb_watch'], acc_ps4_hdmi: ['desk_hdmi_ps4'], acc_ps4_power: ['desk_power_ps4'], acc_walltv: ['desk_tv', 'desk_tv_mount', 'desk_tv_channel'], acc_walltv_power: ['desk_power_tv'], acc_walllight: ['desk_tv_led'], acc_lightbar: ['desk_lightbar'], acc_lightbar_usb: ['desk_usb_lightbar'], acc_walllight_usb: ['desk_usb_led'], acc_walltv_pc: ['desk_hdmi_tv'], acc_walltv_bar: ['desk_hdmi_soundbar'],
+  acc_bar: ['desk_soundbar', 'desk_sub'], acc_bar_cable: ['desk_power_soundbar', 'desk_aux_sub'], acc_aux: ['desk_aux_soundbar'], acc_homepod: ['desk_homepod'], acc_homepod_power: ['desk_power_homepod'], acc_ps4: ['desk_ps4', 'desk_ps4_mount'], acc_phones: ['desk_iphone', 'desk_note10', 'desk_note20', 'desk_pixel', 'desk_phone_station'], acc_phones_usb: ['desk_usb_phones', 'desk_power_station'], acc_watch: ['desk_watch', 'desk_watch_2', 'desk_watch_3', 'desk_watch_stand', 'desk_watch_charger'], acc_watch_usb: ['desk_usb_watch'], acc_ps4_hdmi: ['desk_hdmi_ps4'], acc_ps4_power: ['desk_power_ps4'], acc_walltv: ['desk_tv', 'desk_tv_mount', 'desk_tv_channel'], acc_walltv_power: ['desk_power_tv'], acc_walllight: ['desk_tv_led'], acc_lightbar: ['desk_lightbar'], acc_lightbar_usb: ['desk_usb_lightbar'], acc_walllight_usb: ['desk_usb_led'], acc_walltv_pc: ['desk_hdmi_tv'], acc_walltv_bar: ['desk_hdmi_soundbar'],
   acc_screen_cables: ['desk_hdmi_l', 'desk_hdmi_r', 'desk_power_l', 'desk_power_r'], acc_laptop_cable: ['desk_usb_laptop'],
   acc_hdmi_console: ['acc_hdmi_console'], acc_hdmi_pc: ['acc_hdmi_pc'], acc_hdmi_soundbar: ['acc_hdmi_soundbar'],
   acc_power_console: ['acc_power_console'], acc_power_pc: ['acc_power_pc'], acc_power_tv: ['acc_power_tv'], acc_power_soundbar: ['acc_power_soundbar'],
   acc_power_charger: ['acc_power_charger'], acc_usb_charge: ['acc_usb_charge'],
 }
-export const ADDONS = [['acc_screens', 'Monitors', 'the two 27" monitors and their arms'], ['acc_lightbar', 'Light bar', 'the monitor light bar'], ['acc_dell', 'Dell', 'the Dell monitor'], ['acc_touch', 'Touch', 'the touch monitor'], ['acc_tower', 'PC', 'the ITX PC'], ['acc_laptop', 'Laptop', 'the laptop'], ['acc_bar', 'Soundbar', 'the soundbar and its subwoofer'], ['acc_homepod', 'HomePod', 'the HomePod mini'], ['acc_ps4', 'PS4', 'the PS4'], ['acc_phones', 'Phones', 'the two phones'], ['acc_watch', 'Watches', 'the watches and their stand'], ['acc_gamepad', 'Controller', 'the PS4 controller and its charger'], ['acc_small', 'Mug, remotes', 'the mug, coaster and remote holder'], ['acc_footrest', 'Footrest', 'the footrest'], ['acc_floormat', 'Chair mat', 'the chair mat'], ['acc_raceway', 'Raceway', 'the cable raceway behind the desk'], ['acc_tray', 'Cable tray', 'the cable trays under the desk'], ['acc_walltv', 'TV', 'the wall TV'], ['acc_walllight', 'Light', 'the RGB light behind the TV'], ['acc_chair', 'Chair', 'the chair'],
+export const ADDONS = [['acc_work', 'Work', 'the work shirts, undershirts and trousers'], ['acc_gym', 'Gym', 'the gym T-shirts and shorts'], ['acc_shirts', 'Shirts', 'the other 13 shirts'], ['acc_trousers', 'Trousers', 'the other 7 pairs of trousers'], ['acc_shoes', 'Shoes', 'the 3 pairs of shoes'], ['acc_wet', 'Wet laundry', 'the wet laundry'], ['acc_screens', 'Monitors', 'the two 27" monitors and their arms'], ['acc_lightbar', 'Light bar', 'the monitor light bar'], ['acc_dell', 'Dell', 'the Dell monitor'], ['acc_touch', 'Touch', 'the touch monitor'], ['acc_tower', 'PC', 'the ITX PC'], ['acc_laptop', 'Laptop', 'the laptop'], ['acc_bar', 'Soundbar', 'the soundbar and its subwoofer'], ['acc_homepod', 'HomePod', 'the HomePod mini'], ['acc_ps4', 'PS4', 'the PS4'], ['acc_phones', 'Phones', 'the four phones and their charging station'], ['acc_watch', 'Watches', 'the watches and their stand'], ['acc_gamepad', 'Controller', 'the PS4 controller and its charger'], ['acc_small', 'Mug, remotes', 'the mug, coaster and remote holder'], ['acc_footrest', 'Footrest', 'the footrest'], ['acc_raceway', 'Raceway', 'the cable raceway behind the desk'], ['acc_tray', 'Cable tray', 'the cable trays under the desk'], ['acc_walltv', 'TV', 'the wall TV'], ['acc_walllight', 'Light', 'the RGB light behind the TV'], ['acc_chair', 'Chair', 'the chair'],
   ['acc_shelves', 'Shelves', 'two slot-in shelves'], ['acc_hooks', 'Hooks', 'controller and headset hooks'],
   ['acc_pc', 'PC', 'the PC'], ['acc_devices', 'Devices', 'the laptop, tablet, phones and their charger'], ['acc_gear', 'Wi-Fi', 'the modem, router and power strip behind the panel'], ['acc_cables', 'Cables', 'all the cables'], ['acc_light', 'Light', 'the RGB lights on the TV and shelves']] as const
 export type HideGroup = keyof typeof HIDE_GROUPS
@@ -189,7 +196,11 @@ function layoutGround(parts: Part[]) {
 
 // assembly order (name prefix -> stage): parts arrive stage by stage, as you'd build it
 const STAGES: Record<string, number> = {
-  desk_frame: 0, desk_beam: 1, desk_top: 2, desk_tray: 3, desk_sleeve: 12, desk_straps: 12.5, desk_raceway: 3.5, desk_lightbar: 10, desk_strip: 4, desk_dock: 4, monitor_arm: 6, monitor_l: 7, monitor_r: 7, desk_mat: 8, desk_soundbar: 8, desk_sub: 8, desk_dell: 7, desk_homepod: 9, desk_charger: 5, desk_switch: 4, desk_pad_dock: 9, desk_pad: 10, desk_remotes: 10, desk_coaster: 9, desk_mug: 10, desk_footrest: 11, desk_floor_mat: 11, desk_iphone: 10, desk_note10: 10, desk_watch_stand: 9, desk_watch_charger: 9.5, desk_watch: 10, desk_watch_2: 10, desk_watch_3: 10, desk_ps4: 9, desk_ps4_mount: 4, desk_tv_mount: 4, desk_tv_channel: 4, desk_tv: 11, desk_tv_led: 11, desk_laptop_arm: 9.5, desk_laptop: 10, desk_touch: 9, desk_pc: 9, desk_hdmi: 12, desk_power: 12, desk_usb: 12, desk_lan: 12, desk_aux: 12, chair: 13,
+  ledge_bar_low: 0, ledge_top: 0.2, ledge_screws_top: 0.4, ledge_strip: 0.6, ledge_cord: 0.6, ledge_bar_up: 1, ledge_upper_board: 1.2, ledge_screws_upper: 1.4, ledge_end: 2, ledge_feet: 2.5, ledge_box: 3, ledge_pads: 3, ledge_led: 1.6, ledge_usb: 3.2, ledge_usb_leads: 3.4, ledge_hooks: 6, ledge_bottle: 7, ledge_book: 7, ledge_headphones: 7, ledge_raceway: 3, ledge_arm: 4, ledge_charger: 5, ledge_leads: 5, ledge_tray: 6, ledge_phones: 7, ledge_tablet: 7, ledge_toys: 7,
+  van_side: 0, van_feet: 0.5, van_bar: 1, van_top: 2, van_screws: 2.5, van_cheeks: 3, van_brackets: 3, van_slides: 3.5, van_drawer: 4, van_mirror: 5, van_tray: 5, van_things: 5.5, van_stool: 6,
+  dry_side: 0, dry_low_bar: 1, dry_rods: 1.5, dry_rail: 2, dry_shirts: 5, dry_towels: 4, dry_trousers: 4, dry_small: 4,
+  rack_base: 0, rack_shelf_bottom: 0.7, rack_side: 1.3, rack_rail: 2, rack_screws: 2.5, rack_shelf_top: 3, rack_short_post: 2, rack_screws_shelf: 3.2, rack_shoe_shelf: 3.2, rack_drawer: 4, rack_drawer_slides: 3.2, rack_mirror: 3.6, rack_divider: 3.2, rack_work: 4, rack_gym: 4, rack_shirts: 4, rack_trousers: 4, rack_shoes: 4,
+  desk_frame: 0, desk_beam: 1, desk_top: 2, desk_tray: 3, desk_sleeve: 12, desk_straps: 12.5, desk_raceway: 3.5, desk_lightbar: 10, desk_strip: 4, desk_dock: 4, monitor_arm: 6, monitor_l: 7, monitor_r: 7, desk_mat: 8, desk_soundbar: 8, desk_sub: 8, desk_dell: 7, desk_homepod: 9, desk_charger: 5, desk_switch: 4, desk_pad_dock: 9, desk_pad: 10, desk_remotes: 10, desk_coaster: 9, desk_mug: 10, desk_footrest: 11, desk_phone_station: 9, desk_iphone: 10, desk_note10: 10, desk_note20: 10, desk_pixel: 10, desk_watch_stand: 9, desk_watch_charger: 9.5, desk_watch: 10, desk_watch_2: 10, desk_watch_3: 10, desk_ps4: 9, desk_ps4_mount: 4, desk_tv_mount: 4, desk_tv_channel: 4, desk_tv: 11, desk_tv_led: 11, desk_laptop_arm: 9.5, desk_laptop: 10, desk_touch: 9, desk_pc: 9, desk_hdmi: 12, desk_power: 12, desk_usb: 12, desk_lan: 12, desk_aux: 12, chair: 13,
   front_frame: 0, side_frame: 0, back_frame: 0, joint_spacers: 0, bracket_screws: 1.5, pc_shelf: 7.5, front_leg: 0, back_leg: 0, hub: 0, leg_: 0, foot_: 0, junction: 0,
   post: 1, caster: 1, shelf_rail: 2, lower_shelf: 3, tray_holder: 3, tray_rail: 3.5, tray_screws: 3.7, tray: 4, channel_screws: 6.3, frame: 0, foot: 0.5, lower_bar: 2, back_panel: 3, cabinet: 3.5, cabinet_glass: 4.5, tv_plate: 6, mount_rails: 2.5, pegboard: 3, hang_bar: 3, shelf: 3.5, storage_bag: 4.5, acc_screws: 3.3, acc_bracket: 4.2, acc_shelf: 4.3, acc_hook: 4.6, acc_led: 9.5, acc_glow: 4.4, acc_lan: 12, acc_hdmi: 12, acc_power: 12, acc_usb: 12, tv_arms: 9, std_plate: 8, std_bolts: 8.2, std_arms: 9.5, std_tv_bolts: 9.7, console: 5, router: 5,
   power_strip_cradle: 5, power_strip: 6, cable_channel: 6, cable_channel_cover: 7, sleeve: 6,
@@ -299,8 +310,9 @@ function prepare(src: THREE.Group, data: ModelData, wood: boolean) {
   })
 
   // details in another colour are part of their device: they move, hide and get picked with it
-  for (const [device, details] of Object.entries({ monitor_l: ['monitor_l_screen'], monitor_r: ['monitor_r_screen'],
-    desk_laptop: ['desk_laptop_keys', 'desk_laptop_caps', 'desk_laptop_pad', 'desk_laptop_screen'], desk_homepod: ['desk_homepod_top'], desk_ps4: ['desk_ps4_led'], desk_pad: ['desk_pad_keys'], desk_mug: ['desk_mug_coffee'], desk_remotes: ['desk_remotes_set'], desk_lightbar: ['desk_lightbar_led'], desk_iphone: ['desk_iphone_screen'], desk_note10: ['desk_note10_screen'], desk_watch_stand: ['desk_watch_cushions'], desk_watch: ['desk_watch_bezel', 'desk_watch_screen', 'desk_watch_strap'], desk_watch_2: ['desk_watch_2_dial', 'desk_watch_2_strap'], desk_watch_3: ['desk_watch_3_dial', 'desk_watch_3_strap'], desk_tv: ['desk_tv_screen'], desk_dell: ['desk_dell_screen'], desk_touch: ['desk_touch_screen'], desk_pc: ['desk_pc_front', 'desk_pc_led'],
+  for (const [device, details] of Object.entries({ van_mirror: ['van_mirror_light', 'van_mirror_glass'], van_drawer: ['van_drawer_runners', 'van_makeup'], van_things: ['van_things_brushes'], van_stool: ['van_stool_seat'], dry_shirts: ['dry_shirts_sage', 'dry_shirts_clay', 'dry_hangers'], rack_mirror: ['rack_mirror_glass', 'rack_mirror_pads'], rack_drawer: ['rack_drawer_runners', 'rack_underwear', 'rack_underwear_grey', 'rack_underwear_black'], rack_shoes: ['rack_shoes_brown', 'rack_shoes_black'], rack_gym: ['rack_gym_dark', 'rack_gym_shorts', 'rack_gym_hangers', 'rack_gym_shorts_hangers'], rack_work: ['rack_work_undershirts', 'rack_work_trousers', 'rack_work_hangers', 'rack_work_trouser_hangers'], rack_shirts: ['rack_shirts_blue', 'rack_shirts_navy', 'rack_shirts_grey', 'rack_shirts_hangers'], rack_trousers: ['rack_trousers_navy', 'rack_trousers_black', 'rack_trousers_hangers'],
+    monitor_l: ['monitor_l_screen'], monitor_r: ['monitor_r_screen'],
+    desk_laptop: ['desk_laptop_keys', 'desk_laptop_caps', 'desk_laptop_pad', 'desk_laptop_screen'], desk_homepod: ['desk_homepod_top'], desk_ps4: ['desk_ps4_led'], desk_pad: ['desk_pad_keys'], desk_mug: ['desk_mug_coffee'], desk_remotes: ['desk_remotes_set'], desk_lightbar: ['desk_lightbar_led'], desk_iphone: ['desk_iphone_screen'], desk_note10: ['desk_note10_screen'], desk_note20: ['desk_note20_screen'], desk_pixel: ['desk_pixel_screen'], desk_watch_stand: ['desk_watch_cushions'], desk_watch: ['desk_watch_bezel', 'desk_watch_screen', 'desk_watch_strap'], desk_watch_2: ['desk_watch_2_dial', 'desk_watch_2_strap'], desk_watch_3: ['desk_watch_3_dial', 'desk_watch_3_strap'], desk_tv: ['desk_tv_screen'], desk_dell: ['desk_dell_screen'], desk_touch: ['desk_touch_screen'], desk_pc: ['desk_pc_front', 'desk_pc_led'],
     desk_keyboard: ['desk_keyboard_keys'], desk_mouse: ['desk_mouse_wheel', 'desk_mouse_keys'], chair: ['chair_seat'], desk_soundbar: ['desk_soundbar_grille', 'desk_soundbar_led'], desk_sub: ['desk_sub_front', 'desk_sub_cone'], acc_strip: ['acc_sockets'], acc_macbook: ['acc_macbook_gap'], acc_iphone: ['acc_iphone_screen'], acc_magicpad: ['acc_magicpad_screen'],
     acc_note10: ['acc_note10_screen'], acc_note20: ['acc_note20_screen'], acc_pixel: ['acc_pixel_screen'], console: ['console_core', 'console_glow'],
     acc_pc: ['acc_pc_fans', 'acc_pc_rgb'], acc_soundbar: ['acc_soundbar_ends', 'acc_soundbar_led'] })) {
@@ -498,8 +510,8 @@ function dress(mat: THREE.MeshStandardMaterial, orig: { color: THREE.Color; meta
   else { mat.color.copy(orig.color); mat.metalness = orig.metalness; mat.roughness = orig.roughness }
 }
 
-/** The model at the other end of the room: only looked at, never picked or taken apart. */
-export function Backdrop({ ver, file, finish, wood }: { ver: string; file: string; finish: Finish; wood: Wood }) {
+/** A model elsewhere in the room: only looked at, never picked or taken apart. */
+export function Backdrop({ ver, file, finish, wood, cloth }: { ver: string; file: string; finish: Finish; wood: Wood; cloth?: Record<string, string> }) {
   const gltf = useGLTF(`${import.meta.env.BASE_URL}models/${file}.glb?v=${import.meta.env.VITE_BUILD}`)
   const [data, setData] = useState<ModelData | null>(null)
   useEffect(() => {
@@ -522,9 +534,11 @@ export function Backdrop({ ver, file, finish, wood }: { ver: string; file: strin
       const mat = m.material as THREE.MeshStandardMaterial
       m.userData.orig ??= { color: mat.color.clone(), metalness: mat.metalness, roughness: mat.roughness, map: mat.map }
       dress(mat, m.userData.orig, ver, finish, wood)
+      if (cloth?.[m.name]) mat.color.set(cloth[m.name])
     })
-  }, [model, ver, finish, wood])
-  return model && <primitive object={model.root} />
+  }, [model, ver, finish, wood, cloth])
+  const glass = useMemo(() => model?.root.getObjectByName('rack_mirror_glass') as THREE.Mesh | undefined, [model])
+  return model && <>{glass && <MirrorGlass glass={glass} />}<primitive object={model.root} /></>
 }
 
 export function Stand(p: Props) {
@@ -595,8 +609,8 @@ export function Stand(p: Props) {
 
   useEffect(() => { p.onParts(model.rows) }, [model])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const side = ver !== DESK && p.room ? -1 : 1   // in the room the desk stands on the stand's left, so look from its right
-  const far = ver === DESK ? 1.35 : 1   // the desk room is wider and, with the wall TV, taller than a stand
+  const side = ['stand', 'makeup'].includes(spotOf(ver)) && p.room ? -1 : 1   // in the room the desk stands on the stand's left, and a clothes rack in front of the makeup table's left, so look from the right
+  const far = ver === DESK ? 1.35 : ['rack', 'dry'].includes(spotOf(ver)) ? 1.2 : 1   // the desk room is wider and, with the wall TV, taller than a stand; the racks are taller too
   // frame the stand once per model; another layout of the same desk keeps the view, and the seat if you were sitting
   const framed = useRef(false), apartNow = useRef(apart)
   apartNow.current = apart
@@ -612,7 +626,7 @@ export function Stand(p: Props) {
     const c = model.center, k = far * fitK(camera)
     const at = { target: c.clone(), pos: new THREE.Vector3(c.x - (ver === DESK ? 1.1 : 1.6) * side * k, c.y + 0.9 * k, c.z + 2.4 * k) }   // at the desk: just inside the left wall
     ex.current = { v: 0, k: 0 }
-    if (last && p.room && (last.ver === DESK) !== (ver === DESK)) { fly.current = at; return }   // from the other end of the room
+    if (last && p.room && spotOf(last.ver) !== spotOf(ver)) { fly.current = at; return }   // from another place in the room
     controls.target.copy(at.target); camera.position.copy(at.pos)
     controls.update()
   }, [model, controls, camera])
@@ -659,16 +673,16 @@ export function Stand(p: Props) {
     const c = camera as THREE.PerspectiveCamera; c.fov = FOV; c.updateProjectionMatrix()
   }, [controls, camera])
 
-  const seat = useRef<Seat | null>(null)   // set while sitting in the chair or lying in bed
+  const seat = useRef<Seat | null>(null)   // set while sitting in the chair, lying in bed or walking
   const copyPose = (a: { target: THREE.Vector3; pos: THREE.Vector3 }) => ({ target: a.target.clone(), pos: a.pos.clone() })
   // zoom buttons and preset angles: about the current target, flown smoothly like every other camera move
   useEffect(() => {
     if (!p.cam || !controls) return
     const { cmd } = p.cam
     let at = fly.current ?? { target: controls.target, pos: camera.position }
-    if (cmd === 'sit' || cmd === 'bed') {
+    if (cmd === 'sit' || cmd === 'bed' || cmd === 'walk') {
       seat.current ??= { ...copyPose(home.current ?? at), fov: SEAT_FOV }   // where to go back to on standing up
-      seat.current.fov = SEAT_FOV; seat.current.bed = cmd === 'bed'; home.current = null
+      seat.current.fov = SEAT_FOV; seat.current.inRoom = cmd !== 'sit'; home.current = null
       // the point to turn round sits just in front of the eyes, so dragging looks around instead of circling the desk
       fly.current = p.cam.at ? copyPose(p.cam.at) : { target: EYE.clone().add(GAZE.clone().sub(EYE).setLength(0.1)), pos: EYE.clone() }
       return
@@ -684,7 +698,7 @@ export function Stand(p: Props) {
   }, [p.cam])   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {   // the bed goes with the room: get up
-    if (p.room || !seat.current?.bed) return
+    if (p.room || !seat.current?.inRoom) return
     if (home.current) home.current = copyPose(seat.current); else fly.current = copyPose(seat.current)
     seat.current = null
   }, [p.room])
@@ -767,6 +781,8 @@ export function Stand(p: Props) {
   const HEIGHT_MOVERS = ['tv', 'hanger_l', 'hanger_r', 'vesa_knobs', 'lock_knobs', 'crossbar', 'lower_rail', 'pc_shelf', 'itx_pc', 'std_plate', 'std_bolts', 'std_arms', 'std_tv_bolts']
   const heightMeshes = useMemo(() => model.parts.map(q => q.o).filter(o => HEIGHT_MOVERS.includes(o.name)), [model])   // eslint-disable-line react-hooks/exhaustive-deps
   const heightNow = useRef({ v: p.dz / 1000 })
+  const drawerNow = useRef({ v: 0 })
+  const glass = useMemo(() => model.root.getObjectByName('rack_mirror_glass') as THREE.Mesh | undefined, [model])
   const rightAt = useRef<[number, number] | null>(null)   // where the right button went down
   const tagRefs = useRef<(HTMLSpanElement | null)[]>([])
   const hideAnim = useRef(Object.fromEntries(Object.keys(HIDE_GROUPS).map(g => [g, p.hidden.includes(g as HideGroup) ? 1 : 0])) as Record<HideGroup, number>)   // start as asked: no fade on load
@@ -849,7 +865,7 @@ export function Stand(p: Props) {
           q.o.quaternion.slerp(q.groundQ, b)
         }
         q.o.userData.u = b
-        q.o.userData.lift = 0; q.o.userData.hz = 0   // the hide lift and height shift are re-added below
+        q.o.userData.lift = 0; q.o.userData.hz = 0; q.o.userData.out = 0   // the hide lift, height shift and drawer pull are re-added below
       }
       if (!isolated) {
         const together = e.v < 0.02   // the floor hides while apart, so the casters stay visible
@@ -872,6 +888,14 @@ export function Stand(p: Props) {
     for (const m of heightMeshes) {
       const h = hz.v * (1 - ease(m.userData.u ?? 0))           // parts on the floor don't take the height shift
       m.position.y += h - (m.userData.hz ?? 0); m.userData.hz = h
+    }
+
+    // the rack's drawer slides out to the front, and shuts before a take-apart
+    const drawer = model.parts.find(q => q.o.name === 'rack_drawer')?.o, dw = drawerNow.current, dwTarget = p.drawerOpen && !apart && e.v === 0 ? 1 : 0
+    if (drawer) {
+      dw.v = !animOn ? dwTarget : dwTarget > dw.v ? Math.min(1, dw.v + Math.min(dt, 0.1) / 0.8) : Math.max(dwTarget, dw.v - Math.min(dt, 0.1) / 0.8)
+      const out = ease(dw.v) * 0.28
+      drawer.position.z += out - (drawer.userData.out ?? 0); drawer.userData.out = out
     }
 
     const hs = hideAnim.current
@@ -1041,6 +1065,7 @@ export function Stand(p: Props) {
 
   return (
     <>
+      {glass && <MirrorGlass glass={glass} />}
       <primitive
         object={model.root}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
@@ -1114,7 +1139,7 @@ export function Stand(p: Props) {
       {listOn && !isolated && model.ground.tags.map((t, i) => (
         <Html key={t.part.o.uuid} position={t.at} center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
           <span ref={el => { tagRefs.current[i] = el }} className="groundtag" style={{ opacity: 0 }}>
-            <b>{t.step}</b>{t.part.caster ? `Locking caster × ${model.casters}` : (t.part.o.userData.info as PartInfo | undefined)?.label ?? t.part.o.name}
+            <b>{t.step}</b>{t.part.caster ? `${(t.part.o.userData.info as PartInfo).label.split(",")[0]} × ${model.casters}` : (t.part.o.userData.info as PartInfo | undefined)?.label ?? t.part.o.name}
           </span>
         </Html>
       ))}

@@ -97,7 +97,7 @@ export function InspectPanel(p: Props) {
                 </button></li>
               ))}
             </ul>
-          ) : <p className="muted">{screws.length ? 'None: this part is held by the parts around it.' : 'Screw points are listed from v15 on.'}</p>}
+          ) : <p className="muted">{screws.length ? 'None: this part is held by the parts around it.' : 'No bolts are listed for this model.'}</p>}
           <div className="row-btns">
             {isolated
               ? <button type="button" onClick={p.onShowAll}>Show everything</button>
