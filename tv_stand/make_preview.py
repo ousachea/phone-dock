@@ -1075,10 +1075,12 @@ SCREWS["rack"] = [_sc(f"Foot screw ({sd} {e})", (k * 540, y, 52), (0, 0, -1), "M
 QTY["rack"] = {"rack_drawer_runners": 0, "rack_mirror_glass": 0, "rack_mirror_pads": 0, "rack_drawer_slides": 2, "rack_divider": 4, "rack_screws_top": 4, "rack_screws_shelf": 2}
 # the headboard shelf (../bed_shelf)
 BED = {
-    "ledge_frame": ("Lower frame", "20 × 20 and 40 × 20 × 1.5 mm steel tube, welded in one piece, matte black. Its back bar passes in front of the house pillar and its back legs in front of the skirting board."),
-    "ledge_top": ("Lower deck", "For the phones, chargers and small things. " + "Walnut, 1800 × 200 × 18 mm, flush with the wall. The notch is 266 × 47 mm: the 216 × 44.5 mm (8.5 × 1.75 in) house pillar stands in it, with a 25 mm slot on each side for the cables."),
+    "ledge_end": ("End frame", "20 × 20 × 1.5 mm steel tube, welded flat, 836 × 180 × 20 mm, matte black. Holds a side box below the lower deck. Its four bolt heads sink into the tube."),
+    "ledge_bar_low": ("Lower bar", "40 × 20 × 1.5 mm steel tube, 1760 mm, with an M8 nut welded into each end. Stays screwed to the lower deck."),
+    "ledge_bar_up": ("Upper bar", "20 × 20 × 1.5 mm steel tube, 1760 mm, with an M8 nut welded into each end. Stays screwed to the upper deck."),
+    "ledge_top": ("Lower deck", "For the phones, chargers and small things. " + "Walnut, 1758 × 200 × 18 mm, flush with the wall. Lies between the two ends. Comes off together with its two bars. The notch is 266 × 47 mm: the 216 × 44.5 mm (8.5 × 1.75 in) house pillar stands in it, with a 25 mm slot on each side for the cables."),
     "ledge_feet": ("Foot", "Stock plastic insert for 20 × 20 mm tube."),
-    "ledge_screws_top": ("Wood screw 4 × 50 mm", "Up through the lower frame into the lower deck."),
+    "ledge_screws_top": ("Wood screw 4 × 50 mm", "Up through the lower bars into the lower deck."),
     "ledge_cord": ("Power cord", "The strip's own cord. Passes under the back bar and down the cable cover to the wall socket."),
     "ledge_raceway": ("Cable cover", "Stock stick-on cover, 20 × 16 mm, cut to 325 mm. Hides the power cord in the corner beside the pillar. Can be painted in the wall colour."),
     "ledge_strip": ("Power strip with USB", "Any strip up to about 500 × 80 × 38 mm. Hides under the lower deck, between the two bars."),
@@ -1088,23 +1090,76 @@ BED = {
     "ledge_tray": ("Tray", "Stock tray, about 230 × 150 mm, for glasses, watch, keys and the like."),
     "ledge_arm": ("Tablet arm", "Stock clamp-on arm for a tablet or a phone, up to about 1 kg. Clamps to the upper deck in the middle, in front of the house pillar, so it swings to either side of the bed. The clamp must open to at least 45 mm and be no thicker than 15 mm behind the board. Fit it before the shelf goes against the wall. Not for a monitor."),
     "ledge_tablet": ("Tablet (mock)", "Held over the bed by the arm."),
-    "ledge_upper_frame": ("Upper frame", "20 × 20 × 1.5 mm steel tube, welded in one piece, 320 mm high. Bolted through the lower deck to the lower frame with four M8 screws."),
     "ledge_upper_board": ("Upper deck", "Walnut, 1800 × 200 × 18 mm, 858 mm above the floor, for stuffed toys. Notched 220 × 62 mm for the house pillar and the arm's clamp. Light things only: it is above your heads."),
-    "ledge_screws_upper": ("Wood screw 4 × 30 mm", "Up through the upper frame into the upper deck."),
+    "ledge_screws_upper": ("Wood screw 4 × 30 mm", "Up through the upper bars into the upper deck."),
+    "ledge_box": ("Side box", "1 mm steel sheet, 138 × 436 × 200 mm deep, set into the end and flush with it. Stands on the frame's bottom bar and on its own foot bar at the inner end. A pocket at the bottom, steel walls for magnetic hooks, room to hang headphones, USB at the top. One M8 bolt holds it, so it comes out for packing, towards the inside."),
+    "ledge_led": ("LED strip", "Stock warm white USB strip with a dimmer, 1700 mm, stuck under the upper deck behind the front bar. A soft light for the evening."),
+    "ledge_pads": ("Rubber pad", "Stock stick-on pad, 4 mm, two under each side box's foot bar."),
+    "ledge_usb": ("USB socket", "Stock flush-mount USB-A and USB-C socket with an extension lead. Low voltage only: no mains goes into the steel box."),
+    "ledge_usb_leads": ("USB extension lead", "From the socket, between the two lower bars, to the power strip. Comes with the socket."),
+    "ledge_hooks": ("Magnetic hook", "Two stock hooks per box: a small one on the back for keys, a cable or glasses, and one reaching out about 50 mm on the side wall for headphones."),
+    "ledge_bottle": ("Bottle (mock)", "In the pocket, with room for a second one behind it."),
+    "ledge_headphones": ("Headphones (mock)", "Up to about 185 mm wide, hung sideways."),
+    "ledge_book": ("Book (mock)", "In the pocket."),
     "ledge_toys": ("Stuffed toys (mock)", "Six toys of 18 to 22 cm on the upper deck."),
 }
-EXPLODE["bed"] = {"ledge_feet": (0, 0, 0), "ledge_frame": (0, 0, 120), "ledge_top": (0, 0, 420), "ledge_screws_top": (0, 0, 300),
-                  "ledge_strip": (0, -150, 250), "ledge_leads": (0, -150, 560), "ledge_cord": (0, -150, 250), "ledge_raceway": (0, 0, 0), "ledge_charger": (0, 0, 580), "ledge_phones": (0, 0, 680), "ledge_tray": (0, 0, 560), "ledge_upper_frame": (0, 0, 900), "ledge_screws_upper": (0, 0, 980), "ledge_upper_board": (0, 0, 1060), "ledge_toys_brown": (0, 0, 1160), "ledge_toys_cream": (0, 0, 1160), "ledge_toys_pink": (0, 0, 1160), "ledge_arm": (0, -250, 1060), "ledge_tablet": (0, -400, 1060)}
-QTY["bed"] = {"ledge_feet": 4, "ledge_screws_top": 6, "ledge_screws_upper": 6, "ledge_charger": 2, "ledge_leads": 2, "ledge_tray": 2}
-SCREWS["bed"] = [_sc(f"Upper frame screw ({sd} {e})", (k * 890, y, 462), (0, 0, -1), "M8 × 70", "An M8 nut welded inside the upper frame's foot bar", ["ledge_frame", "ledge_top", "ledge_upper_frame"],
-                     "Up from below, through the lower frame's end bar and the lower deck, with a washer.", "about 8 N·m, with medium threadlocker")
-                 for sd, k in (("left", -1), ("right", 1)) for e, y in (("front", -60), ("back", 40))]
-TOOLS["bed"] = "6 mm Allen key, drill, screwdriver"
+EXPLODE["bed"] = {"ledge_end_l": (-350, 0, 0), "ledge_end_r": (350, 0, 0), "ledge_feet_l": (-350, 0, -60), "ledge_feet_r": (350, 0, -60), "ledge_bar_low_1": (0, 0, 0), "ledge_bar_low_2": (0, 0, 0), "ledge_screws_top": (0, 0, -90), "ledge_strip": (0, 0, -130), "ledge_cord": (0, 0, -130), "ledge_raceway": (0, 0, 0), "ledge_top": (0, 0, 70), "ledge_leads": (0, 0, 130), "ledge_charger": (0, 0, 130), "ledge_phones": (0, 0, 190), "ledge_tray": (0, 0, 130), "ledge_bar_up_1": (0, 0, 300), "ledge_bar_up_2": (0, 0, 300), "ledge_screws_upper": (0, 0, 230), "ledge_upper_board": (0, 0, 370), "ledge_box_l": (0, 0, 0), "ledge_box_r": (0, 0, 0), "ledge_led": (0, 0, 270), "ledge_pads": (0, 0, -40), "ledge_usb_l": (60, 0, 0), "ledge_usb_r": (-60, 0, 0), "ledge_hooks_l": (-230, 0, 0), "ledge_hooks_r": (230, 0, 0), "ledge_usb_leads": (0, 0, -90), "ledge_bottle": (0, -350, 0), "ledge_book": (0, -350, 0), "ledge_headphones": (0, -350, 0), "ledge_toys_brown": (0, 0, 470), "ledge_toys_cream": (0, 0, 470), "ledge_toys_pink": (0, 0, 470), "ledge_arm": (0, 0, 620), "ledge_tablet": (0, -120, 620)}
+QTY["bed"] = {"ledge_usb_leads": 2, "ledge_pads": 4, "ledge_hooks_l": 2, "ledge_hooks_r": 2, "ledge_feet_l": 2, "ledge_feet_r": 2, "ledge_screws_top": 4, "ledge_screws_upper": 4, "ledge_charger": 2, "ledge_leads": 2, "ledge_tray": 2}
+SCREWS["bed"] = [_sc(f"{n} bolt ({sd} {e})", (k * 881.5, y, z), (k, 0, 0), "M8 × 16", "An M8 nut welded into the end of the bar", [f"ledge_end_{sd[0]}", f"{part}_{i}"],
+                     "From the outside. Its head sinks into the tube through a 14 mm hole and sits on the inner wall.", "about 12 N·m")
+                 for n, part, z in (("Lower", "ledge_bar_low", 482), ("Upper", "ledge_bar_up", 830)) for sd, k in (("left", -1), ("right", 1)) for i, e, y in ((1, "front", -90), (2, "back", 25))] \
+    + [_sc(f"Side box bolt ({sd})", (k * 890, -10, 459), (0, 0, -1), "M8 × 16", "An M8 nut welded inside the end frame's middle bar", [f"ledge_end_{sd[0]}", f"ledge_box_{sd[0]}"],
+           "Up through the top of the box. Undo it to slide the box out.", "hand tight, about 8 N·m") for sd, k in (("left", -1), ("right", 1))]
+TOOLS["bed"] = "6 mm Allen key"
+# the drying rack (../drying_rack)
+DRY = {
+    "dry_side": ("Side frame", "20 × 20 × 1.5 mm steel tube, welded flat in the clothes rack's A shape, 500 mm deep: two sloping legs, a foot tube with an M8 nut over each caster and three crossbars. The top one lies across the leg ends and closes them. Both sides are the same."),
+    "dry_rail": ("Hanger rail", "20 × 20 × 1.5 mm steel tube, 960 mm, an M8 nut welded inside each end. For shirts on hangers, 1610 mm up, the same height as on the clothes rack. Move them across on the same hanger when they are dry."),
+    "dry_rods": ("Rod frame", "Five Ø16 × 1.5 mm steel tubes, 920 mm, 70 mm apart, welded between two 20 × 20 mm end bars. About 4.6 m of rod for towels, trousers and small things, 700 mm up."),
+    "dry_low_bar": ("Low bar", "60 × 20 × 1.5 mm steel tube on edge, 960 mm. Two screws in each end stop the rack leaning sideways."),
+    "caster": RACK["caster"],
+    "dry_shirts": ("12 shirts (mock)", "On your own hangers, 75 mm apart so the air gets between them."),
+    "dry_hangers": ("Hangers (mock)", "Your own hangers."),
+    "dry_towels": ("Towels (mock)", "Folded over the outer rods."),
+    "dry_trousers": ("Trousers (mock)", "Folded over the outer rods."),
+    "dry_small": ("Small laundry (mock)", "Underwear and socks on the middle rod."),
+}
+EXPLODE["dry"] = {"caster": (0, 0, 0), "dry_side_l": (-300, 0, 120), "dry_side_r": (300, 0, 120), "dry_low_bar": (0, 0, 120), "dry_rods": (0, -250, 120), "dry_rail": (0, 0, 120),
+                  "dry_shirts": (0, -850, 120), "dry_towels": (0, -850, 0), "dry_trousers": (0, -850, 0), "dry_small": (0, -850, 0)}
+SCREWS["dry"] = [_sc(f"{n} screw ({sd})", (k * 500, y, z), (k, 0, 0), "M8 × 30", into, [f"dry_side_{sd[0]}", part], "Through the side frame's crossbar from the outside.", "about 12 N·m")
+                 for n, part, y, z, into in (("Hanger rail", "dry_rail", 0, 1610, "An M8 nut welded inside the rail"), ("Rod frame front", "dry_rods", -100, 700, "An M8 nut welded inside the end bar"), ("Rod frame back", "dry_rods", 100, 700, "An M8 nut welded inside the end bar"),
+                                             ("Low bar lower", "dry_low_bar", 0, 112, "An M8 nut welded behind the end plate"), ("Low bar upper", "dry_low_bar", 0, 148, "An M8 nut welded behind the end plate")) for sd, k in (("left", -1), ("right", 1))]
+TOOLS["dry"] = "6 mm Allen key, 13 mm spanner"
+# the makeup table (../makeup_table)
+MAKEUP = {
+    "van_side": ("Side frame", "20 × 20 × 1.5 mm steel tube, a welded flat rectangle, 420 × 728 mm. Both sides are the same."),
+    "van_bar_back": ("Back bar", "60 × 20 × 1.5 mm steel tube on edge, 860 mm. Two screws in each end stop the table wobbling sideways."),
+    "van_bar_front": ("Front bar", "20 × 20 × 1.5 mm steel tube, 860 mm, an M8 nut welded inside each end. Holds up the front edge of the top."),
+    "van_feet": ("Foot", "Stock plastic pad, 4 mm."),
+    "van_top": ("Table top", "Walnut, 900 × 420 × 18 mm, 750 mm high, varnished against spilled makeup. Fits under the window sill."),
+    "van_screws": ("Wood screw 4 × 30 mm", "Up through the side frames into the top."),
+    "van_cheeks": ("Drawer support", "Walnut, 376 × 110 × 18 mm. Hangs under the top and carries a drawer slide."),
+    "van_brackets": ("Corner bracket", "Stock 20 × 20 × 40 mm steel bracket, two per drawer support, with 12 mm wood screws."),
+    "van_slides": ("Drawer slide", "Stock 300 mm ball-bearing slide, 45 mm high, 13 mm thick, sold in pairs with screws. The same as in the clothes rack."),
+    "van_drawer": ("Drawer", "Walnut, 12 mm boards, about 356 × 294 mm and 74 mm deep inside, with a finger notch. For makeup lying down."),
+    "van_mirror": ("Lighted mirror", "Stock round table mirror, about 30 cm, tilting, with a dimmable light ring. Buy a rechargeable one: then no cable is needed at the window."),
+    "van_tray": ("Tray", "Any small tray, about 230 × 150 mm, for bottles and brushes."),
+    "van_things": ("Bottles and brushes (mock)", "The things used every day."),
+    "van_makeup": ("Makeup (mock)", "In the drawer."),
+    "van_stool": ("Stool", "Stock round stool, about 34 cm wide and 45 cm high, black legs and a linen seat. Slides half under the table."),
+}
+EXPLODE["makeup"] = {"van_side_l": (-300, 0, 0), "van_side_r": (300, 0, 0), "van_bar_back": (0, 0, 0), "van_bar_front": (0, -150, 0), "van_feet": (0, 0, -60), "van_top": (0, 0, 330), "van_screws": (0, 0, 180), "van_cheeks": (0, 0, 180), "van_brackets": (0, 0, 250), "van_slides": (0, -150, 100),
+                     "van_drawer": (0, -480, 60), "van_mirror": (0, 0, 480), "van_tray": (0, 0, 480), "van_things": (0, 0, 560), "van_stool": (-250, -500, 0)}
+QTY["makeup"] = {"van_feet": 4, "van_screws": 4, "van_cheeks": 2, "van_brackets": 4, "van_slides": 2, "van_drawer_runners": 0, "van_mirror_light": 0, "van_mirror_glass": 0, "van_stool_seat": 0}
+SCREWS["makeup"] = [_sc(f"{n} screw ({sd})", (k * 450, y, z), (k, 0, 0), "M8 × 30", into, [f"van_side_{sd[0]}", part], "Through the leg from the outside.", "about 12 N·m")
+                    for n, part, y, z, into in (("Back bar lower", "van_bar_back", 200, 672, "An M8 nut welded behind the end plate"), ("Back bar upper", "van_bar_back", 200, 708, "An M8 nut welded behind the end plate"),
+                                                ("Front bar", "van_bar_front", -200, 722, "An M8 nut welded inside the bar")) for sd, k in (("left", -1), ("right", 1))]
+TOOLS["makeup"] = "6 mm Allen key, screwdriver"
 TOOLS["rack"] = "6 mm Allen key, 13 mm spanner, screwdriver"
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ver = args[0] if args else "v22"
-SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25, "d1": D1, "rack": RACK, "bed": BED, **D1S}[ver]}
+SPECS = {**COMMON, **{"v5": V5, "v6": V6, "v7": V7, "v8": V8, "v9": V9, "v10": V10, "v11": V11, "v12": V12, "v13": V13, "v14": V14, "v15": V15, "v16": V16, "v17": V17, "v18": V18, "v19": V19, "v20": V20, "v21": V21, "v22": V22, "v23": V23, "v24": V24, "v25": V25, "d1": D1, "rack": RACK, "bed": BED, "dry": DRY, "makeup": MAKEUP, **D1S}[ver]}
 if ver in TILT:
     SPECS["tv"] = ('55" TV (mock)', "VESA 300 × 300, about 15 kg. Click it to adjust the angle.")
 if "--data" in sys.argv:
@@ -1112,7 +1167,7 @@ if "--data" in sys.argv:
     arms = re.search(r"^# arms: (.*)$", src.read_text(), re.M) if src.exists() else None   # the monitor arms' joints, written by gen_styles.py
     d = here / "viewer" / "public" / "models"
     d.mkdir(parents=True, exist_ok=True)
-    glb = here.parent / {"rack": "clothes_rack/clothes_rack_v3_preview.glb", "bed": "bed_shelf/headboard_shelf_v1_preview.glb"}.get(ver, f"tv_stand/tv_stand_{ver}_preview.glb")
+    glb = here.parent / {"rack": "clothes_rack/clothes_rack_v3_preview.glb", "bed": "bed_shelf/headboard_shelf_v1_preview.glb", "dry": "drying_rack/drying_rack_v1_preview.glb", "makeup": "makeup_table/makeup_table_v1_preview.glb"}.get(ver, f"tv_stand/tv_stand_{ver}_preview.glb")
     (d / f"{ver}.glb").write_bytes(glb.read_bytes())
     (d / f"{ver}.json").write_text(json.dumps({"specs": SPECS, "tilt": TILT.get(ver), "explode": EXPLODE.get(ver), "screws": SCREWS.get(ver), "stress": STRESS.get(ver), "qty": QTY.get(ver), "links": LINKS.get(ver), "ports": PORTS.get(ver), "arms": json.loads(arms[1]) if arms else None, "tools": TOOLS.get(ver), "heights": HEIGHTS.get(ver), "drill": DRILL.get(ver)}, ensure_ascii=False))
     print("wrote", d / f"{ver}.json")

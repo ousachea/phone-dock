@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBox } from '@react-three/drei'
 import { hash, noise, veneer } from './wood'
 import { hills } from './screens'
+import { Cozy, Prints } from './Cozy'
 import type { Spot } from './types'
 
 // One 4.2 x 8.4 m room (7 x 14 floor tiles) for the desk and the TV stand (metres, y up), with a bathroom taken out of the end behind the desk. In the room's own frame x runs across it from the
 // middle, z goes into it from the desk's wall. The model being looked at stays at the origin, facing +z: the room moves round it.
 
 const noPick = () => null
+/** after dark: the walls lose the daylight bounced onto them */
+const Night = createContext(false)
 const W = 4.2, H = 3, BATH = [3.1, 2]      // width and height; the bathroom behind the desk's wall, across x along the room
 const D = 8.4 - BATH[1]                  // from the desk's wall to the window
 const PASS = BATH[0] - W / 2             // x where the bathroom ends and the passage beside it starts
@@ -22,10 +25,13 @@ const BED_AT = PILLAR_AT   // the bed's middle, centred on the pillar
 export const SHELF_GAP = 0.1   // the headboard shelf's middle off the left wall: half its 20 cm. It stands flush, the pillar in its cut-out
 const BED_X = 1 + 0.1 + SHELF_GAP - W / 2   // the bed's middle across the room, its head against the shelf
 const RACK_AT = BED_AT + 1.75   // the clothes rack, against the left wall between the bed and the window
+const DRY_X = -0.95   // the drying rack, against the window's wall: half beside the window, half in front of it
+const MAKEUP_X = 0.45   // the makeup table, under the window between the drying rack and the door: daylight on the face
 /** a place in the room; rack2: the second clothes rack, against the right wall and facing the first */
 type Place = Spot | 'rack2'
 /** where a model stands in the room, its origin `gap` off the wall behind it */
 const pose = (spot: Place, gap: number) => spot === 'desk' ? new THREE.Matrix4().setPosition(DESK_X, 0, gap)
+  : spot === 'dry' || spot === 'makeup' ? new THREE.Matrix4().makeRotationY(Math.PI).setPosition(spot === 'dry' ? DRY_X : MAKEUP_X, 0, D - gap)
   : spot === 'rack' || spot === 'bed' ? new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(gap - W / 2, 0, spot === 'bed' ? BED_AT : RACK_AT) : new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(W / 2 - gap, 0, spot === 'rack2' ? RACK_AT : TV_AT)
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, colour = true) {
@@ -82,6 +88,15 @@ const bathLabel = () => canvasTexture(1024, 640, g => {
 })
 
 const RUG = [1.9, 1]
+/** the window after dark: a moon and stars */
+const nightSky = () => canvasTexture(790, 690, g => {
+  const sky = g.createLinearGradient(0, 0, 0, 690)
+  sky.addColorStop(0, '#0a1430'); sky.addColorStop(1, '#2b3f6b')
+  g.fillStyle = sky; g.fillRect(0, 0, 790, 690)
+  g.fillStyle = '#dfe8ff'
+  for (let i = 0; i < 70; i++) { g.globalAlpha = 0.3 + hash(i, 3) * 0.6; g.beginPath(); g.arc(hash(i, 1) * 790, hash(i, 2) * 560, 0.8 + hash(i, 4) * 1.4, 0, 7); g.fill() }
+  g.globalAlpha = 1; g.fillStyle = '#f6f1dc'; g.beginPath(); g.arc(590, 170, 44, 0, 7); g.fill()
+})
 /** the rug under the desk: a light blue weave with a paler band just inside its edge */
 const rugWeave = () => canvasTexture(1520, 800, g => {
   const img = g.createImageData(1520, 800)
@@ -97,12 +112,12 @@ const tiled = (t: THREE.Texture, u: number, v: number) => { const c = t.clone();
 
 /** A wall w wide with its skirting board, facing +z. lift: light bounced off the rest of the room, more for a wall the sun misses */
 function Wall({ w, color, bump, lift = 0.14 }: { w: number; color: string; bump: THREE.Texture; lift?: number }) {
-  const map = useMemo(() => tiled(bump, w, H), [bump, w])
+  const map = useMemo(() => tiled(bump, w, H), [bump, w]), night = useContext(Night)
   return (
     <>
       <mesh position={[0, H / 2, 0]} raycast={noPick}>
         <planeGeometry args={[w, H]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={lift} bumpMap={map} bumpScale={0.5} roughness={0.92} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={night ? 0.012 : lift} bumpMap={map} bumpScale={0.5} roughness={0.92} />
       </mesh>
       <mesh position={[0, 0.05, 0.005]} raycast={noPick}>
         <boxGeometry args={[w, 0.1, 0.02]} />
@@ -148,10 +163,10 @@ export function stayInside(spot: Spot, gap: number, p: THREE.Vector3) {
 
 /** the same paint and skirting board as the wall it stands on; x: its middle along that wall */
 function Pillar({ x, bump, lift = 0.14 }: { x: number; bump: THREE.Texture; lift?: number }) {
-  const [w, d] = PILLAR, map = useMemo(() => tiled(bump, w, H), [bump, w])
+  const [w, d] = PILLAR, map = useMemo(() => tiled(bump, w, H), [bump, w]), night = useContext(Night)
   return (
     <group position={[x, 0, d / 2]}>
-      <mesh position={[0, H / 2, 0]} raycast={noPick}><boxGeometry args={[w, H, d]} /><meshStandardMaterial color="#f0e2c2" emissive="#f0e2c2" emissiveIntensity={lift} bumpMap={map} bumpScale={0.5} roughness={0.92} /></mesh>
+      <mesh position={[0, H / 2, 0]} raycast={noPick}><boxGeometry args={[w, H, d]} /><meshStandardMaterial color="#f0e2c2" emissive="#f0e2c2" emissiveIntensity={night ? 0.012 : lift} bumpMap={map} bumpScale={0.5} roughness={0.92} /></mesh>
       <mesh position={[0, 0.05, 0.0075]} raycast={noPick}><boxGeometry args={[w + 0.03, 0.1, d + 0.015]} /><meshStandardMaterial color="#f7f5f0" roughness={0.6} /></mesh>
     </group>
   )
@@ -240,15 +255,16 @@ function Cabinet() {
 }
 
 /** flat: the list view, parts laid out on a bare floor.
+ *  night: moonlight, the glow of the screens and a dimmed warm light instead of daylight.
  *  spot, gap: the model at the origin and how far (m) it stands off its wall. others: the models in the background */
-export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?: boolean; spot: Spot; gap: number; others: { spot: Place; gap: number; node: ReactNode }[]; animOn: boolean; onBed: () => void }) {
+export function Room({ flat = false, spot, gap, others, animOn, onBed, night }: { night: boolean; flat?: boolean; spot: Spot; gap: number; others: { spot: Place; gap: number; node: ReactNode }[]; animOn: boolean; onBed: () => void }) {
   const room = useRef<THREE.Group>(null), back = useRef<THREE.Group>(null), left = useRef<THREE.Group>(null), right = useRef<THREE.Group>(null), far = useRef<THREE.Group>(null)
   const bed = useRef<THREE.Group>(null), shelf = useRef<THREE.Group>(null), bath = useRef<THREE.Group>(null), passage = useRef<THREE.Group>(null), passEnd = useRef<THREE.Group>(null)
   const ceiling = useRef<THREE.Mesh>(null)
   const now = useRef<{ spot: Spot; gap: number } | null>(null)
   const [floorTex, bareTex] = useMemo(() => { const t = floorTiles(), f = tiled(t, 8.4 / 2.4, W / 2.4); f.offset.y = 2 - W / 2.4; return [f, tiled(t, 9 / 2.4, 9 / 2.4)] }, [])
   const wallTex = useMemo(plaster, [])
-  const art = useMemo(print, []), label = useMemo(bathLabel, []), rug = useMemo(rugWeave, [])
+  const art = useMemo(print, []), label = useMemo(bathLabel, []), rug = useMemo(rugWeave, []), sky = useMemo(nightSky, [])
   const camera = useThree(s => s.camera), controls = useThree(s => s.controls) as unknown as OrbitControls | null
   const place = (s: Spot, g: number) => { now.current = { spot: s, gap: g }; pose(s, g).invert().decompose(room.current!.position, room.current!.quaternion, new THREE.Vector3()) }
   // going to the other end of the room: the origin moves there, so carry the camera over and the view stays the same
@@ -276,7 +292,7 @@ export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?
     // looking level at the stand, or at the rack from across the bed: the bed and the chair would be in the way
     const chair = spot !== 'desk' && room.current!.getObjectByName('chair'), over = spot !== 'bed' && (spot === 'desk' || spot === 'rack' && z > BED_AT + 0.9 || y > 1.35 || x < -1 && Math.abs(z - BED_AT) < 1)   // but not when seen from the bed; the headboard shelf is always shown without it
     if (bed.current) bed.current.visible = over
-    if (chair) chair.visible = over || spot === 'rack' || spot === 'bed'
+    if (chair) chair.visible = over || spot !== 'stand'
     const rack2 = room.current!.getObjectByName('rack2')
     if (rack2) rack2.visible = x < W / 2 && !(x > W / 2 - 0.6 && Math.abs(z - RACK_AT) < 0.65)   // not from inside it, or through the wall behind it
     if (shelf.current) shelf.current.visible = x > -W / 2 || z > 2   // from outside beside the desk it would hide the desk
@@ -284,14 +300,20 @@ export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?
     passage.current!.visible = x > PASS; passEnd.current!.visible = z > -BATH[1]
   })
   return (
-    <>
+    <Night.Provider value={night}>
     {flat && <mesh rotation-x={-Math.PI / 2} position={[0, -0.001, 0]} raycast={noPick}>
       <planeGeometry args={[9, 9]} />
       <meshStandardMaterial map={bareTex} roughness={0.16} />
     </mesh>}
     {/* daylight from the window: behind the desk chair, on the right of the TV stand, on the left of the rack and the headboard shelf */}
-    <directionalLight position={spot === 'desk' ? [-1.5, 3, 4] : [spot === 'stand' ? 4 : -4, 3, 2.2]} intensity={1.5} color="#ffe3bd" />
+    <directionalLight position={spot === 'desk' ? [-1.5, 3, 4] : [spot === 'stand' ? 4 : -4, 3, 2.2]} intensity={night ? 0.16 : 1.5} color={night ? '#8fabe6' : '#ffe3bd'} />
     <group ref={room}>
+      {/* always there, so switching does not rebuild every material. shortcut: the screens' glow stays when they are hidden, pass that in if it ever looks wrong */}
+      <pointLight position={[DESK_X, 1.3, 0.75]} intensity={night ? 1.1 : 0} distance={4.5} color="#9dbaff" />
+      <pointLight position={[0.2, 2.3, 3.6]} intensity={night ? 1.9 : 0} distance={8} color="#ffb877" />
+      {/* the light strip under the headboard's upper deck */}
+      {[-0.6, 0, 0.6].map(z => <pointLight key={z} position={[0.2 - W / 2, 0.74, BED_AT + z]} intensity={night && gap < 1 ? 0.16 : 0} distance={2.6} color="#ffab5e" />)}
+      {night && gap < 1 && <mesh name="strip" position={[SHELF_GAP - 0.062 - W / 2 + 0.124, 0.8365, BED_AT]} raycast={noPick}><boxGeometry args={[0.012, 0.004, 1.7]} /><meshBasicMaterial color="#ffd9a0" /></mesh>}
       <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[0, -0.001, D - 4.2]} raycast={noPick}>
         <planeGeometry args={[8.4, W]} />
         <meshStandardMaterial map={floorTex} roughness={0.16} />
@@ -314,6 +336,7 @@ export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?
       </group>
       <group ref={right} position={[W / 2, 0, D - 4.2]} rotation-y={-Math.PI / 2}><Wall w={8.4} color="#f0e2c2" bump={wallTex} lift={0.34} />
         <Pillar x={PILLAR_AT - (D - 4.2)} bump={wallTex} lift={0.34} />
+        <group position={[2.55 - (D - 4.2), 1.6, 0]}><Prints /></group>
       </group>
       <group ref={far} position={[0, 0, D]} rotation-y={Math.PI}>
         <Wall w={W} color="#f0e2c2" bump={wallTex} />
@@ -323,7 +346,7 @@ export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?
           <mesh raycast={noPick}><boxGeometry args={[1.7, 1.5, 0.04]} /><meshStandardMaterial color="#f7f5f0" roughness={0.5} /></mesh>
           <mesh position={[0, 0, 0.021]} raycast={noPick}>
             <planeGeometry args={[1.58, 1.38]} />
-            <meshStandardMaterial color="#cfe3f2" emissive="#dcecf7" emissiveIntensity={0.9} roughness={0.2} />
+            {night ? <meshBasicMaterial key="night" map={sky} /> : <meshStandardMaterial key="day" color="#cfe3f2" emissive="#dcecf7" emissiveIntensity={0.9} roughness={0.2} />}
           </mesh>
           <mesh position={[0, 0, 0.03]} raycast={noPick}><boxGeometry args={[0.04, 1.38, 0.02]} /><meshStandardMaterial color="#f7f5f0" /></mesh>
           <mesh position={[0, 0, 0.03]} raycast={noPick}><boxGeometry args={[1.58, 0.04, 0.02]} /><meshStandardMaterial color="#f7f5f0" /></mesh>
@@ -340,13 +363,13 @@ export function Room({ flat = false, spot, gap, others, animOn, onBed }: { flat?
         <Door />
       </group>
       <group ref={passEnd} position={[(PASS + W / 2) / 2, 0, -BATH[1]]}><Wall w={W / 2 - PASS} color="#f0e2c2" bump={wallTex} /><Door /></group>
-      {gap < 1 && <><group ref={bed}
+      {gap < 1 && <><Cozy w={W} end={D} bed={BED_AT} night={night} /><group ref={bed}
         onPointerMove={e => { if (bed.current!.visible) { e.stopPropagation(); document.body.style.cursor = 'pointer' } }} onPointerOut={() => { document.body.style.cursor = '' }}
         onClick={e => { if (bed.current!.visible) { e.stopPropagation(); if (e.delta <= 5) onBed() } }}><Bed /></group><group ref={shelf} name="bookshelf"><Bookshelf /><Cabinet /></group>
         {/* drawn flat; its back edge meets the skirting board */}
         <mesh name="rug" rotation-x={-Math.PI / 2} position={[DESK_X, 0.001, 0.02 + RUG[1] / 2]} raycast={noPick}><planeGeometry args={RUG as [number, number]} /><meshStandardMaterial map={rug} roughness={1} /></mesh></>   /* out of the way while something is taken apart */}
       {others.map(o => <group key={o.spot} name={o.spot} matrix={pose(o.spot, o.gap)} matrixAutoUpdate={false}>{o.node}</group>)}
     </group>
-    </>
+    </Night.Provider>
   )
 }

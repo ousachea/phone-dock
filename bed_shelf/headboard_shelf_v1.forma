@@ -1,33 +1,47 @@
 units("mm")
-# Headboard shelf v1: one welded steel frame and one walnut board, like the clothes rack. Stands at the head of the bed, flush with the wall.
+# Headboard shelf v1: two walnut decks on a black steel frame that bolts apart, at the head of the bed, flush with the wall. Lower deck: electronics; upper deck: stuffed toys.
 # X = width, Y = depth (front, the mattress side, is -Y; the wall is at Y = 100), Z = up.
 W = 1800
 D = 200
-H = 520
+H = 520          # top of the lower deck, level with the mattress
+UP = 858         # top of the upper deck: 300 free above the lower one
 T = 18
-PW = 266         # notch for the 216 x 44.5 house pillar: a 25 cable slot each side of it, 2.5 of play in front
+PW = 266         # lower notch for the 216 x 44.5 house pillar: a 25 cable slot each side of it, 2.5 of play in front
 PY = D / 2 - 47
+AY = 38          # back of the upper notch: 17.5 in front of the pillar, room for the arm's clamp
 def steel(m) = m | mat("frame_paint", color=(0.035, 0.035, 0.04), metallic=0.3, roughness=0.6)
 def walnut(m) = m | mat("walnut", color=(0.36, 0.22, 0.14), roughness=0.55)
-# 20 x 20 x 1.5 legs, 20 x 40 x 1.5 bars. The back bar passes in front of the pillar, the back legs in front of the skirting board.
+# 20 x 20 x 1.5 legs and upper bars, 20 x 40 x 1.5 lower bars. The back bars pass in front of the pillar, the back legs in front of the skirting board.
+# Four flat pieces when apart: two welded ends, and each deck with its two bars.
 _x = W / 2 - 10
-_leg = box(20, 20, H - T - 4, at=(0, 0, (H - T + 4) / 2))
-_top = box(2 * _x - 20, 20, 40, at=(0, 0, H - T - 20))
-_ends = box(20, 140, 40, at=[(-_x, -10, H - T - 20), (_x, -10, H - T - 20)])
-ledge_frame = steel(_leg | move(-_x, -90, 0) | add(_leg, at=[(_x, -90, 0), (-_x, 70, 0), (_x, 70, 0)]) | add(_ends) | add(_top, at=[(0, -90, 0), (0, 40, 0)]))
-ledge_top = walnut(box(W, D, T, at=(0, 0, H - T / 2)) | cut(box(PW, 100, 100, at=(0, PY + 50, H))))
-ledge_feet = box(20, 20, 4, at=[(-_x, -90, 2), (_x, -90, 2), (-_x, 70, 2), (_x, 70, 2)]) | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.9)
-# 4 x 50 wood screws up through the bars into the top
+_uz = UP - T
+# one end, at x = 0 with its outside at +10. Its 20 x 60 middle bar stands flush with the deck's top; the side box stands on the bottom bar.
+# Bolt holes: 14 in the outer wall and 9 in the inner one, so the M8 heads sink into the tube.
+_end = box(20, 20, _uz - 4, at=[(0, -90, (_uz + 4) / 2), (0, 70, (_uz + 4) / 2)]) | add(box(20, 140, 60, at=(0, -10, H - 30))) | add(box(20, 140, 20, at=(0, -10, 14))) | add(box(20, 140, 20, at=(0, -10, _uz - 10)))
+  | cut(cyl(7, 20, segs=32, axis=x, at=(1.5, 0, 0)), at=[(0, -90, 482), (0, 25, 482), (0, -90, 830), (0, 25, 830)])
+ledge_end_r = steel(_end | move(_x, 0, 0))
+ledge_end_l = steel(_end | scale(-1, 1, 1) | move(-_x, 0, 0))
+_low = box(2 * _x - 20, 20, 40)
+_up = box(2 * _x - 20, 20, 20)
+ledge_bar_low_1 = steel(_low | move(0, -90, H - T - 20))
+ledge_bar_low_2 = steel(_low | move(0, 25, H - T - 20))
+ledge_bar_up_1 = steel(_up | move(0, -90, _uz - 10))
+ledge_bar_up_2 = steel(_up | move(0, 25, _uz - 10))
+ledge_top = walnut(box(2 * _x - 22, D, T, at=(0, 0, H - T / 2)) | cut(box(PW, 100, 100, at=(0, PY + 50, H))))
+ledge_upper_board = walnut(box(W, D, T, at=(0, 0, UP - T / 2)) | cut(box(220, 100, 100, at=(0, AY + 50, UP))))
+_foot = box(20, 20, 4, at=[(0, -90, 2), (0, 70, 2)]) | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.9)
+ledge_feet_l = _foot | move(-_x, 0, 0)
+ledge_feet_r = _foot | move(_x, 0, 0)
+# wood screws up through the bars: 4 x 50 into the lower deck, 4 x 30 into the upper one
 def screw(l) = cyl(4, 2, segs=20, at=(0, 0, -1)) | add(cyl(1.8, l, segs=12, at=(0, 0, l / 2 - 0.5)))
 def zinc(m) = m | mat("zinc", color=(0.72, 0.73, 0.75), metallic=0.8, roughness=0.35)
-ledge_screws_top = zinc(screw(50) | move(-720, -90, H - T - 40) | add(screw(50), at=[(0, -90, H - T - 40), (720, -90, H - T - 40), (-720, 40, H - T - 40), (0, 40, H - T - 40), (720, 40, H - T - 40)]))
+def four(m, z) = m | move(-720, -90, z) | add(m, at=[(720, -90, z), (-720, 25, z), (720, 25, z)])
+ledge_screws_top = zinc(four(screw(50), H - T - 40))
+ledge_screws_upper = zinc(four(screw(30), _uz - 20))
 
 # --- bought things ---
 def plastic(m) = m | mat("black_plastic", color=(0.06, 0.06, 0.065), roughness=0.6)
-# the strip's own cord: under the back bar, then down a stock cover in the corner beside the pillar
-ledge_cord = plastic(tube([(238, -25, H - 36), (256, -23, H - 40), (268, -8, H - 54), (270, 14, H - 66), (262, 44, H - 70), (236, 66, H - 71), (190, 78, H - 73), (146, 86, H - 77), (126, 90, H - 84), (119, 91, H - 96), (119, 91, H - 120)], r=3))
-ledge_raceway = box(20, 16, 325, at=(119, 91.5, 267.5)) | mat("white_plastic", color=(0.88, 0.88, 0.87), roughness=0.5)
-# the power strip hides between the two top bars
+# the power strip hides between the two lower bars
 ledge_strip = box(480, 50, 35, at=(0, -25, H - T - 17.5)) | mat("white_plastic", color=(0.88, 0.88, 0.87), roughness=0.5)
 _stand = box(74, 84, 8, at=(0, 0, H + 4)) | add(box(60, 8, 110, rot=(-20, 0, 0), at=(0, 14, H + 58)))
 ledge_charger = plastic(_stand | move(-185, -10, 0) | add(_stand, at=[(185, -10, 0)]))
@@ -36,25 +50,44 @@ ledge_phones = _phone | move(-185, -14, 0) | add(_phone, at=[(185, -14, 0)]) | m
 # from the back of the stand straight into the slot beside the pillar, under the back bar and up to the strip
 def lead(s) = tube([(s * 172, 30, H + 4), (s * 166, 48, H + 4), (s * 152, 64, H + 4), (s * 136, 72, H + 4), (s * 126, 75, H + 1), (s * 121, 76, H - 8), (s * 121, 76, H - 48), (s * 121, 72, H - 60), (s * 121, 62, H - 67), (s * 121, 48, H - 68), (s * 121, 8, H - 67), (s * 121, -10, H - 64), (s * 121, -20, H - 58), (s * 121, -25, H - 50)], r=2)
 ledge_leads = plastic(lead(-1) | add(lead(1)))
+# the strip's own cord: under the back bar, then down a stock cover in the corner beside the pillar
+ledge_cord = plastic(tube([(238, -25, H - 36), (256, -23, H - 40), (268, -8, H - 54), (270, 14, H - 66), (262, 44, H - 70), (236, 66, H - 71), (190, 78, H - 73), (146, 86, H - 77), (126, 90, H - 84), (119, 91, H - 96), (119, 91, H - 120)], r=3))
+ledge_raceway = box(20, 16, 325, at=(119, 91.5, 267.5)) | mat("white_plastic", color=(0.88, 0.88, 0.87), roughness=0.5)
 _tray = box(230, 150, 30, at=(0, -10, H + 15)) | cut(box(222, 142, 40, at=(0, -10, H + 24)))
 ledge_tray = _tray | move(-560, 0, 0) | add(_tray, at=[(560, 0, 0)]) | mat("grey_felt", color=(0.33, 0.35, 0.38), roughness=0.95)
-
-# --- upper deck, for stuffed toys: its own short frame, bolted through the lower deck. ---
-UP = 858         # top of the upper deck: 300 free above the lower one
-AY = 38          # back of its pillar notch: 17.5 in front of the pillar, room for the arm's clamp
-_uz = UP - T
-_uleg = box(20, 20, _uz - H, at=(0, 0, (_uz + H) / 2))
-_cross = box(20, 140, 20)
-_ubar = box(2 * _x - 20, 20, 20, at=(0, 0, _uz - 10))
-ledge_upper_frame = steel(_uleg | move(-_x, -90, 0) | add(_uleg, at=[(_x, -90, 0), (-_x, 70, 0), (_x, 70, 0)]) | add(_cross, at=[(-_x, -10, H + 10), (_x, -10, H + 10), (-_x, -10, _uz - 10), (_x, -10, _uz - 10)]) | add(_ubar, at=[(0, -90, 0), (0, 25, 0)]))
-ledge_upper_board = walnut(box(2 * _x + 20, D, T, at=(0, 0, UP - T / 2)) | cut(box(220, 100, 100, at=(0, AY + 50, UP))))
-ledge_screws_upper = zinc(screw(30) | move(-720, -90, _uz - 20) | add(screw(30), at=[(0, -90, _uz - 20), (720, -90, _uz - 20), (-720, 25, _uz - 20), (0, 25, _uz - 20), (720, 25, _uz - 20)]))
+# a stock clamp-on tablet arm in the pillar's notch: its clamp reaches round the back bar and presses on the board in front of it
+ledge_arm = plastic(box(60, 58, 10, at=(0, AY - 19, UP + 5)) | add(box(60, 10, 82, at=(0, AY + 5, UP - 31))) | add(box(40, 62, 8, at=(0, AY - 21, UP - 68))) | add(cyl(5, 48, at=(0, AY - 38, UP - 43))) | add(cyl(14, 4, at=(0, AY - 38, UP - 20)))
+  | add(cyl(13, 170, at=(0, AY - 25, UP + 90))) | add(tube([(0, AY - 25, UP + 165), (-120, -260, UP + 185), (-330, -400, UP + 130)], r=9)) | add(cyl(18, 34, at=(-120, -260, UP + 185))) | add(sphere(17, at=(-330, -400, UP + 130))))
+ledge_tablet = box(250, 8, 178, rot=(-15, 0, 0), at=(-330, -423, UP + 130)) | mat("phone_glass", color=(0.02, 0.025, 0.035), metallic=0.2, roughness=0.12)
 _bear = sphere(68, at=(0, 0, 66)) | add(sphere(50, at=(0, -4, 164))) | add(sphere(17), at=[(-36, 0, 205), (36, 0, 205)]) | add(sphere(20, at=(0, -46, 155))) | add(sphere(25), at=[(-62, -28, 88), (62, -28, 88), (-42, -62, 26), (42, -62, 26)])
 def fur(m, r, g, b) = m | mat("fur", color=(r, g, b), roughness=1.0)
 ledge_toys_brown = fur(_bear | move(-620, 5, UP) | add(_bear, at=[(420, 5, UP)]), 0.55, 0.36, 0.22)
 ledge_toys_cream = fur(_bear | move(-400, 5, UP) | add(_bear, at=[(640, 5, UP)]), 0.9, 0.84, 0.74)
 ledge_toys_pink = fur(_bear | scale(0.8, 0.8, 0.8) | move(-190, 5, UP) | add(_bear | scale(0.8, 0.8, 0.8), at=[(210, 5, UP)]), 0.9, 0.62, 0.66)
-# a stock clamp-on tablet arm in the pillar's notch: its clamp reaches round the back bar and presses on the board in front of it
-ledge_arm = plastic(box(60, 58, 10, at=(0, AY - 19, UP + 5)) | add(box(60, 10, 82, at=(0, AY + 5, UP - 31))) | add(box(40, 62, 8, at=(0, AY - 21, UP - 68))) | add(cyl(5, 48, at=(0, AY - 38, UP - 43))) | add(cyl(14, 4, at=(0, AY - 38, UP - 20)))
-  | add(cyl(13, 170, at=(0, AY - 25, UP + 90))) | add(tube([(0, AY - 25, UP + 165), (-120, -260, UP + 185), (-330, -400, UP + 130)], r=9)) | add(cyl(18, 34, at=(-120, -260, UP + 185))) | add(sphere(17, at=(-330, -400, UP + 130))))
-ledge_tablet = box(250, 8, 178, rot=(-15, 0, 0), at=(-330, -423, UP + 130)) | mat("phone_glass", color=(0.02, 0.025, 0.035), metallic=0.2, roughness=0.12)
+
+# --- side boxes: one in each end, open to the outside and flush with it. A pocket below, a steel back for magnetic hooks, USB sockets at the top. ---
+# 1 mm sheet, 138 x 436 x 200 deep, so headphones hang in it sideways; stands on the bottom bar and on its own foot bar at the inner end. Slides in from the inside; one M8 screw up into the middle bar holds it.
+_box = box(200, 138, 436, at=(-90, -10, 242)) | cut(box(200, 136, 434, at=(-89, -10, 242))) | add(box(1, 137, 90, at=(9.5, -10, 70))) | add(box(20, 138, 20.5, at=(-180, -10, 14.25)))
+  | cut(box(6, 44, 22, at=(-189.5, -10, 415))) | cut(cyl(4.5, 6, segs=24, at=(0, -10, 459.5)))
+ledge_box_r = steel(_box | move(_x, 0, 0))
+ledge_box_l = steel(_box | scale(-1, 1, 1) | move(-_x, 0, 0))
+_usb = box(3, 52, 30, at=(-187.5, -10, 415)) | add(box(24, 42, 20, at=(-199, -10, 415))) | cut(box(8, 13, 5.5, at=(-186, -22, 415))) | cut(box(8, 9, 3.5, at=(-186, 3, 415)))
+def grey(m) = m | mat("grey_plastic", color=(0.5, 0.51, 0.53), roughness=0.5)
+ledge_usb_r = grey(_usb | move(_x, 0, 0))
+ledge_usb_l = grey(_usb | scale(-1, 1, 1) | move(-_x, 0, 0))
+def ulead(s) = tube([(s * 680, -10, 415), (s * 660, -14, 425), (s * 642, -22, 452), (s * 620, -25, 474), (s * 580, -25, 482), (s * 238, -25, 482)], r=2)
+ledge_usb_leads = plastic(ulead(-1) | add(ulead(1)))
+# a small hook on the back, and a longer one on the side wall for the headphones
+_hooks = cyl(12, 6, segs=32, axis=x, at=(-186, -50, 330)) | add(tube([(-184, -50, 330), (-166, -50, 328), (-162, -50, 336)], r=2))
+  | add(cyl(16, 6, segs=32, axis=y, at=(-90, 55, 414))) | add(tube([(-90, 53, 414), (-90, 6, 414), (-90, 2, 424)], r=3))
+ledge_hooks_r = zinc(_hooks | move(_x, 0, 0))
+ledge_hooks_l = zinc(_hooks | scale(-1, 1, 1) | move(-_x, 0, 0))
+_bottle = cyl(33, 170, segs=40, at=(-29, 20, 111)) | add(cyl(16, 26, segs=32, at=(-29, 20, 208)))
+ledge_bottle = _bottle | move(_x, 0, 0) | add(_bottle | scale(-1, 1, 1) | move(-_x, 0, 0)) | mat("bottle", color=(0.35, 0.55, 0.62), metallic=0.3, roughness=0.35)
+_book = box(140, 16, 200, at=(-85, -58, 126))
+ledge_book = _book | move(_x, 0, 0) | add(_book | scale(-1, 1, 1) | move(-_x, 0, 0)) | mat("book", color=(0.72, 0.34, 0.24), roughness=0.8)
+_phones2 = tube([(-90 + 74 * cos(pi * i / 16), 15, 346 + 76 * sin(pi * i / 16)) for i in range(17)], r=4.5) | add(cyl(37, 26, segs=40, axis=x), at=[(-164, 15, 312), (-16, 15, 312)]) | add(cyl(5, 34, segs=16), at=[(-164, 15, 340), (-16, 15, 340)])
+ledge_headphones = _phones2 | move(_x, 0, 0) | add(_phones2 | scale(-1, 1, 1) | move(-_x, 0, 0)) | mat("headphones", color=(0.82, 0.8, 0.76), roughness=0.6)
+ledge_pads = box(16, 16, 4, at=[(-_x + 180, -66, 2), (-_x + 180, 46, 2), (_x - 180, -66, 2), (_x - 180, 46, 2)]) | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.9)
+# a stock warm LED strip under the upper deck, behind the front bar; plugs into the power strip's USB
+ledge_led = box(1700, 10, 3, at=(0, -62, _uz - 1.5)) | mat("led_warm", color=(1.0, 0.86, 0.62), roughness=0.4)
